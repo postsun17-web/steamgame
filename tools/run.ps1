@@ -36,6 +36,9 @@ switch ($Mode) {
         # --quit-after is a safety net so a broken script can never leave the window hanging.
         & $godot --path $root --resolution 1600x900 --position 40,40 --quit-after 9000 -- "--autoplay=$Arg" "--shots=$out"
     }
+    "audio" { & $godot --headless --path $root -s res://tools/audiogen/main.gd -- $Arg }
+    "audiotest" { & $godot --headless --path $root -s res://tests/audio_test.gd -- $Arg }
+    "check" { & $godot --headless --path $root -s res://tools/audiocheck.gd -- $Arg }
     "play" { & $godot --path $root }
     "edit" { & $godot --path $root -e }
     default { Write-Error "Unknown mode '$Mode'"; exit 1 }

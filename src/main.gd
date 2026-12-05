@@ -142,6 +142,7 @@ func show_title() -> void:
 	if not saves.is_empty():
 		var latest: String = saves[0]["slot"]
 		buttons.append([Lang.t("title.continue"), func() -> void: load_slot(latest)])
+	buttons.append([Lang.t("title.campaign"), open_campaign])
 	buttons.append([Lang.t("title.new"), open_new_game])
 	if not saves.is_empty():
 		buttons.append([Lang.t("title.load"), func() -> void: open_saves("load")])
@@ -184,8 +185,46 @@ func start_world(w: World) -> void:
 	game.menu_requested.connect(open_pause_menu)
 	game.saved.connect(func(_slot: String) -> void: _dirty_since_save = false)
 	w.day_passed.connect(func() -> void: _dirty_since_save = true)
+	w.mission_ended.connect(_on_mission_ended)
 	_dirty_since_save = false
 	Sfx.play("start")
+
+
+## Starts a campaign mission and shows its briefing.
+func start_mission(id: String) -> void:
+	if not CampaignDB.has(id):
+		return
+	var setting: String = CampaignDB.get_mission(id)["setting"]
+	Lang.set_scope(setting, SettingDB.nation_of(setting))
+	var city := Lang.t(SettingDB.city_key(setting))
+	start_world(Scenario.new_game(CampaignDB.start_opts(id, city)))
+	ui.add_child(Screens.briefing(game.world))
+
+
+func _on_mission_ended(won: bool) -> void:
+	if game == null:
+		return
+	var w := game.world
+	var id := w.mission
+	var actions: Array = []
+	if won:
+		Profile.record_win(id, w.months)
+		Sfx.play("win")
+		var nx := CampaignDB.next_of(id)
+		actions.append([Lang.t("camp.keep"), func() -> void: pass])
+		actions.append([Lang.t("camp.to_list"), func() -> void:
+			show_title()
+			open_campaign()])
+		if nx != "":
+			actions.append([Lang.t("camp.next"), func() -> void: start_mission(nx)])
+	else:
+		Sfx.play("lose")
+		actions.append([Lang.t("camp.keep"), func() -> void: pass])
+		actions.append([Lang.t("camp.to_list"), func() -> void:
+			show_title()
+			open_campaign()])
+		actions.append([Lang.t("camp.retry"), func() -> void: start_mission(id)])
+	ui.add_child(Screens.mission_result(w, won, actions))
 
 
 func start_new(opts: Dictionary) -> void:
@@ -215,6 +254,10 @@ func save_to(slot: String, title: String) -> void:
 # =======================================================================================
 # Windows
 # =======================================================================================
+
+func open_campaign() -> void:
+	ui.add_child(Screens.campaign(start_mission))
+
 
 func open_new_game() -> void:
 	ui.add_child(Screens.new_game(start_new))

@@ -232,6 +232,228 @@ static func new_game(on_start: Callable) -> Dialog:
 
 
 # =======================================================================================
+# Campaign
+# =======================================================================================
+
+static func goal_text(goal: Array) -> String:
+	var g := MissionSys.describe(goal)
+	return Lang.t(g[0], g[1])
+
+
+## The terms of a mission as lines of text: terrain, purse, time limit, raiders.
+static func mission_terms(m: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	out.append(Lang.t("camp.term.map", ["map." + str(m["map"])]))
+	out.append(Lang.t("camp.term.money", [int(m["money"])]))
+	if int(m.get("years", 0)) > 0:
+		out.append(Lang.t("camp.term.years", [int(m["years"])]))
+	out.append(Lang.t("camp.term.threat.%d" % clampi(int(m.get("threat", 0)), 0, 3)))
+	return out
+
+
+static func _months_text(months: int) -> Array:
+	return [months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR]
+
+
+## Mission list: nation tabs, the four stages of the nation with three missions each,
+## and the chosen mission's briefing on the right. `on_start(mission_id)`.
+static func campaign(on_start: Callable) -> Dialog:
+	var d := Dialog.new(Lang.t("camp.title"), Vector2(1010, 0))
+	d.body.add_child(UI.text(Lang.t("camp.pick"), 980, 13, UI.DIM))
+	var first := SettingDB.get_setting(Settings.last_setting)
+	var state := {"nation": first["nation"], "mission": ""}
+
+	var cols := UI.hbox(16)
+	d.body.add_child(cols)
+	var left := UI.vbox(6)
+	left.custom_minimum_size.x = 400
+	cols.add_child(left)
+	var right := UI.vbox(6)
+	right.custom_minimum_size.x = 560
+	cols.add_child(right)
+
+	var nation_names: Array = []
+	for n in SettingDB.NATIONS:
+		nation_names.append(Lang.t("nation." + n))
+	var pick_nation: Array[Callable] = [Callable()]
+	var nation_btns := _choice_row(left, nation_names, SettingDB.NATIONS.find(state["nation"]), func(i: int) -> void: pick_nation[0].call(i))
+	var list := UI.vbox(3)
+	left.add_child(list)
+
+	# ---- Right: the briefing --------------------------------------------------------------
+	var title := UI.heading("", 21)
+	right.add_child(title)
+	var where := UI.label("", 14, UI.GOLD_DIM)
+	right.add_child(where)
+	var pics := UI.hbox(8)
+	right.add_child(pics)
+	var scene := TextureRect.new()
+	scene.custom_minimum_size = Vector2(288, 180)
+	scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var scene_frame := UI.panel("inset", 4)
+	scene_frame.add_child(scene)
+	pics.add_child(scene_frame)
+	var mini := TextureRect.new()
+	mini.custom_minimum_size = Vector2(248, 180)
+	mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mini.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mini.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var mini_frame := UI.panel("inset", 4)
+	mini_frame.add_child(mini)
+	pics.add_child(mini_frame)
+	var brief := UI.text("", 550, 14, UI.PAPER)
+	brief.custom_minimum_size.y = 62
+	right.add_child(brief)
+	var lower := UI.hbox(16)
+	right.add_child(lower)
+	var goals_box := UI.vbox(3)
+	goals_box.custom_minimum_size.x = 320
+	lower.add_child(goals_box)
+	var terms_box := UI.vbox(3)
+	terms_box.custom_minimum_size.x = 210
+	lower.add_child(terms_box)
+	var status := UI.label("", 14, UI.DIM)
+	var start := UI.button(Lang.t("camp.start"), func() -> void:
+		var id: String = state["mission"]
+		if id == "" or not Profile.is_open(id):
+			return
+		Settings.last_setting = CampaignDB.get_mission(id)["setting"]
+		Settings.save_file()
+		d.close()
+		on_start.call(id), 150)
+
+	var show_mission: Array[Callable] = [Callable()]
+	var mission_btns: Dictionary = {}
+	show_mission[0] = func(id: String) -> void:
+		state["mission"] = id
+		for k: String in mission_btns:
+			(mission_btns[k] as Button).set_pressed_no_signal(k == id)
+		var m := CampaignDB.get_mission(id)
+		var st := SettingDB.get_setting(m["setting"])
+		# Buildings and homes are named as they are in that stage.
+		Lang.set_scope(st["id"], st["nation"])
+		title.text = "%d. %s" % [CampaignDB.number(id), Lang.t(CampaignDB.title_key(id))]
+		where.text = "%s · %s" % [Lang.t(SettingDB.name_key(st["id"])), Lang.date(int(st["year"]), 4)]
+		scene.texture = Assets.preview(st["style"])
+		var w := World.new()
+		MapGen.generate(w, m["map"], int(m["seed"]), int(m["size"]))
+		mini.texture = ImageTexture.create_from_image(Minimap.render(w))
+		brief.text = Lang.t(CampaignDB.brief_key(id))
+		UI.clear(goals_box)
+		goals_box.add_child(UI.label(Lang.t("camp.goals"), 14, UI.GOLD))
+		for g: Array in m["goals"]:
+			goals_box.add_child(UI.text("· " + goal_text(g), 310, 14))
+		UI.clear(terms_box)
+		terms_box.add_child(UI.label(Lang.t("camp.terms"), 14, UI.GOLD))
+		for line in mission_terms(m):
+			terms_box.add_child(UI.label(line, 13, UI.DIM))
+		Lang.set_scope("", "")
+		var open := Profile.is_open(id)
+		start.disabled = not open
+		if Profile.is_won(id):
+			status.text = Lang.t("camp.won_in", _months_text(int(Profile.missions[id])))
+			status.add_theme_color_override("font_color", UI.GREEN)
+		elif open:
+			status.text = Lang.t("camp.open")
+			status.add_theme_color_override("font_color", UI.PAPER)
+		else:
+			status.text = Lang.t("camp.locked")
+			status.add_theme_color_override("font_color", UI.YELLOW)
+
+	var fill_list := func() -> void:
+		UI.clear(list)
+		mission_btns.clear()
+		_light(nation_btns, SettingDB.NATIONS.find(state["nation"]))
+		var pick := ""
+		for era in SettingDB.ERAS:
+			var st := SettingDB.find(state["nation"], era)
+			var head := UI.hbox(8)
+			list.add_child(head)
+			head.add_child(UI.label(Lang.t(SettingDB.name_key(st["id"])), 15, UI.GOLD))
+			head.add_child(UI.label(Lang.t("era.short.%d" % era), 12, UI.DIM))
+			for m in CampaignDB.of_setting(st["id"]):
+				var id: String = m["id"]
+				var caption := "%d. %s" % [CampaignDB.number(id), Lang.t(CampaignDB.title_key(id))]
+				var b := UI.button(caption, func() -> void: show_mission[0].call(id))
+				b.toggle_mode = true
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.custom_minimum_size.y = 30
+				if Profile.is_won(id):
+					b.text = caption + "  ·  " + Lang.t("camp.won")
+					b.add_theme_color_override("font_color", UI.GREEN)
+				elif not Profile.is_open(id):
+					b.add_theme_color_override("font_color", UI.DIM)
+				list.add_child(b)
+				mission_btns[id] = b
+				# Offer the first mission of the nation still to be won.
+				if pick == "" and Profile.is_open(id) and not Profile.is_won(id):
+					pick = id
+		if pick == "":
+			pick = SettingDB.find(state["nation"], 0)["id"] + "_1"
+		show_mission[0].call(pick)
+	pick_nation[0] = func(i: int) -> void:
+		state["nation"] = SettingDB.NATIONS[i]
+		fill_list.call()
+
+	var buttons := UI.hbox(10)
+	d.body.add_child(buttons)
+	status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	buttons.add_child(status)
+	buttons.add_child(UI.button(Lang.t("ui.close"), d.close, 100))
+	buttons.add_child(start)
+	fill_list.call()
+	return d
+
+
+## Shown when a mission begins: what is asked and on what terms.
+static func briefing(w: World) -> Dialog:
+	var id := w.mission
+	var m := CampaignDB.get_mission(id)
+	var d := Dialog.new(Lang.t(CampaignDB.title_key(id)), Vector2(520, 0))
+	d.body.add_child(UI.label("%s · %s" % [Lang.t(SettingDB.name_key(w.setting_id)), Lang.date(w.year, w.month)], 14, UI.GOLD_DIM))
+	d.body.add_child(UI.text(Lang.t(CampaignDB.brief_key(id)), 500, 15))
+	d.body.add_child(HSeparator.new())
+	d.body.add_child(UI.label(Lang.t("camp.goals"), 14, UI.GOLD))
+	for g: Array in m.get("goals", []):
+		d.body.add_child(UI.text("· " + goal_text(g), 500, 14))
+	var terms := mission_terms(m)
+	d.body.add_child(UI.text("  ·  ".join(PackedStringArray(terms)), 500, 13, UI.DIM))
+	var row := UI.hbox(10)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	d.body.add_child(row)
+	row.add_child(UI.button(Lang.t("camp.brief.ok"), d.close, 150))
+	return d
+
+
+## Shown when a mission is won or lost. actions: Array of [caption, Callable].
+static func mission_result(w: World, won: bool, actions: Array) -> Dialog:
+	var d := Dialog.new(Lang.t("camp.result.won" if won else "camp.result.lost"), Vector2(480, 0))
+	d.set_closable(false)
+	var name_key := CampaignDB.title_key(w.mission)
+	if won:
+		d.body.add_child(UI.text(Lang.t("camp.result.won_text", [name_key, w.months / Balance.MONTHS_PER_YEAR, w.months % Balance.MONTHS_PER_YEAR]), 460, 15))
+		if CampaignDB.next_of(w.mission) == "":
+			d.body.add_child(UI.text(Lang.t("camp.all_done"), 460, 14, UI.GOLD))
+	else:
+		d.body.add_child(UI.text(Lang.t("camp.result.lost_text", [name_key]), 460, 15))
+	for g: Array in MissionSys.goals(w):
+		var ok := MissionSys.met(w, g)
+		d.body.add_child(UI.label("%s %s  (%s)" % ["●" if ok else "○", goal_text(g), Lang.t("camp.count", [MissionSys.value(w, g), MissionSys.target(g)])], 14, UI.GREEN if ok else UI.RED))
+	var row := UI.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	d.body.add_child(row)
+	for a in actions:
+		var run: Callable = a[1]
+		row.add_child(UI.button(a[0], func() -> void:
+			d.queue_free()
+			run.call(), 110))
+	return d
+
+
+# =======================================================================================
 # Save / load
 # =======================================================================================
 

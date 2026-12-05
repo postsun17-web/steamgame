@@ -1,0 +1,124 @@
+key	ko	en
+# ---- Campaign screens ----
+title.campaign	캠페인	Campaign
+mode.campaign	캠페인	Campaign
+camp.title	캠페인	Campaign
+camp.pick	임무를 고르세요. 각 무대의 첫 임무는 처음부터 열려 있고, 다음 임무는 앞선 임무를 달성하면 열립니다.	Pick a mission. The first mission of every stage is open from the start; each later one opens when the one before it is won.
+camp.locked	앞선 임무를 달성하면 열립니다.	Opens when the mission before it is won.
+camp.won	달성	Won
+camp.won_in	달성 · {0}년 {1}개월	Won in {0}y {1}m
+camp.open	도전 가능	Open
+camp.start	임무 시작	Begin Mission
+camp.goals	목표	Goals
+camp.terms	조건	Terms
+camp.term.map	지형: {0}	Terrain: {0}
+camp.term.money	시작 자금: {0}냥	Starting purse: {0} coins
+camp.term.years	기한: {0}년	Time allowed: {0} years
+camp.term.threat.0	외침: 없음	Raiders: none
+camp.term.threat.1	외침: 드묾	Raiders: rare
+camp.term.threat.2	외침: 잦음	Raiders: frequent
+camp.term.threat.3	외침: 매우 잦음	Raiders: relentless
+camp.progress	임무 목표 {0}/{1}	Mission goals {0}/{1}
+camp.left	남은 기간 {0}년 {1}개월	{0}y {1}m left
+camp.count	{0} / {1}	{0} / {1}
+camp.brief.ok	시작하겠습니다	Let us begin
+camp.result.won	임무 달성	Mission Accomplished
+camp.result.won_text	「{0}」의 목표를 모두 이루었습니다. 걸린 기간은 {1}년 {2}개월입니다.	Every goal of "{0}" is met. It took {1} years and {2} months.
+camp.result.lost	임무 실패	Mission Failed
+camp.result.lost_text	기한 안에 「{0}」의 목표를 이루지 못했습니다.	The goals of "{0}" were not met in the time allowed.
+camp.next	다음 임무	Next Mission
+camp.keep	계속 다스리기	Keep Governing
+camp.retry	다시 도전	Try Again
+camp.to_list	임무 목록	Mission List
+camp.all_done	이 무대의 임무를 모두 달성했습니다.	Every mission of this stage is won.
+hud.mission	임무	Mission
+chron.mission_won	임무 「{0}」을 달성했다.	Mission "{0}" accomplished.
+chron.mission_lost	임무 「{0}」에 실패했다.	Mission "{0}" failed.
+# ---- Goals ----
+goal.pop	인구 {0}명	Population of {0}
+goal.tier	{1} 이상의 집 {0}채	{0} homes at {1} or better
+goal.build	{1} {0}곳	{1}: {0}
+goal.stock	{1} {0} 비축	{0} {1} in store
+goal.money	금고에 {0}냥	{0} coins in the treasury
+goal.sentiment	민심 {0} 이상	Public mood of {0} or more
+goal.festival	축제 {0}회 개최	{0} festivals held
+goal.tools	농기구 {0}개 보유	{0} farm tools in hand
+goal.repel	침입 {0}회 격퇴	{0} raids beaten off
+goal.troops	병사 {0}명	{0} soldiers under arms
+goal.wall	성벽·성문·망루 {0}칸	{0} sections of wall, gate and tower
+goal.trade	해외 무역 수입 누계 {0}냥	{0} coins earned from overseas trade
+goal.ships	무역선 {0}척	{0} trade ships
+goal.favor	조정의 신임 {0} 이상	Court favour of {0} or more
+# ---- Missions ----
+mission.korea_silla_1	청해에 진을 열다	Opening the Garrison
+mission.korea_silla_1.brief	남쪽 바다의 작은 섬에 진을 세우라는 명이 내렸습니다. 백성을 모아 마을을 일으키고, 치안소를 두어 바닷길을 지킬 채비를 갖추십시오.	The order has come to raise a garrison on a small island off the southern coast. Gather settlers, build up the village, and set a watch post to guard the sea road.
+mission.korea_silla_2	바닷길의 장터	Market of the Sea Roads
+mission.korea_silla_2.brief	청해진의 이름이 알려지며 상인이 모여듭니다. 기와집이 늘어선 거리를 만들고 도자기를 쌓아 두십시오. 해적이 한 차례 넘볼 것이니 방비도 잊지 마십시오.	Word of Cheonghaejin spreads and merchants gather. Raise streets of tiled houses and lay in a stock of pottery. Sea raiders will try the harbour once; be ready for them.
+mission.korea_silla_3	해상왕의 도시	City of the Sea Lord
+mission.korea_silla_3.brief	당과 일본을 잇는 뱃길의 한가운데에 섰습니다. 큰 저택과 사찰을 갖춘 도시로 키우고, 무역으로 재물을 쌓으며, 거듭되는 침입을 물리치십시오.	You stand at the middle of the sea road between Tang and Japan. Grow a city of great houses and a temple, grow rich on trade, and drive off the raids that will keep coming.
+mission.china_tang_1	운하의 나루	Wharf on the Canal
+mission.china_tang_1.brief	운하와 강이 만나는 곳에 새 나루를 엽니다. 논을 일구어 곡물창고 두 곳을 채우면 양주의 살림이 섭니다.	A new wharf opens where the canal meets the river. Work the paddies and fill two granaries, and Yangzhou will stand on its own feet.
+mission.china_tang_2	양주의 등불	Lanterns of Yangzhou
+mission.china_tang_2.brief	밤이 되어도 등불이 꺼지지 않는 거리를 만드십시오. 주루와 공연장을 세우고 민심을 살피면 사람이 절로 모입니다.	Make streets where the lanterns never go out. Build wine houses and a theatre, mind the public mood, and people will come of their own accord.
+mission.china_tang_3	천하의 곳간	Granary of the Realm
+mission.china_tang_3.brief	양주의 쌀과 비단이 천하를 먹이고 입힙니다. 곳간을 가득 채우고, 저택이 늘어선 도시에서 바닷길 무역으로 큰 재물을 일구십시오.	Yangzhou's rice and silk feed and clothe the realm. Fill the storehouses, raise a city of great houses, and make a fortune on the sea trade.
+mission.japan_heian_1	고로칸의 손님	Guests of the Korokan
+mission.japan_heian_1.brief	바다 건너온 손님을 맞을 항구 마을을 세웁니다. 초가가 늘어선 거리와 사찰 하나면 첫걸음으로 넉넉합니다.	Build the harbour village that will receive guests from across the sea. Streets of thatched houses and a single temple will do for a first step.
+mission.japan_heian_2	다자이후의 곳간	Storehouses of Dazaifu
+mission.japan_heian_2.brief	서쪽 관문을 지킬 물자가 필요합니다. 목재와 철을 넉넉히 쌓고, 기와집에 살 만큼 살림을 끌어올리십시오.	The western gateway needs supplies. Lay in plenty of wood and iron, and raise living standards until tiled houses line the streets.
+mission.japan_heian_3	바다를 건너는 배	Ships Across the Sea
+mission.japan_heian_3.brief	사절을 실어 보낼 배와 글을 갖춰야 합니다. 서고를 세워 종이를 모으고, 무역선 두 척을 띄워 조정의 신임을 얻으십시오.	The embassy needs ships and learning. Build a library and gather paper, launch two trade ships, and win the confidence of the court.
+mission.korea_goryeo_1	예성강 어귀	Mouth of the Yeseong
+mission.korea_goryeo_1.brief	도읍으로 들어가는 강어귀에 나루를 엽니다. 시장 두 곳을 세워 초가집 거리를 먹여 살리십시오.	Open a ferry port at the river mouth that leads to the capital. Raise two markets to feed streets of thatched houses.
+mission.korea_goryeo_2	가마의 불꽃	Fire of the Kilns
+mission.korea_goryeo_2.brief	비색 자기를 찾는 상인이 줄을 섭니다. 가마에 불을 지펴 도자기를 넉넉히 쌓고, 기와집 거리를 이루십시오.	Merchants queue for the green-glazed ware. Fire the kilns, pile up pottery, and build streets of tiled houses.
+mission.korea_goryeo_3	벽란도의 번영	The Thriving Ferry
+mission.korea_goryeo_3.brief	먼 서역의 배까지 닻을 내리는 큰 나루가 되었습니다. 무역으로 재물을 쌓되, 성벽을 두르고 북방 기마대와 해적의 침입을 막아 내십시오.	Ships from the far west now anchor here. Grow rich on trade, but ring the town with walls and hold off horsemen from the north and raiders from the sea.
+mission.china_song_1	시박사의 첫 해	First Year of the Trade Office
+mission.china_song_1.brief	남쪽 바다의 항구에 시박사가 들어섭니다. 세무서와 창고를 갖추어 배를 맞을 준비를 하십시오.	The Maritime Trade Office comes to the southern port. Build a tax office and warehouses, and make ready to receive ships.
+mission.china_song_2	가마와 베틀	Kilns and Looms
+mission.china_song_2.brief	남해로 나갈 물건이 모자랍니다. 도자기와 직물을 넉넉히 쌓고, 첫 무역선을 띄우십시오.	There are not enough goods for the southern seas. Pile up pottery and cloth, and launch your first trade ship.
+mission.china_song_3	자동성의 불빛	Lights of Zayton
+mission.china_song_3.brief	온 세상의 상인이 모이는 항구가 되었습니다. 저택과 공연장이 늘어선 큰 도시에서 무역으로 막대한 재물을 일구십시오.	Merchants of every land gather in this port. In a great city of mansions and theatres, make a vast fortune from trade.
+mission.japan_kamakura_1	바다 건너온 거리	The Quarter from Overseas
+mission.japan_kamakura_1.brief	바다 건너온 상인이 하카타에 터를 잡았습니다. 상점 두 곳을 열고 살림집 거리를 이루십시오.	Merchants from across the sea have settled in Hakata. Open two shops and build streets of houses.
+mission.japan_kamakura_2	선사의 종소리	Bell of the Zen Temple
+mission.japan_kamakura_2.brief	새 가르침이 바다를 건너왔습니다. 사찰 두 곳과 학문소를 세워 마음을 모으십시오.	A new teaching has crossed the sea. Raise two temples and a schoolhouse, and bring the people together.
+mission.japan_kamakura_3	바닷가의 돌담	The Stone Wall by the Sea
+mission.japan_kamakura_3.brief	바다 건너 큰 함대가 온다는 소문이 돕니다. 바닷가에 방벽을 쌓고 병사를 길러, 세 차례의 침입을 모두 막아 내십시오.	Rumour tells of a great fleet across the water. Raise a wall along the shore, train soldiers, and hold against three assaults.
+mission.korea_joseon1_1	포구를 열다	Opening the Port
+mission.korea_joseon1_1.brief	바다 건너 상인에게 포구를 엽니다. 초가집 거리를 이루고 치안소 두 곳으로 질서를 잡으십시오.	The port opens to traders from across the strait. Build streets of thatched houses and keep order with two watch posts.
+mission.korea_joseon1_2	무명의 길	The Cotton Road
+mission.korea_joseon1_2.brief	무명이 돈처럼 쓰이는 시절입니다. 직물을 넉넉히 짜 쌓고, 기와집이 늘어선 고을을 만드십시오.	These are days when cotton cloth passes for money. Weave and store plenty of it, and build a town of tiled houses.
+mission.korea_joseon1_3	포구의 방비	Guarding the Port
+mission.korea_joseon1_3.brief	포구가 커질수록 넘보는 무리도 늘어납니다. 서당을 세워 고을을 다독이고, 병사를 길러 두 차례의 침입을 물리치십시오.	The richer the port, the more it tempts raiders. Calm the town with schools, train soldiers, and beat off two raids.
+mission.china_ming_1	닝보의 봄	Spring in Ningbo
+mission.china_ming_1.brief	절강의 기름진 들에 논을 넓히십시오. 논 네 곳에서 거둔 쌀로 곳간을 채우면 항구의 바탕이 섭니다.	Spread paddies across the rich Zhejiang plain. Fill the storehouses with rice from four paddies and the port will have its footing.
+mission.china_ming_2	조공선이 닿는 항구	Port of the Tribute Ships
+mission.china_ming_2.brief	조공선을 맞는 항구답게 물자를 갖추십시오. 도자기와 종이를 쌓고, 조정의 요청에 응해 신임을 얻으십시오.	Stock the port as befits the landing place of tribute ships. Lay in pottery and paper, and answer the court's requests to win its confidence.
+mission.china_ming_3	바다를 막는 성	The Wall Against the Sea
+mission.china_ming_3.brief	해안을 노리는 무리가 해마다 늘어납니다. 성벽을 두르고 세 차례의 침입을 막아 내면서, 저택이 늘어선 도시를 지키십시오.	Each year more raiders prey on the coast. Ring the city with walls, hold off three raids, and keep a city of great houses safe.
+mission.japan_muromachi_1	해자를 두른 마을	The Moated Town
+mission.japan_muromachi_1.brief	스스로 지키는 마을은 물길부터 팝니다. 수로를 길게 파고 살림집 거리를 이루십시오.	A town that guards itself begins by digging. Cut a long canal and build streets of houses.
+mission.japan_muromachi_2	쇠와 불의 거리	Street of Iron and Fire
+mission.japan_muromachi_2.brief	대장간의 망치 소리가 사카이의 이름입니다. 철을 쌓고 농기구를 만들며, 방벽으로 마을을 두르십시오.	The ring of the smith's hammer is Sakai's name. Stock iron, make tools, and ring the town with a wall.
+mission.japan_muromachi_3	상인들의 도시	City of the Merchants
+mission.japan_muromachi_3.brief	상인들이 스스로 다스리는 도시의 전성기입니다. 무역선 세 척을 띄우고, 큰 재물과 축제로 이름을 떨치십시오.	This is the high day of the city that merchants rule. Launch three trade ships, and make its name with wealth and festivals.
+mission.korea_joseon2_1	동래의 장날	Market Day at Dongnae
+mission.korea_joseon2_1.brief	닷새마다 서는 장에 사람이 몰려듭니다. 시장과 상점을 두 곳씩 세워 고을의 살림을 일으키십시오.	Crowds come to the market every fifth day. Raise two markets and two shops and set the town on its feet.
+mission.korea_joseon2_2	인삼과 은	Ginseng and Silver
+mission.korea_joseon2_2.brief	바다 건너와의 흥정으로 고을이 살찝니다. 무역으로 재물을 모으고 기와집 거리를 넓히십시오.	The town grows fat on bargaining across the strait. Gather wealth from trade and spread streets of tiled houses.
+mission.korea_joseon2_3	변방의 큰 고을	Great Town of the Frontier
+mission.korea_joseon2_3.brief	나라의 남쪽 문을 지키는 큰 고을로 키우십시오. 저택과 도서관, 공연장을 갖추고 민심을 높이 유지해야 합니다.	Grow the great town that keeps the realm's southern gate. It needs mansions, a library and a theatre, and a contented people.
+mission.china_qing_1	주강의 부두	Wharves on the Pearl River
+mission.china_qing_1.brief	강어귀에 부두와 창고를 늘어놓으십시오. 창고 세 곳과 어촌 두 곳이면 항구의 틀이 잡힙니다.	Line the river mouth with wharves and warehouses. Three warehouses and two fishing hamlets will give the port its shape.
+mission.china_qing_2	공행의 창고	The Hong Warehouses
+mission.china_qing_2.brief	먼 나라의 배가 차와 도자기를 찾아옵니다. 큰 창고를 짓고 도자기를 쌓아, 무역선 두 척을 띄우십시오.	Ships from distant lands come seeking tea and porcelain. Build a great warehouse, pile up pottery, and launch two trade ships.
+mission.china_qing_3	십삼행의 번영	Prosperity of the Thirteen Hongs
+mission.china_qing_3.brief	단 하나 열린 항구에 온 세상의 은이 흘러듭니다. 가장 큰 도시를 세우고 무역으로 막대한 재물을 쌓으십시오.	The silver of the world flows into the one open port. Build the greatest of cities and pile up a vast fortune from trade.
+mission.japan_edo_1	섬 위의 항구	Harbour on the Island
+mission.japan_edo_1.brief	좁은 땅에 지붕이 빽빽이 들어섭니다. 집을 늘리되 소방서 두 곳을 두어 불을 막으십시오.	Roofs crowd together on narrow land. Add houses, but keep two fire watches against the flames.
+mission.japan_edo_2	당인 거리	The Chinese Quarter
+mission.japan_edo_2.brief	바다 건너온 상인이 머무는 거리를 꾸미십시오. 사찰과 술집, 상점을 갖추면 거리가 살아납니다.	Lay out the quarter where merchants from across the sea will stay. A temple, sake houses and shops will bring it to life.
+mission.japan_edo_3	데지마의 저울	The Scales of Dejima
+mission.japan_edo_3.brief	나라에 하나뿐인 바깥 창구를 맡았습니다. 도자기를 실어 보내 무역으로 재물을 쌓고, 조정의 신임과 민심을 함께 지키십시오.	You hold the country's only window on the world. Ship out pottery, grow rich on trade, and keep both the government's confidence and the people's goodwill.

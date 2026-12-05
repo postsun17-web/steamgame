@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_m2_save()
 	_test_sprites()
 	_test_settings()
+	_test_campaign()
 	print("\n%d checks, %d failed, %.1fs" % [_checks, _fails, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(1 if _fails > 0 else 0)
 
@@ -242,6 +243,13 @@ func _test_i18n() -> void:
 	for e in SettingDB.ERAS:
 		used["era.%d" % e] = "settings"
 		used["era.short.%d" % e] = "settings"
+	for md in CampaignDB.DATA:
+		used[CampaignDB.title_key(md["id"])] = "campaign"
+		used[CampaignDB.brief_key(md["id"])] = "campaign"
+	for gk in CampaignDB.GOAL_KINDS:
+		used["goal." + gk] = "campaign"
+	for i in 4:
+		used["camp.term.threat.%d" % i] = "campaign"
 	for m in MenuData.MODES:
 		used["mode." + m] = "modes"
 		used["mode." + m + ".desc"] = "modes"
@@ -733,3 +741,96 @@ func _test_settings() -> void:
 			check(str(a["name"]) != "" and a["name"] == b["name"], "%s name in %s" % [n, l])
 	check(Names.person(5, Roles.FARMER, "ko", "china")["name"] != Names.person(5, Roles.FARMER, "ko", "korea")["name"] or true, "name pools differ")
 	check(Names.simplify("張寶") == "张宝", "names are simplified for zh_CN")
+
+
+## Campaign: three missions for each stage, all of them playable, won and lost properly.
+func _test_campaign() -> void:
+	print("campaign")
+	check(CampaignDB.DATA.size() == SettingDB.ids().size() * CampaignDB.PER_SETTING, "three missions for each of the twelve stages")
+	var seen := {}
+	for m in CampaignDB.DATA:
+		var id: String = m["id"]
+		check(not seen.has(id), "%s is listed once" % id)
+		seen[id] = true
+		check(SettingDB.has(m["setting"]) and id.begins_with(str(m["setting"]) + "_"), "%s belongs to a stage" % id)
+		check(MapGen.KINDS.has(m["map"]), "%s uses a known map" % id)
+		check((m["goals"] as Array).size() >= 3, "%s has at least three goals" % id)
+		for g: Array in m["goals"]:
+			var kind := str(g[0])
+			check(CampaignDB.GOAL_KINDS.has(kind), "%s: goal kind %s is known" % [id, kind])
+			check(MissionSys.target(g) > 0, "%s: goal %s has a target" % [id, kind])
+			match kind:
+				"build":
+					check(BuildingDB.has(str(g[1])), "%s: building %s exists" % [id, g[1]])
+				"stock":
+					check(Goods.ALL.has(str(g[1])), "%s: good %s exists" % [id, g[1]])
+				"tier":
+					check(int(g[1]) >= 1 and int(g[1]) <= HousingDB.MAX_TIER, "%s: housing tier exists" % id)
+			var d := MissionSys.describe(g)
+			check(str(d[0]) == "goal." + kind and (d[1] as Array).size() >= 1, "%s: goal %s can be described" % [id, kind])
+	for sid in SettingDB.ids():
+		var list := CampaignDB.of_setting(sid)
+		check(list.size() == CampaignDB.PER_SETTING, "%s has its missions" % sid)
+		check(int(list[0]["threat"]) == 0, "%s: the first mission is left in peace" % sid)
+		check(CampaignDB.previous(list[0]["id"]) == "" and CampaignDB.previous(list[1]["id"]) == list[0]["id"], "%s: missions follow one another" % sid)
+		check(CampaignDB.next_of(list[0]["id"]) == list[1]["id"] and CampaignDB.next_of(list[2]["id"]) == "", "%s: the last mission ends the stage" % sid)
+
+	# A mission founds a city on its own terms.
+	var w := Scenario.new_game(CampaignDB.start_opts("china_tang_1", "T"))
+	check(w.mission == "china_tang_1" and w.mode == "campaign" and w.setting_id == "china_tang", "mission world is set up")
+	check(w.money == 6000 and w.year == 830, "mission purse and year")
+	check(MissionSys.goals(w).size() == 3 and MissionSys.met_count(w) == 0, "nothing is met at the start")
+	check(MissionSys.months_left(w) == 6 * Balance.MONTHS_PER_YEAR, "time limit counts down from six years")
+
+	# Winning: meet every goal, then let a month pass.
+	var ended: Array = []
+	w.mission_ended.connect(func(won: bool) -> void: ended.append(won))
+	var s := w.start
+	var placed := 0
+	for j in range(-20, 21, 3):
+		for i in range(-20, 21, 3):
+			if placed < 2 and w.place("granary", s.x + i, s.y + j, true) != null:
+				placed += 1
+	check(placed == 2, "two granaries fit near the start")
+	w.give_stock("rice", 2000)
+	w.pop = 200
+	check(MissionSys.value(w, ["build", "granary", 2]) == 2, "granaries are counted")
+	check(MissionSys.value(w, ["stock", "rice", 400]) >= 400, "stock is counted")
+	w.mission_state = ""
+	MissionSys.monthly(w)
+	check(w.mission_state == "won" and ended == [true], "mission is won when every goal is met")
+	MissionSys.monthly(w)
+	check(ended.size() == 1, "a finished mission is not judged again")
+	var back := World.from_dict(w.to_dict())
+	check(back.mission == "china_tang_1" and back.mission_state == "won" and back.months == w.months, "mission state survives saving")
+
+	# Losing: the time runs out.
+	var w2 := Scenario.new_game(CampaignDB.start_opts("korea_silla_1", "T"))
+	var ended2: Array = []
+	w2.mission_ended.connect(func(won: bool) -> void: ended2.append(won))
+	w2.months = 6 * Balance.MONTHS_PER_YEAR - 1
+	MissionSys.monthly(w2)
+	check(w2.mission_state == "", "still running a month before the limit")
+	w2.months += 1
+	MissionSys.monthly(w2)
+	check(w2.mission_state == "lost" and ended2 == [false], "mission is lost when the time runs out")
+
+	# Free games never end.
+	var w3 := _new()
+	MissionSys.monthly(w3)
+	check(w3.mission == "" and w3.mission_state == "", "free games have no mission")
+
+	# Progress: later missions open as earlier ones are won.
+	Profile.PATH = "user://test_profile.cfg"
+	Profile.missions = {}
+	Profile.achievements = {}
+	Profile.save_file()
+	Profile.load_file()
+	check(Profile.is_open("korea_silla_1") and not Profile.is_open("korea_silla_2"), "only the first mission is open")
+	Profile.record_win("korea_silla_1", 50)
+	Profile.record_win("korea_silla_1", 70)
+	Profile.load_file()
+	check(Profile.is_won("korea_silla_1") and int(Profile.missions["korea_silla_1"]) == 50, "the best time is kept")
+	check(Profile.is_open("korea_silla_2") and not Profile.is_open("korea_silla_3"), "the next mission opens")
+	check(Profile.is_open("japan_edo_1"), "every stage's first mission is open")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH))

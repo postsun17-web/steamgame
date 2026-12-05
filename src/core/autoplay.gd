@@ -29,6 +29,11 @@ static func from_args(m: Node) -> Autoplay:
 func _ready() -> void:
 	# Keep test runs away from the player's real saves.
 	SaveStore.DIR = "user://autoplay_saves/"
+	Profile.PATH = "user://autoplay_profile.cfg"
+	Profile.load_file()
+	Profile.missions = {}
+	Profile.achievements = {}
+	Profile.save_file()
 	for e in SaveStore.list():
 		SaveStore.delete(e["slot"])
 	_run.call_deferred()
@@ -76,6 +81,8 @@ func _run() -> void:
 			await _city()
 		"stages":
 			await _stages()
+		"campaign":
+			await _campaign()
 		"input":
 			await _scenario_input()
 		"all":
@@ -674,3 +681,71 @@ func _stages() -> void:
 			await shot("%s_3_info" % sid)
 		g.clear_selection()
 	print("stage checks failed: %d" % _fails)
+
+
+# =======================================================================================
+# Campaign: mission list, briefing, goals window, result
+# =======================================================================================
+
+func _campaign() -> void:
+	main.show_title()
+	await frames(20)
+	await shot("1_title")
+	Settings.last_setting = "korea_silla"
+	main.open_campaign()
+	await shot("2_list_korea")
+	main.call("_close_dialogs")
+	Profile.record_win("china_tang_1", 40)
+	Settings.last_setting = "china_tang"
+	await frames(2)
+	main.open_campaign()
+	await shot("3_list_china")
+	main.call("_close_dialogs")
+	Settings.last_setting = "japan_edo"
+	await frames(2)
+	main.open_campaign()
+	await shot("3_list_japan")
+	main.call("_close_dialogs")
+	Settings.last_setting = "korea_silla"
+	await frames(2)
+	main.start_mission("china_tang_2")
+	await frames(6)
+	_check(main.game != null and main.game.world.mission == "china_tang_2", "mission starts")
+	await shot("4_briefing")
+	main.call("_close_dialogs")
+	await frames(3)
+	var g: Game = main.game
+	var w := g.world
+	g.hud.open_mission()
+	await shot("5_goals")
+	g.hud.close_top_window()
+	# Meet every goal by decree and let the month turn.
+	var s := w.start
+	var need := {"tavern": 2, "theatre": 1}
+	for id: String in need:
+		var left: int = need[id]
+		for j in range(-24, 25, 3):
+			for i in range(-24, 25, 3):
+				if left > 0 and w.place(id, s.x + i, s.y + j, true) != null:
+					left -= 1
+		_check(left == 0, "%s placed for the mission" % id)
+	w.pop = 400
+	w.sentiment = 80.0
+	MissionSys.monthly(w)
+	await frames(6)
+	_check(w.mission_state == "won", "mission is won")
+	_check(Profile.is_won("china_tang_2"), "the win is recorded")
+	await shot("6_won")
+	main.call("_close_dialogs")
+	await frames(2)
+	# A lost mission.
+	main.start_mission("korea_silla_1")
+	await frames(4)
+	main.call("_close_dialogs")
+	main.game.world.months = 6 * Balance.MONTHS_PER_YEAR
+	MissionSys.monthly(main.game.world)
+	await frames(6)
+	_check(main.game.world.mission_state == "lost", "mission is lost when time runs out")
+	await shot("7_lost")
+	main.call("_close_dialogs")
+	print("campaign checks failed: %d" % _fails)

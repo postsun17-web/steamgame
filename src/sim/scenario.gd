@@ -22,6 +22,9 @@ static func new_game(opts: Dictionary) -> World:
 	w.money = START_MONEY[clampi(w.difficulty, 0, 2)]
 	if w.mode == "challenge":
 		w.money = 2000
+	if opts.has("money"):
+		w.money = int(opts["money"])
+	w.mission = opts.get("mission", "")
 	var st := SettingDB.get_setting(w.setting_id)
 	w.setting_id = st["id"]
 	w.year = int(opts.get("year", st["year"]))

@@ -13,6 +13,7 @@ signal notice(kind: String, key: String, args: Array, tile: Vector2i)
 signal day_passed
 signal month_passed
 signal year_passed
+signal mission_ended(won: bool)
 
 const SAVE_VERSION := 1
 
@@ -67,6 +68,17 @@ var tools: int = 0                   # farm tools made by smithies
 var materials: int = 0               # building materials made by carpenters
 var loan: int = 0                    # principal owed
 var festival_cd: int = 0             # months until the next festival may be held
+var festivals: int = 0               # festivals held so far
+var months: int = 0                  # months since the founding
+
+# ---- Campaign -----------------------------------------------------------------------
+var mission: String = ""             # CampaignDB mission id, "" outside the campaign
+var mission_state: String = ""       # "" running | "won" | "lost"
+
+# ---- Defence and trade (filled in by MilitarySys and TradeSys) -------------------------
+var raids_repelled: int = 0
+var trade_total: int = 0             # coins earned from overseas trade since the founding
+var favor: float = 50.0              # standing with the court, 0..100
 
 # Cached statistics, refreshed daily.
 var pop: int = 0
@@ -507,9 +519,25 @@ func hold_festival() -> bool:
 			left -= b.take(g, left)
 	sentiment = clampf(sentiment + Balance.FESTIVAL_SENTIMENT, 0.0, 100.0)
 	festival_cd = Balance.FESTIVAL_COOLDOWN_MONTHS
+	festivals += 1
 	post("good", "notice.festival", [], Vector2i(-1, -1))
 	log_chronicle("chron.festival")
 	return true
+
+
+## Soldiers under arms.
+func troops() -> int:
+	return 0
+
+
+## Sections of wall, gates and towers standing.
+func wall_count() -> int:
+	return 0
+
+
+## Trade ships owned.
+func ship_count() -> int:
+	return 0
 
 
 ## Food held in storehouses (not on market shelves or in homes).
@@ -871,6 +899,8 @@ func _new_day() -> void:
 		HazardSys.monthly(self)
 		PopulationSys.monthly(self)
 		FinanceSys.monthly(self)
+		months += 1
+		MissionSys.monthly(self)
 		month_passed.emit()
 		if new_year:
 			year_passed.emit()
@@ -924,6 +954,8 @@ func to_dict() -> Dictionary:
 		"money": money, "tax": tax_rate, "wage": wage, "sentiment": sentiment,
 		"labor_priority": labor_priority, "pop": pop,
 		"tools": tools, "materials": materials, "loan": loan, "festival_cd": festival_cd,
+		"festivals": festivals, "months": months, "mission": mission, "mission_state": mission_state,
+		"raids_repelled": raids_repelled, "trade_total": trade_total, "favor": favor,
 		"ledger": ledger, "last_ledger": last_ledger, "history": history, "chronicle": chronicle,
 	}
 
@@ -992,6 +1024,13 @@ static func from_dict(d: Dictionary) -> World:
 	wd.materials = d.get("materials", 0)
 	wd.loan = d.get("loan", 0)
 	wd.festival_cd = d.get("festival_cd", 0)
+	wd.festivals = d.get("festivals", 0)
+	wd.months = d.get("months", 0)
+	wd.mission = d.get("mission", "")
+	wd.mission_state = d.get("mission_state", "")
+	wd.raids_repelled = d.get("raids_repelled", 0)
+	wd.trade_total = d.get("trade_total", 0)
+	wd.favor = d.get("favor", 50.0)
 	wd.ledger = d.get("ledger", {})
 	wd.last_ledger = d.get("last_ledger", {})
 	var hist: Array[Dictionary] = []

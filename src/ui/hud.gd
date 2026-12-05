@@ -36,6 +36,7 @@ var _toast_label: Label
 var _toast_left: float = 0.0
 var _mini: MinimapView
 var _overlay_btn: OptionButton
+var _mission_btn: Button
 var _windows: Array[Dialog] = []
 var _window_refresh: Dictionary = {}
 var _tick: float = 0.0
@@ -184,6 +185,11 @@ func _build_right() -> void:
 	var lab := UI.button(Lang.t("hud.labor"), open_labor)
 	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(lab)
+	_mission_btn = null
+	if world().mission != "":
+		_mission_btn = UI.button(Lang.t("hud.mission"), open_mission)
+		_mission_btn.add_theme_color_override("font_color", UI.GOLD)
+		v.add_child(_mission_btn)
 	_overlay_btn = OptionButton.new()
 	_overlay_btn.focus_mode = Control.FOCUS_NONE
 	_overlay_btn.tooltip_text = Lang.t("hud.overlay")
@@ -456,6 +462,9 @@ func _refresh_top() -> void:
 	_set_stat("wood", Lang.num(w.stock("wood")), UI.PAPER)
 	_set_stat("stone", Lang.num(w.stock("stone")), UI.PAPER)
 	_date.text = "%s · %s" % [Lang.date(w.year, w.month), Lang.season_name(w.season())]
+	if _mission_btn != null:
+		var total := MissionSys.goals(w).size()
+		_mission_btn.text = "%s  %d/%d" % [Lang.t("hud.mission"), MissionSys.met_count(w), total]
 
 
 func _set_stat(id: String, value: String, color: Color) -> void:
@@ -962,6 +971,37 @@ func open_finance() -> void:
 	d.body.add_child(period)
 	d.body.add_child(grid)
 	_open_window(d, refresh)
+
+
+## Campaign: the mission's goals with how far each has come, and the time left.
+func open_mission() -> void:
+	close_top_window()
+	var w := world()
+	var d := Dialog.new(Lang.t(CampaignDB.title_key(w.mission)), Vector2(470, 0), false)
+	d.body.add_child(UI.text(Lang.t(CampaignDB.brief_key(w.mission)), 450, 13, UI.DIM))
+	d.body.add_child(HSeparator.new())
+	var list := UI.vbox(4)
+	d.body.add_child(list)
+	var left := UI.label("", 14, UI.GOLD)
+	d.body.add_child(left)
+	_open_window(d, func() -> void:
+		UI.clear(list)
+		for g: Array in MissionSys.goals(w):
+			var ok := MissionSys.met(w, g)
+			var row := UI.hbox(8)
+			list.add_child(row)
+			var name_l := UI.label(("● " if ok else "○ ") + Screens.goal_text(g), 14, UI.GREEN if ok else UI.PAPER)
+			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name_l)
+			row.add_child(UI.label(Lang.t("camp.count", [MissionSys.value(w, g), MissionSys.target(g)]), 14, UI.GREEN if ok else UI.DIM))
+		if w.mission_state == "won":
+			left.text = Lang.t("camp.result.won")
+		elif w.mission_state == "lost":
+			left.text = Lang.t("camp.result.lost")
+		else:
+			var m := MissionSys.months_left(w)
+			left.text = "" if m < 0 else Lang.t("camp.left", [m / Balance.MONTHS_PER_YEAR, m % Balance.MONTHS_PER_YEAR])
+			left.add_theme_color_override("font_color", UI.RED if m >= 0 and m <= 12 else UI.GOLD))
 
 
 ## Which trades get workers first when hands are short.
