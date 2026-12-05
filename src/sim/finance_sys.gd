@@ -46,7 +46,7 @@ static func monthly(w: World) -> void:
 			hungry += 1
 		if b.svc.has("fun"):
 			fun_pop += b.pop
-	var tax_income := int(roundf(tax * w.tax_rate / float(Balance.BASE_TAX_RATE)))
+	var tax_income := int(roundf(tax * w.tax_rate / float(Balance.BASE_TAX_RATE) * (1.0 + w.bonus("admin"))))
 	var wages := int(roundf(w.employed * w.wage / 10.0))
 	var upkeep := 0
 	var monuments := 0
@@ -77,6 +77,9 @@ static func monthly(w: World) -> void:
 		for s: String in MOOD_SERVICES:
 			target += float(MOOD_SERVICES[s]) * float(cov.get(s, 0.0))
 	target += minf(3.0, monuments)
+	target += w.bonus("rites") * 30.0
+	if w.effects.has("drought"):
+		target -= 4.0
 	if w.workforce > 0:
 		var unemp := float(w.workforce - w.employed) / w.workforce
 		if unemp > 0.08:

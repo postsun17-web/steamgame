@@ -192,6 +192,12 @@ func _build_right() -> void:
 	_army_btn = UI.button(Lang.t("hud.army"), open_army)
 	_army_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row3.add_child(_army_btn)
+	var off_btn := UI.button(Lang.t("hud.officers"), open_officers)
+	off_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row3.add_child(off_btn)
+	var graph_btn := UI.button(Lang.t("stats.graphs"), open_graphs)
+	graph_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row3.add_child(graph_btn)
 	_mission_btn = null
 	if world().mission != "":
 		_mission_btn = UI.button(Lang.t("hud.mission"), open_mission)
@@ -468,7 +474,10 @@ func _refresh_top() -> void:
 	_set_stat("mood", str(mood), UI.RED if mood < 35 else (UI.GREEN if mood >= 70 else UI.PAPER))
 	_set_stat("wood", Lang.num(w.stock("wood")), UI.PAPER)
 	_set_stat("stone", Lang.num(w.stock("stone")), UI.PAPER)
-	_date.text = "%s · %s" % [Lang.date(w.year, w.month), Lang.season_name(w.season())]
+	var when := "%s · %s" % [Lang.date(w.year, w.month), Lang.season_name(w.season())]
+	if w.weather != "clear":
+		when += " · " + Lang.t("weather." + w.weather)
+	_date.text = when
 	if _army_btn != null:
 		var alarm := MilitarySys.raid_active(w) or bool(w.raid.get("warned", false))
 		_army_btn.add_theme_color_override("font_color", UI.RED if alarm else UI.PAPER)
@@ -640,6 +649,8 @@ func _fill_building(b: Building) -> void:
 			_line(Lang.t("info.workers", [b.staff, d.workers]), UI.YELLOW if b.staff < d.workers else UI.PAPER)
 		if d.farm != "":
 			_line(Lang.t("info.crop", [int(b.grow * 100.0), int(w.soil_quality(b) * 100.0)]))
+			if w.effects.has("drought") and not w.irrigated(b):
+				_line(Lang.t("info.drought"), UI.YELLOW, 13)
 			var months: Array[String] = []
 			if d.farm == "field":
 				for m in Balance.FIELD_HARVEST_MONTHS:
@@ -1265,3 +1276,182 @@ func open_army() -> void:
 					break
 			body.add_child(UI.text(Lang.t("army.empty" if has_camp else "army.no_camp"), 480, 14, UI.DIM))
 	_open_window(d, refresh)
+
+
+# =======================================================================================
+# Officials
+# =======================================================================================
+
+func _portrait(o: Dictionary, size: Vector2) -> TextureRect:
+	var st := SettingDB.get_setting(world().setting_id)
+	var martial := str(o.get("post", "")) == "army" or str(o.get("post", "")) == "navy"
+	var tex := Portrait.texture(int(o["seed"]), str(st["nation"]), int(st["era"]),
+		{"age": int(o["age"]), "female": bool(o.get("female", false)), "martial": martial})
+	return UI.icon_rect(tex, size)
+
+
+func _officer_name(o: Dictionary) -> String:
+	return OfficerSys.name_of(o, Lang.locale, SettingDB.nation_of(world().setting_id))
+
+
+func _stats_row(o: Dictionary) -> HBoxContainer:
+	var row := UI.hbox(8)
+	var best := ""
+	for s in OfficerSys.STATS:
+		if best == "" or int(o[s]) > int(o[best]):
+			best = s
+	for s in OfficerSys.STATS:
+		row.add_child(UI.label("%s %d" % [Lang.t("stat." + s), int(o[s])], 13, UI.GOLD if s == best else UI.DIM))
+	return row
+
+
+func _officer_card(o: Dictionary, hired: bool, changed: Callable) -> Control:
+	var w := world()
+	var card := UI.panel("tip", 6)
+	var h := UI.hbox(8)
+	card.add_child(h)
+	h.add_child(_portrait(o, Vector2(56, 64)))
+	var v := UI.vbox(2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var top := UI.hbox(8)
+	v.add_child(top)
+	top.add_child(UI.label(_officer_name(o), 15, UI.PAPER))
+	top.add_child(UI.label(Lang.t("off.age", [int(o["age"])]), 13, UI.DIM))
+	top.add_child(UI.label(Lang.t("off.salary", [int(o["salary"])]), 13, UI.DIM))
+	if hired:
+		var loy := int(float(o["loyalty"]))
+		top.add_child(UI.label(Lang.t("off.loyalty", [loy]), 13, UI.RED if loy < 35 else (UI.GREEN if loy >= 70 else UI.DIM)))
+	elif bool(o.get("heir", false)):
+		top.add_child(UI.label(Lang.t("off.heir"), 13, UI.GOLD))
+	v.add_child(_stats_row(o))
+	var row := UI.hbox(6)
+	v.add_child(row)
+	var oid := int(o["id"])
+	if hired:
+		var pick := OptionButton.new()
+		pick.focus_mode = Control.FOCUS_NONE
+		pick.add_item(Lang.t("off.unpost"), 0)
+		for i in OfficerSys.POSTS.size():
+			var p: String = OfficerSys.POSTS[i]
+			pick.add_item("%s  +%d%%" % [Lang.t("post." + p), int(roundf(OfficerSys.rating(o, p) * 100.0))], i + 1)
+		pick.selected = OfficerSys.POSTS.find(str(o["post"])) + 1
+		pick.item_selected.connect(func(i: int) -> void:
+			OfficerSys.appoint(w, oid, OfficerSys.POSTS[i - 1] if i > 0 else "")
+			Sfx.play("click")
+			changed.call())
+		row.add_child(pick)
+		row.add_child(UI.button(Lang.t("off.raise"), func() -> void:
+			OfficerSys.raise_pay(w, oid)
+			changed.call()))
+		row.add_child(UI.button(Lang.t("off.dismiss"), func() -> void:
+			OfficerSys.dismiss(w, oid)
+			changed.call()))
+	else:
+		var hb := UI.button(Lang.t("off.hire", [OfficerSys.sign_cost(o)]), func() -> void:
+			if OfficerSys.hire(w, oid):
+				Sfx.play("coin")
+			else:
+				Sfx.play("error")
+			changed.call())
+		hb.disabled = w.officers.size() >= OfficerSys.MAX_OFFICERS or (not w.sandbox and w.money < OfficerSys.sign_cost(o))
+		row.add_child(hb)
+	return card
+
+
+func open_officers() -> void:
+	var d := Dialog.new(Lang.t("off.title"), Vector2(900, 0), false)
+	var cols := UI.hbox(14)
+	d.body.add_child(cols)
+	var left := UI.vbox(4)
+	left.custom_minimum_size.x = 250
+	cols.add_child(left)
+	cols.add_child(VSeparator.new())
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(600, 520)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cols.add_child(scroll)
+	var right := UI.vbox(6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(right)
+	var state := {"sig": ""}
+	var rebuild_ref: Array[Callable] = [Callable()]
+	var rebuild := func() -> void:
+		var w := world()
+		UI.clear(left)
+		UI.clear(right)
+		left.add_child(UI.heading(Lang.t("off.posts"), 15))
+		for p in OfficerSys.POSTS:
+			var o := OfficerSys.holder(w, p)
+			var row := UI.hbox(6)
+			left.add_child(row)
+			var name_l := UI.label(Lang.t("post." + p), 14, UI.PAPER)
+			name_l.custom_minimum_size.x = 76
+			row.add_child(name_l)
+			if o.is_empty():
+				row.add_child(UI.label(Lang.t("off.vacant"), 13, UI.DIM))
+			else:
+				row.add_child(UI.label(_officer_name(o), 14, UI.GOLD))
+				row.add_child(UI.label("+%d%%" % int(roundf(OfficerSys.rating(o, p) * 100.0)), 13, UI.GREEN))
+			left.add_child(UI.text(Lang.t("post." + p + ".desc"), 240, 12, UI.DIM))
+		left.add_child(HSeparator.new())
+		left.add_child(UI.label(Lang.t("off.payroll", [OfficerSys.payroll(w)]), 13, UI.DIM))
+		right.add_child(UI.heading(Lang.t("off.roster"), 15))
+		if w.officers.is_empty():
+			right.add_child(UI.text(Lang.t("off.none"), 560, 13, UI.DIM))
+		for o in w.officers:
+			right.add_child(_officer_card(o, true, rebuild_ref[0]))
+		right.add_child(UI.heading(Lang.t("off.candidates"), 15))
+		if w.candidates.is_empty():
+			right.add_child(UI.text(Lang.t("off.no_candidates"), 560, 13, UI.DIM))
+		if w.officers.size() >= OfficerSys.MAX_OFFICERS:
+			right.add_child(UI.text(Lang.t("off.full", [OfficerSys.MAX_OFFICERS]), 560, 13, UI.YELLOW))
+		for o in w.candidates:
+			right.add_child(_officer_card(o, false, rebuild_ref[0]))
+	rebuild_ref[0] = rebuild
+	# Rebuilt only when something changed, so an open drop-down is not torn away.
+	_open_window(d, func() -> void:
+		var w := world()
+		var sig := "%d|%d|%d" % [w.officers.size(), w.candidates.size(), w.money / 50]
+		for o in w.officers:
+			sig += "|%d:%s:%d:%d" % [int(o["id"]), str(o["post"]), int(float(o["loyalty"])), int(o["salary"])]
+		for o in w.candidates:
+			sig += "|c%d" % int(o["id"])
+		if sig != str(state["sig"]):
+			state["sig"] = sig
+			rebuild.call())
+
+
+# =======================================================================================
+# Trends
+# =======================================================================================
+
+func open_graphs() -> void:
+	var d := Dialog.new(Lang.t("stats.graphs"), Vector2(700, 0), false)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	d.body.add_child(grid)
+	var series := [["pop", UI.PAPER], ["money", UI.GOLD], ["food", UI.GREEN], ["sent", UI.RED]]
+	var graphs: Array[Graph] = []
+	for s: Array in series:
+		var g := Graph.new(Lang.t("graph." + str(s[0])), s[1])
+		grid.add_child(g)
+		graphs.append(g)
+	var note := UI.text(Lang.t("graph.empty"), 660, 13, UI.DIM)
+	d.body.add_child(note)
+	_open_window(d, func() -> void:
+		var w := world()
+		var hist := w.history
+		note.visible = hist.size() < 2
+		if hist.size() < 2:
+			return
+		var from := maxi(0, hist.size() - 240)
+		var a: Dictionary = hist[from]
+		var b: Dictionary = hist[hist.size() - 1]
+		for i in series.size():
+			var vals := PackedFloat32Array()
+			for k in range(from, hist.size()):
+				vals.append(float(hist[k].get(str(series[i][0]), 0)))
+			graphs[i].set_values(vals, Lang.date(int(a["y"]), int(a["m"])), Lang.date(int(b["y"]), int(b["m"]))))

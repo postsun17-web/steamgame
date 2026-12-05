@@ -86,6 +86,7 @@ func bind(w: World) -> void:
 	w.walker_removed.connect(_on_walker_removed)
 	w.day_passed.connect(_on_day)
 	army.bind(self)
+	_season_setup()
 	rebuild()
 
 
@@ -298,6 +299,8 @@ func _on_building_added(b: Building) -> void:
 	else:
 		sorted.add_child(sp)
 	_bsprites[b.id] = sp
+	if not b.def.flat:
+		sp.self_modulate = _cast
 	if b.def.farm != "" and b.def.flat and Assets.has_sprite("farmhut_0"):
 		var hut := Sprite2D.new()
 		hut.centered = false
@@ -423,6 +426,7 @@ func _process(delta: float) -> void:
 	if world == null:
 		return
 	_anim += delta
+	_season_step(delta)
 	for wk in world.walkers:
 		if wk.dead:
 			continue
@@ -693,3 +697,83 @@ class StatusMarks:
 			var pts := PackedVector2Array([p + Vector2(-4, -6), p + Vector2(4, -6), p])
 			draw_colored_polygon(pts, Color(0.1, 0.08, 0.06))
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-2.5, -5), p + Vector2(2.5, -5), p + Vector2(0, -1.5)]), Color(0.95, 0.8, 0.4))
+
+
+# =======================================================================================
+# Seasons
+# =======================================================================================
+
+const SEASON_SHADER := "shader_type canvas_item;
+uniform float snow = 0.0;
+uniform vec3 tint = vec3(1.0);
+void fragment() {
+	vec4 c = COLOR;
+	float land = step(c.b + 0.03, max(c.r, c.g));
+	float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+	vec3 white = vec3(0.90, 0.93, 0.97) * (0.74 + lum * 0.45);
+	c.rgb = mix(c.rgb * tint, white, snow * land * 0.86);
+	COLOR = c;
+}"
+
+## Colour cast of the land for each month (index 0 = January).
+const MONTH_TINT: Array[Color] = [
+	Color(0.93, 0.96, 1.02), Color(0.94, 0.97, 1.02), Color(1.0, 1.0, 0.98), Color(1.0, 1.01, 0.98),
+	Color(0.99, 1.02, 0.97), Color(0.97, 1.02, 0.95), Color(0.96, 1.02, 0.94), Color(0.98, 1.02, 0.94),
+	Color(1.03, 1.0, 0.9), Color(1.08, 0.97, 0.8), Color(1.06, 0.95, 0.82), Color(0.97, 0.96, 0.96),
+]
+const MONTH_SNOW: Array[float] = [1.0, 0.75, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.55]
+
+var _season_mat: ShaderMaterial
+var _tint_now: Color = Color.WHITE
+var _snow_now: float = 0.0
+var _cast: Color = Color.WHITE
+var _cast_applied: Color = Color(-1, -1, -1)
+
+
+func _season_setup() -> void:
+	var sh := Shader.new()
+	sh.code = SEASON_SHADER
+	_season_mat = ShaderMaterial.new()
+	_season_mat.shader = sh
+	ground.material = _season_mat
+	roads.material = _season_mat
+	nature.material = _season_mat
+	_season_step(100.0)
+
+
+## Eases the land toward the look of the current month and weather.
+func _season_step(delta: float) -> void:
+	if world == null or _season_mat == null:
+		return
+	var m := clampi(world.month - 1, 0, 11)
+	# Blend toward next month as the days pass.
+	var f := clampf(float(world.day - 1) / float(Balance.DAYS_PER_MONTH), 0.0, 1.0)
+	var tint_to: Color = MONTH_TINT[m].lerp(MONTH_TINT[(m + 1) % 12], f)
+	var snow_to: float = lerpf(MONTH_SNOW[m], MONTH_SNOW[(m + 1) % 12], f)
+	match world.weather:
+		"rain":
+			tint_to = tint_to * Color(0.9, 0.92, 0.96)
+		"storm":
+			tint_to = tint_to * Color(0.8, 0.83, 0.9)
+		"snow":
+			snow_to = minf(1.0, snow_to + 0.35)
+	if world.effects.has("drought"):
+		tint_to = tint_to * Color(1.06, 0.98, 0.82)
+	var k := clampf(delta * 0.8, 0.0, 1.0)
+	_tint_now = _tint_now.lerp(tint_to, k)
+	_snow_now = lerpf(_snow_now, snow_to, k)
+	_season_mat.set_shader_parameter("tint", Vector3(_tint_now.r, _tint_now.g, _tint_now.b))
+	_season_mat.set_shader_parameter("snow", _snow_now)
+	if overlay != "none":
+		return
+	# Buildings only take the colour cast.
+	_cast = _tint_now.lerp(Color(0.9, 0.93, 1.0), _snow_now * 0.35)
+	if absf(_cast.r - _cast_applied.r) + absf(_cast.g - _cast_applied.g) + absf(_cast.b - _cast_applied.b) < 0.006:
+		return
+	_cast_applied = _cast
+	var cast := _cast
+	flats.modulate = cast.lerp(Color(0.93, 0.95, 0.98), _snow_now * 0.6)
+	for id in _bsprites:
+		var sp: Sprite2D = _bsprites[id]
+		if sp.get_parent() == sorted:
+			sp.self_modulate = Color(cast.r, cast.g, cast.b, sp.self_modulate.a)

@@ -28,6 +28,7 @@ func _init() -> void:
 	_test_settings()
 	_test_campaign()
 	_test_military()
+	_test_affairs()
 	print("\n%d checks, %d failed, %.1fs" % [_checks, _fails, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(1 if _fails > 0 else 0)
 
@@ -275,6 +276,33 @@ func _test_i18n() -> void:
 			used["act.roam_" + sd.service] = "walker panel"
 		if sd.consume != "":
 			used[Goods.name_key(sd.produce)] = "workshops"
+	for ev in EventDB.DATA:
+		var eid: String = ev["id"]
+		used[EventDB.title_key(eid)] = "events"
+		used[EventDB.text_key(eid)] = "events"
+		var ev_choices: Array = ev["choices"]
+		for ci in ev_choices.size():
+			used[EventDB.choice_key(eid, ci)] = "events"
+			for oi in (ev_choices[ci]["outcomes"] as Array).size():
+				used[EventDB.outcome_key(eid, ci, oi)] = "events"
+	for dk: String in DisasterSys.ORDER:
+		for suffix: String in ["", ".omen"]:
+			used["dis." + dk + suffix] = "calamities"
+		used["notice.dis." + dk] = "calamities"
+		for pi in (DisasterSys.KINDS[dk]["prep"] as Array).size():
+			used["dis.%s.c%d" % [dk, pi]] = "calamities"
+			used["dis.%s.c%d.o" % [dk, pi]] = "calamities"
+	for wk: String in ["clear", "rain", "storm", "snow"]:
+		used["weather." + wk] = "weather"
+	for p: String in OfficerSys.POSTS:
+		used["post." + p] = "officials"
+		used["post." + p + ".desc"] = "officials"
+	for s: String in OfficerSys.STATS:
+		used["stat." + s] = "officials"
+	for gk: String in ["pop", "money", "food", "sent"]:
+		used["graph." + gk] = "trends"
+	for fk: String in ["money", "mood", "favor", "pop", "tools", "weapons", "materials", "soldiers", "good", "burn", "raid"]:
+		used["fx." + fk] = "decisions"
 	for bus in Settings.BUSES:
 		used["set.vol." + bus] = "settings"
 	var missing: Array[String] = []
@@ -944,3 +972,252 @@ func _test_military() -> void:
 	var peace := Scenario.new_game({"seed": 5, "mode": "sandbox", "size": 96, "city": "P"})
 	check(peace.threat == 0, "a sandbox city is left in peace")
 	check(Scenario.new_game(CampaignDB.start_opts("japan_kamakura_3", "K")).threat == 3, "a mission sets its own threat")
+
+
+# =======================================================================================
+# Events, calamities and officials
+# =======================================================================================
+
+func _town() -> World:
+	var w := _flat()
+	w.threat = 0
+	w.place("office", 22, 17, true, false)
+	for i in 6:
+		_settle(w, 2 + i, 21, 3, 20)
+	return w
+
+
+func _test_affairs() -> void:
+	print("events, calamities and officials")
+	# ---- The event list -----------------------------------------------------------------
+	check(EventDB.DATA.size() >= 50, "fifty events or more (%d)" % EventDB.DATA.size())
+	var seen := {}
+	var bad: Array[String] = []
+	var per_stage := {}
+	for ev in EventDB.DATA:
+		var id: String = ev["id"]
+		if seen.has(id):
+			bad.append(id + " twice")
+		seen[id] = true
+		var list: Array = ev.get("choices", [])
+		if list.size() < 2 or list.size() > 3:
+			bad.append(id + " choices")
+		var free := false
+		for c: Dictionary in list:
+			if int(c.get("cost", 0)) == 0 and (c.get("need", {}) as Dictionary).is_empty():
+				free = true
+			if (c.get("outcomes", []) as Array).is_empty():
+				bad.append(id + " has a choice without an outcome")
+			for g: String in (c.get("need", {}) as Dictionary):
+				if not Goods.ALL.has(g):
+					bad.append(id + " needs unknown " + g)
+		if not free:
+			bad.append(id + " has no free choice")
+		var when: Dictionary = ev.get("when", {})
+		for b: String in (when.get("has", []) as Array) + (when.get("lacks", []) as Array):
+			if not BuildingDB.has(b):
+				bad.append(id + " names unknown building " + b)
+		for sid: String in when.get("setting", []):
+			per_stage[sid] = int(per_stage.get(sid, 0)) + 1
+	check(bad.is_empty(), "events are well formed: %s" % ", ".join(bad))
+	for sid in SettingDB.ids():
+		check(int(per_stage.get(sid, 0)) >= 1, "%s has events of its own" % sid)
+
+	# ---- Asking and answering -----------------------------------------------------------
+	var w := _town()
+	check(not EventSys.eligible(w, {"id": "t", "when": {"pop_min": 5000}}), "an event waits for its conditions")
+	check(EventSys.eligible(w, {"id": "t", "when": {"has": ["office"], "lacks": ["tower"], "season": [w.season()]}}), "and comes when they hold")
+	w.event_seen["t"] = w.months
+	check(not EventSys.eligible(w, {"id": "t"}), "a one-off event does not come back")
+	check(not EventSys.eligible(w, {"id": "t", "cooldown": 12}), "nor a repeating one before its time")
+	var asked := [0]
+	w.decision_raised.connect(func() -> void: asked[0] += 1)
+	var id := EventSys.pick(w)
+	check(id != "" and EventDB.has(id), "something can happen in a small town (%s)" % id)
+	EventSys.raise_event(w, id)
+	check(asked[0] == 1 and str(w.decision.get("id", "")) == id, "the question is put to the player")
+	var d := EventSys.describe(w)
+	check((d.get("choices", []) as Array).size() >= 2 and str(d["title"][0]) == EventDB.title_key(id), "it comes with choices")
+	var log_n := w.chronicle.size()
+	var out := EventSys.choose(w, EventSys.default_choice(w))
+	check(w.decision.is_empty() and out.has("text") and w.chronicle.size() == log_n + 1, "an answer settles it and is written down")
+	EventSys.raise_event(w, id)
+	_days(w, EventSys.PATIENCE_DAYS + 2)
+	check(w.decision.is_empty(), "a question nobody answers settles itself")
+	w.place("granary", 10, 17, true, false)
+	var m0 := w.money
+	var p0 := w.pop
+	var r0 := w.stock("rice")
+	var t0 := w.tools
+	var mood0 := w.sentiment
+	EventSys.apply_fx(w, {"money": -120, "mood": 5, "goods": {"rice": 30}, "tools": 3, "flag": "x", "pop": -6})
+	check(w.money == m0 - 120 and is_equal_approx(w.sentiment, mood0 + 5.0) and w.stock("rice") == r0 + 30 and w.tools == t0 + 3, "effects reach the city")
+	check(w.flags.has("x") and w.pop == p0 - 6, "flags and residents too (pop %d)" % w.pop)
+	check(EventSys.fx_lines({"money": -120, "goods": {"rice": 30}, "flag": "x"}).size() == 2, "the report lists what changed")
+
+	# ---- Calamities ---------------------------------------------------------------------
+	w = _town()
+	DisasterSys.start(w, "quake")
+	check(str(w.decision.get("kind", "")) == "disaster" and int(w.disaster["eta"]) == 6, "an omen comes first")
+	check((EventSys.describe(w)["choices"] as Array).size() == 2, "prepare or wait")
+	m0 = w.money
+	EventSys.choose(w, 0)
+	check(w.money == m0 - 100 and is_equal_approx(float(w.disaster["factor"]), 0.5), "preparing costs money and softens the blow")
+	var n0 := w.buildings.size()
+	_days(w, 7)
+	check(w.disaster.is_empty() and n0 - w.buildings.size() == 2, "prepared, the quake fells two buildings (%d)" % (n0 - w.buildings.size()))
+	w = _town()
+	DisasterSys.start(w, "quake")
+	EventSys.choose(w, 1)
+	n0 = w.buildings.size()
+	DisasterSys.strike(w)
+	check(n0 - w.buildings.size() == 4, "unprepared, four (%d)" % (n0 - w.buildings.size()))
+
+	w = _town()
+	var paddy := w.place("paddy", 10, 10, true, false)
+	paddy.grow = 0.8
+	var gran := w.place("granary", 14, 17, true, false)
+	gran.store["rice"] = 400
+	DisasterSys.start(w, "flood")
+	EventSys.choose(w, 2)
+	DisasterSys.strike(w)
+	check(paddy.grow < 0.4 and gran.stored("rice") < 400 and w.weather == "rain", "a flood drowns the fields and spoils grain")
+	paddy.grow = 0.8
+	DisasterSys.start(w, "typhoon")
+	EventSys.choose(w, 2)
+	DisasterSys.strike(w)
+	check(paddy.grow < 0.8 and w.weather == "storm", "a typhoon flattens the crop")
+
+	DisasterSys.start(w, "drought")
+	EventSys.choose(w, 2)
+	DisasterSys.strike(w)
+	check(DisasterSys.drought(w) and int(w.effects["drought"]["m"]) == 3, "a drought lasts for months")
+	paddy.grow = 0.0
+	paddy.staff = paddy.def.workers
+	w.month = 6
+	EconomySys._farm_day(w, paddy)
+	var dry := paddy.grow
+	w.effects.clear()
+	paddy.grow = 0.0
+	EconomySys._farm_day(w, paddy)
+	check(dry > 0.0 and is_equal_approx(dry, paddy.grow * DisasterSys.DROUGHT_GROWTH), "dry fields grow slowly")
+	w.effects["drought"] = {"m": 1, "s": 1.0}
+	DisasterSys._lingering(w)
+	check(not DisasterSys.drought(w), "and then it rains again")
+
+	var pop0 := w.pop
+	DisasterSys.start(w, "epidemic")
+	EventSys.choose(w, 2)
+	DisasterSys.strike(w)
+	check(w.pop < pop0 and w.effects.has("epidemic"), "sickness takes lives (%d -> %d)" % [pop0, w.pop])
+	var sum := 0
+	for b: Building in w.buildings.values():
+		sum += b.pop
+	check(sum == w.pop, "and the count of residents stays true")
+
+	w = _town()
+	n0 = w.buildings.size()
+	DisasterSys.start(w, "fire")
+	EventSys.choose(w, 0)
+	DisasterSys.strike(w)
+	check(n0 - w.buildings.size() >= 1 and n0 - w.buildings.size() <= 2, "a watched town loses little to the great fire (%d)" % (n0 - w.buildings.size()))
+	w.sandbox = true
+	w.disaster_cd = 0
+	w.pop = 500
+	DisasterSys.monthly(w)
+	check(w.disaster.is_empty(), "no calamities in the sandbox")
+
+	# ---- Officials ----------------------------------------------------------------------
+	w = _town()
+	OfficerSys.setup(w)
+	check(w.candidates.size() == 3 and w.officers.is_empty(), "three people come looking for a post")
+	var a: Dictionary = w.candidates[0]
+	var b2: Dictionary = w.candidates[1]
+	a["pol"] = 80
+	a["wit"] = 80
+	a["greed"] = 0
+	b2["greed"] = 0
+	var aid := int(a["id"])
+	m0 = w.money
+	check(OfficerSys.hire(w, aid) and w.officers.size() == 1 and w.money == m0 - OfficerSys.sign_cost(a), "hiring costs a signing fee")
+	check(w.bonus("admin") == 0.0, "an official without a post changes nothing")
+	OfficerSys.appoint(w, aid, "admin")
+	check(w.bonus("admin") > 0.1 and is_equal_approx(w.bonus("admin"), OfficerSys.rating(a, "admin")), "a post puts ability to work (+%d%%)" % int(w.bonus("admin") * 100.0))
+	OfficerSys.appoint(w, aid, "works")
+	var tower := BuildingDB.get_def("tower")
+	check(w.bonus("admin") == 0.0 and w.bonus("works") > 0.0 and w.cost_of(tower) < tower.cost, "moved to public works, building gets cheaper")
+	OfficerSys.hire(w, int(b2["id"]))
+	var loy := float(a["loyalty"])
+	OfficerSys.appoint(w, int(b2["id"]), "works")
+	check(str(a["post"]) == "" and float(a["loyalty"]) < loy and str(b2["post"]) == "works", "one post, one holder; the one displaced resents it")
+	w.month = 5
+	m0 = w.money
+	OfficerSys.monthly(w)
+	check(w.money == m0 - OfficerSys.payroll(w) and int(w.ledger.get("officer", 0)) < 0, "officials are paid every month")
+	var pay := int(a["salary"])
+	var loy_before := float(a["loyalty"])
+	OfficerSys.raise_pay(w, aid)
+	check(int(a["salary"]) > pay and float(a["loyalty"]) > loy_before, "a rise in pay buys loyalty")
+
+	# A greedy, disloyal office-holder is caught sooner or later.
+	OfficerSys.appoint(w, aid, "admin")
+	a["greed"] = 100
+	for i in 1000:
+		w.money = 100000
+		a["loyalty"] = 0.0
+		OfficerSys.monthly(w)
+		if not w.decision.is_empty():
+			break
+	check(str(w.decision.get("kind", "")) == "officer" and int(w.decision.get("oid", 0)) == aid, "embezzlement comes to light")
+	d = EventSys.describe(w)
+	check((d["choices"] as Array).size() == 3 and str(d["text"][1][0]) == OfficerSys.tag(a), "and is put before the player")
+	var amount := int(w.decision["amount"])
+	m0 = w.money
+	EventSys.choose(w, 0)
+	check(OfficerSys.find(w, aid).is_empty() and w.money == m0 + amount * 2 / 3 and not w.posts.has("admin"), "dismissed, and most of it paid back")
+
+	# Old age, and the successor a loyal servant recommends.
+	b2["age"] = 70
+	var gone := false
+	for i in 200:
+		b2["loyalty"] = 90.0
+		w.month = 3
+		OfficerSys.monthly(w)
+		if OfficerSys.find(w, int(b2["id"])).is_empty():
+			gone = true
+			break
+	check(gone and bool(w.candidates[0].get("heir", false)) and int(w.candidates[0]["wit"]) >= 72, "the old retire and recommend an able successor")
+	check(w.candidates.size() <= OfficerSys.MAX_CANDIDATES, "the list of candidates stays short (%d)" % w.candidates.size())
+
+	# ---- Save ---------------------------------------------------------------------------
+	OfficerSys.hire(w, int(w.candidates[0]["id"]))
+	OfficerSys.appoint(w, int(w.officers[0]["id"]), "rites")
+	w.flags["bell_cast"] = 3
+	w.effects["drought"] = {"m": 2, "s": 1.0}
+	w.event_seen["lost_merchant"] = 7
+	DisasterSys.set_weather(w, "snow", 3)
+	DisasterSys.start(w, "quake")
+	var w2 := World.from_dict(bytes_to_var(var_to_bytes(w.to_dict())) as Dictionary)
+	check(w2.officers.size() == w.officers.size() and w2.candidates.size() == w.candidates.size() and is_equal_approx(w2.bonus("rites"), w.bonus("rites")), "officials survive a save")
+	check(w2.flags.has("bell_cast") and w2.effects.has("drought") and int(w2.event_seen["lost_merchant"]) == 7, "story flags and lasting troubles survive a save")
+	check(w2.weather == "snow" and w2.weather_days == 3 and str(w2.disaster.get("kind", "")) == "quake" and str(w2.decision.get("kind", "")) == "disaster", "weather and a pending omen survive a save")
+	check(w2.next_oid == w.next_oid and w2.event_cd == w.event_cd and w2.disaster_cd == w.disaster_cd, "counters survive a save")
+
+	# ---- A long quiet run: things happen and nothing gets stuck --------------------------
+	# A village with a fire watch and no raiders, otherwise left to itself.
+	var g := Scenario.new_game({"seed": 777, "map_kind": "harbor", "size": 120, "city": "Test", "threat": 0})
+	var fh := BuildingDB.get_def("firehouse")
+	var watch: Building = null
+	for r in range(1, 12):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if watch == null and g.can_place(fh, g.start.x + dx, g.start.y + dy) == "":
+					watch = g.place("firehouse", g.start.x + dx, g.start.y + dy, true, false)
+	check(watch != null, "a fire watch fits near the village")
+	for m in 120:
+		_run(g, Balance.TICKS_PER_DAY * Balance.DAYS_PER_MONTH)
+	print("  10 years: %d kinds of event seen, %d officials on offer, pop %d, money %d" % [g.event_seen.size(), g.candidates.size(), g.pop, g.money])
+	check(g.event_seen.size() >= 6, "events keep coming over ten years (%d)" % g.event_seen.size())
+	check(g.pop >= 20, "a watched village lives through ten years of events (pop %d)" % g.pop)
+	check(int(g.decision.get("age", 0)) <= EventSys.PATIENCE_DAYS + 1, "no question waits forever")
+	check(g.candidates.size() >= 2, "there is always someone to hire")

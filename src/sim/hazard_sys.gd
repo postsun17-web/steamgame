@@ -50,7 +50,7 @@ static func _theft(w: World) -> void:
 	for b: Building in w.buildings.values():
 		if not b.def.is_house() or b.tier < 2 or b.pop <= 0 or b.svc.has("safety"):
 			continue
-		if w.rng.randf() < Balance.THEFT_CHANCE_MONTH * (0.5 + unrest):
+		if w.rng.randf() < Balance.THEFT_CHANCE_MONTH * (0.5 + unrest) * (1.0 - minf(0.9, w.bonus("justice") * 2.5)):
 			var loss := mini(w.money, 10 + b.pop * 3)
 			w.spend(loss, "theft")
 			w.post("warn", "notice.theft", [loss], Vector2i(b.x, b.y))

@@ -42,6 +42,9 @@ static func new_game(opts: Dictionary) -> World:
 	w.ledger = {}
 	w.undo_stack.clear()
 	w.raid_cd = MilitarySys.first_raid_delay(w)
+	w.event_cd = EventSys.FIRST_MONTHS
+	w.disaster_cd = DisasterSys.first_delay(w)
+	OfficerSys.setup(w)
 	w.log_chronicle("chron.founded", [w.city_name])
 	return w
 

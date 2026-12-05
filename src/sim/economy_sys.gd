@@ -213,7 +213,10 @@ static func _farm_day(w: World, b: Building) -> void:
 	var st := farm_stage(kind, w.month)
 	if st > 0 and b.staff > 0:
 		var season_days := 90.0 if kind == "field" else 180.0
-		b.grow = minf(1.0, b.grow + b.staff_ratio() / season_days)
+		var rate := b.staff_ratio() / season_days
+		if w.effects.has("drought") and not w.irrigated(b):
+			rate *= DisasterSys.DROUGHT_GROWTH
+		b.grow = minf(1.0, b.grow + rate)
 	var shown := st if (b.grow > 0.02 or kind == "orchard") else 0
 	if shown != b.stage:
 		b.stage = shown

@@ -24,6 +24,7 @@ boot_splash/show_image=false
 Lang="*res://src/core/lang.gd"
 Assets="*res://src/view/assets.gd"
 Sfx="*res://src/audio/sfx.gd"
+Music="*res://src/audio/music.gd"
 
 [debug]
 

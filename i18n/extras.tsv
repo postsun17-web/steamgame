@@ -1,0 +1,7 @@
+key	ko	en
+# ---- Sound test ----
+set.snd.styles	음악 (나라별 미리듣기)	Music (a sample of each style)
+set.snd.instruments	악기	Instruments
+set.snd.drums	타악기	Percussion
+set.snd.ambience	환경음	Ambience
+set.snd.effects	효과음	Sound effects

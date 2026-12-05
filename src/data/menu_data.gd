@@ -18,6 +18,6 @@ const STAT_SERVICES: Array[String] = [
 ]
 
 ## Ledger categories in the order the finance window lists them.
-const LEDGER: Array[String] = ["tax", "commerce", "trade", "loan", "wage", "upkeep", "build", "army", "interest", "festival", "event", "theft"]
+const LEDGER: Array[String] = ["tax", "commerce", "trade", "loan", "wage", "upkeep", "officer", "build", "army", "interest", "festival", "event", "theft"]
 
 const MODES: Array[String] = ["free", "challenge", "sandbox"]

@@ -1,0 +1,131 @@
+key	ko	en
+# ---- Decisions (events, omens, officials) ----
+decision.cost	비용 {0}	Cost {0}
+decision.need	{0} {1}	{1} {0}
+decision.cant	모자람	not enough
+decision.ok	확인	Continue
+chron.event	{0}	{0}
+fx.money	돈 {0}	Coins {0}
+fx.mood	민심 {0}	Mood {0}
+fx.favor	조정의 신임 {0}	Court favour {0}
+fx.pop	주민 {0}	Residents {0}
+fx.tools	농기구 {0}	Farm tools {0}
+fx.weapons	무기 {0}	Arms {0}
+fx.materials	건축 자재 {0}	Building materials {0}
+fx.soldiers	병사 {0}	Soldiers {0}
+fx.good	{0} {1}	{0} {1}
+fx.burn	건물 {0}채가 불탐	{0} buildings lost to fire
+fx.raid	침입이 앞당겨짐	Raiders will come sooner
+# ---- Calamities ----
+dis.typhoon	태풍	Typhoon
+dis.flood	홍수	Flood
+dis.drought	가뭄	Drought
+dis.epidemic	돌림병	Epidemic
+dis.quake	지진	Earthquake
+dis.fire	큰불	Great Fire
+dis.wait	지켜본다	Wait and see
+dis.wait.o	별다른 채비 없이 날이 지나갑니다.	The days pass with nothing done.
+dis.typhoon.omen	바람이 사나워지고 바닷새가 뭍으로 몰려듭니다. 늙은 뱃사람들은 큰 바람이 온다고 입을 모읍니다.	The wind is rising and seabirds crowd inland. The old sailors all say a great storm is coming.
+dis.typhoon.c0	배를 묶고 지붕을 손본다	Beach the boats and lash down the roofs
+dis.typhoon.c0.o	배를 뭍에 올리고 지붕마다 새끼줄을 둘렀습니다.	The boats are hauled ashore and every roof is roped down.
+dis.typhoon.c1	곳간 문만 단단히 잠근다	Just bar the storehouse doors
+dis.typhoon.c1.o	곳간과 창고의 문을 단단히 잠갔습니다.	The storehouses are shut tight.
+dis.flood.omen	장맛비가 그치지 않고 냇물이 둑 턱밑까지 차올랐습니다.	The rains will not stop and the stream has risen to the lip of its banks.
+dis.flood.c0	둑을 높이 쌓는다	Raise the banks
+dis.flood.c0.o	밤새 돌과 흙을 날라 둑을 높였습니다.	Stone and earth were carried all night and the banks stand higher.
+dis.flood.c1	곡식을 높은 곳으로 옮긴다	Move the grain to high ground
+dis.flood.c1.o	곡식 섬을 높은 곳으로 옮겼습니다.	The sacks of grain were carried to high ground.
+dis.drought.omen	봄부터 비 한 방울 내리지 않아 논바닥이 갈라지기 시작했습니다.	Not a drop has fallen since spring, and the paddies are beginning to crack.
+dis.drought.c0	우물을 더 파고 물을 길어 댄다	Dig more wells and carry water to the fields
+dis.drought.c0.o	우물을 파고 물지게로 논밭에 물을 대고 있습니다.	New wells are dug and water is carried out to the fields.
+dis.drought.c1	기우제를 올린다	Hold a rite for rain
+dis.drought.c1.o	기우제를 올렸습니다. 비는 알 수 없으나 백성은 한시름 놓습니다.	The rite is held. Rain or no rain, the people take heart.
+dis.epidemic.omen	아랫마을에 열이 나 앓아눕는 이가 늘고 있습니다. 병이 번질 조짐입니다.	More and more people in the lower quarter lie sick with fever. It looks set to spread.
+dis.epidemic.c0	앓는 이를 따로 돌보고 약재를 푼다	Nurse the sick apart and hand out medicine
+dis.epidemic.c0.o	병막을 짓고 약재를 풀었습니다.	Sick-huts are raised and medicine is given out.
+dis.epidemic.c1	약재만 나누어 준다	Only hand out medicine
+dis.epidemic.c1.o	약재를 나누어 주었습니다.	Medicine has been given out.
+dis.quake.omen	땅이 잔잔히 떨리고 우물물이 흐려졌습니다. 짐승들이 밤새 울부짖습니다.	The ground trembles faintly, the wells have clouded and the animals cry all night.
+dis.quake.c0	낡은 집을 비우고 버팀목을 댄다	Empty the old houses and prop the walls
+dis.quake.c0.o	낡은 집에 버팀목을 대고 사람들을 한데로 모았습니다.	The old houses are propped and people sleep in the open.
+dis.fire.omen	마른 바람이 여러 날 불어 온 고을이 바싹 말랐습니다. 작은 불씨도 큰불이 될 수 있습니다.	Days of dry wind have left the whole town like tinder. One spark could set it ablaze.
+dis.fire.c0	밤 순찰을 늘리고 물독을 채운다	Double the night watch and fill the water jars
+dis.fire.c0.o	밤마다 순찰이 돌고 집집이 물독을 채웠습니다.	The watch walks every night and every house has filled its jars.
+dis.fire.c1	불조심 방을 붙인다	Post warnings about fire
+dis.fire.c1.o	거리마다 불조심 방을 붙였습니다.	Warnings are posted in every street.
+notice.omen	조짐: {0}	Omens: {0}
+notice.dis.typhoon	태풍이 지나갔습니다. 잃은 건물 {0}채	The typhoon has passed: {0} buildings lost
+notice.dis.flood	홍수가 났습니다. 물에 잠긴 곡식 {0}	The flood came: {0} grain spoiled
+notice.dis.drought	가뭄이 들었습니다. {0}개월쯤 이어질 듯합니다	Drought has set in, for {0} months or so
+notice.dis.epidemic	돌림병으로 {0}명이 숨졌습니다	The sickness has taken {0} lives
+notice.dis.quake	지진이 났습니다. 무너진 건물 {0}채	The earth shook: {0} buildings fell
+notice.dis.fire	큰불이 났습니다. 불탄 건물 {0}채	A great fire: {0} buildings burnt
+notice.dis_over	지나갔습니다: {0}	It has passed: {0}
+chron.dis	재해: {0}	Calamity: {0}
+weather.clear	맑음	Clear
+weather.rain	비	Rain
+weather.storm	폭풍우	Storm
+weather.snow	눈	Snow
+info.drought	가뭄으로 잘 자라지 않습니다. 물길이 닿으면 괜찮습니다.	Stunted by the drought. Fields a canal reaches are spared.
+# ---- Officials ----
+hud.officers	인재	Officials
+off.title	인재	Officials
+post.admin	행정	Administration
+post.farm	농정	Agriculture
+post.works	공역	Public Works
+post.trade	교역	Trade
+post.army	군무	Army
+post.navy	수군	Navy
+post.justice	형옥	Justice
+post.rites	의례	Rites
+post.admin.desc	세금이 더 걷힙니다.	More tax comes in.
+post.farm.desc	수확이 늘어납니다.	Harvests are larger.
+post.works.desc	건설 비용이 줄고 태풍·홍수·지진 피해가 줄어듭니다.	Building costs less; typhoons, floods and earthquakes do less harm.
+post.trade.desc	교역 이익이 늘어납니다.	Trade brings more profit.
+post.army.desc	병사와 망루가 더 잘 싸웁니다.	Soldiers and towers fight better.
+post.navy.desc	항해가 안전해지고 바다 싸움에 강해집니다.	Voyages are safer and fights at sea go better.
+post.justice.desc	도둑이 줄고 횡령이 잘 드러납니다.	Fewer thefts, and embezzlers are found out.
+post.rites.desc	민심이 오릅니다.	The mood of the town rises.
+stat.lead	통솔	Command
+stat.might	무력	Might
+stat.wit	지략	Wit
+stat.pol	정치	Governance
+stat.charm	매력	Charm
+off.posts	직책	Posts
+off.vacant	빈자리	Vacant
+off.roster	관원	In Service
+off.candidates	벼슬을 구하는 인재	Seeking a Post
+off.none	아직 등용한 인재가 없습니다.	No one is in your service yet.
+off.no_candidates	지금은 찾아온 인재가 없습니다. 봄마다 새 인재가 찾아옵니다.	No one is seeking a post just now. New talent arrives each spring.
+off.age	{0}세	age {0}
+off.salary	녹봉 {0}	pay {0}
+off.loyalty	충성 {0}	loyalty {0}
+off.hire	등용 ({0})	Hire ({0})
+off.appoint	임명	Appoint
+off.unpost	직책 없음	No post
+off.dismiss	내보내기	Dismiss
+off.raise	녹봉 인상	Raise Pay
+off.effect	효과 +{0}%	effect +{0}%
+off.heir	천거받은 인재	Recommended
+off.full	더 등용할 수 없습니다. (최대 {0}명)	No more can be hired (at most {0}).
+off.payroll	매달 녹봉 {0}	Monthly pay {0}
+off.embezzle	횡령이 드러나다	Embezzlement
+off.embezzle.text	곳간에서 돈이 사라진 일을 캐 보니 {0}의 짓이었습니다. 빼돌린 돈은 {1}입니다.	The coins missing from the treasury have been traced to {0}: {1} taken.
+off.embezzle.c0	파면하고 돈을 물린다	Dismiss and make them repay
+off.embezzle.c1	돈만 돌려받고 자리에 둔다	Take the money back and keep them on
+off.embezzle.c2	눈감아 준다	Look the other way
+off.embezzle.c0.o	파면했습니다. 빼돌린 돈의 대부분을 되찾았고, 다른 관원들이 옷깃을 여밉니다.	Dismissed. Most of the money is recovered, and the other officials mind their step.
+off.embezzle.c1.o	돈은 되찾았지만 그 마음에는 앙금이 남았습니다.	The money is back, but resentment remains.
+off.embezzle.c2.o	당사자는 고마워하지만, 소문은 저잣거리에 퍼졌습니다.	The culprit is grateful, but word has reached the marketplace.
+off.embezzle.gone	당사자는 이미 떠나고 없습니다.	The culprit has already left.
+notice.officer_retired	{0}: 늙어 벼슬에서 물러났습니다	{0} has retired from office
+chron.officer_hired	인재를 등용하다: {0}	Taken into service: {0}
+chron.officer_retired	벼슬에서 물러나다: {0}	Retired from office: {0}
+fin.cat.officer	녹봉	Officials' pay
+# ---- Trends ----
+stats.graphs	추이	Trends
+graph.pop	인구	Population
+graph.money	재정	Treasury
+graph.food	식량	Food
+graph.sent	민심	Mood
+graph.empty	아직 기록이 없습니다. 한 달이 지나면 그려집니다.	Nothing recorded yet. The first month will draw a line.

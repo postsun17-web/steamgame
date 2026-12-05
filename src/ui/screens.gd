@@ -692,6 +692,29 @@ static func sound_test() -> Dialog:
 	var v := UI.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(v)
+	# Music and ambience made by the game itself.
+	if Music.is_ready():
+		var groups := [
+			["set.snd.styles", "style", Music.style_names()],
+			["set.snd.instruments", "instrument", Music.instrument_names()],
+			["set.snd.drums", "drum", Music.drum_names()],
+			["set.snd.ambience", "ambience", Music.ambience_names()],
+		]
+		for grp: Array in groups:
+			v.add_child(UI.heading(Lang.t(grp[0]), 15))
+			var flow := HFlowContainer.new()
+			flow.add_theme_constant_override("h_separation", 4)
+			flow.add_theme_constant_override("v_separation", 4)
+			v.add_child(flow)
+			var kind: String = grp[1]
+			for item: String in grp[2]:
+				var mb := Button.new()
+				mb.text = item
+				mb.focus_mode = Control.FOCUS_NONE
+				mb.add_theme_font_size_override("font_size", 12)
+				mb.pressed.connect(func() -> void: Music.preview(kind, item))
+				flow.add_child(mb)
+		v.add_child(UI.heading(Lang.t("set.snd.effects"), 15))
 	var names: Array = Sfx.events.keys()
 	names.sort()
 	for ev: String in names:
@@ -727,3 +750,60 @@ static func menu(title: String, actions: Array) -> Dialog:
 		b.custom_minimum_size.y = 38
 		d.body.add_child(b)
 	return d
+
+
+# =======================================================================================
+# Decisions (events, omens, matters of the officials)
+# =======================================================================================
+
+## The question waiting in `w.decision`, as a window that stays until it is answered.
+static func decision(w: World) -> Dialog:
+	var info := EventSys.describe(w)
+	if info.is_empty():
+		return null
+	var title: Array = info["title"]
+	var text: Array = info["text"]
+	var d := Dialog.new(Lang.t(title[0], title[1]), Vector2(540, 0))
+	d.set_closable(false)
+	d.body.add_child(UI.text(Lang.t(text[0], text[1]), 520, 15))
+	d.body.add_child(HSeparator.new())
+	var choices: Array = info["choices"]
+	for i in choices.size():
+		var c: Dictionary = choices[i]
+		var label: Array = c["label"]
+		var caption := Lang.t(label[0], label[1])
+		var extras: Array[String] = []
+		if int(c["cost"]) > 0:
+			extras.append(Lang.t("decision.cost", [int(c["cost"])]))
+		var need: Dictionary = c["need"]
+		for g: String in need:
+			extras.append(Lang.t("decision.need", [Goods.name_key(g), int(need[g])]))
+		if not extras.is_empty():
+			caption += "  (" + ", ".join(extras) + ")"
+		var b := UI.button(caption, func() -> void: _decide(d, w, i))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(520, 36)
+		b.disabled = not bool(c["ok"])
+		if b.disabled:
+			b.tooltip_text = Lang.t("decision.cant")
+		d.body.add_child(b)
+	return d
+
+
+static func _decide(d: Dialog, w: World, choice: int) -> void:
+	var res := EventSys.choose(w, choice)
+	if res.is_empty():
+		d.close()
+		return
+	UI.clear(d.body)
+	Sfx.play("page")
+	if res.has("text"):
+		var text: Array = res["text"]
+		d.body.add_child(UI.text(Lang.t(text[0], text[1]), 520, 15))
+	for line: Array in EventSys.fx_lines(res.get("fx", {})):
+		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
+	var row := UI.hbox(8)
+	row.alignment = BoxContainer.ALIGNMENT_END
+	d.body.add_child(row)
+	row.add_child(UI.button(Lang.t("decision.ok"), d.close, 110))

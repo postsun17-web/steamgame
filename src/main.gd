@@ -40,11 +40,15 @@ func _apply_video() -> void:
 		DisplayServer.window_set_mode(want)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if game != null:
 		var open := _dialog_count() > 0
 		game.modal = open
 		game.cam.keys_enabled = not open
+	_sound_t += delta
+	if _sound_t >= 1.0:
+		_sound_t = 0.0
+		_soundscape()
 
 
 func _dialog_count() -> int:
@@ -97,6 +101,9 @@ func apply_setting(setting_id: String) -> void:
 
 
 func show_title() -> void:
+	Music.play_title()
+	Music.set_mood("calm")
+	Music.set_ambience({"sea": 0.3, "wind": 0.1})
 	_close_dialogs()
 	if game != null:
 		game.queue_free()
@@ -186,7 +193,18 @@ func start_world(w: World) -> void:
 	game.saved.connect(func(_slot: String) -> void: _dirty_since_save = false)
 	w.day_passed.connect(func() -> void: _dirty_since_save = true)
 	w.mission_ended.connect(_on_mission_ended)
+	w.decision_raised.connect(_show_decision)
+	game.add_child(WeatherView.new(w))
+	if not w.decision.is_empty():
+		_show_decision.call_deferred()
 	_dirty_since_save = false
+	var wet := 0
+	for t in w.terrain:
+		if Terrain.is_water(t):
+			wet += 1
+	_sea = clampf(float(wet) / float(maxi(1, w.terrain.size())) * 2.0, 0.0, 0.4)
+	Music.play_setting(w.setting_id)
+	_soundscape()
 	Sfx.play("start")
 
 
@@ -296,3 +314,68 @@ func _confirm_leave(then: Callable) -> void:
 
 func request_quit() -> void:
 	_confirm_leave(func() -> void: get_tree().quit())
+
+
+## A question has come up in the city: the game waits until it is answered.
+func _show_decision() -> void:
+	if game == null or game.world.decision.is_empty():
+		return
+	for c in ui.get_children():
+		if c.has_meta("decision") and not c.is_queued_for_deletion():
+			return
+	var d := Screens.decision(game.world)
+	if d == null:
+		return
+	d.set_meta("decision", true)
+	Sfx.play("request")
+	ui.add_child(d)
+
+
+# =======================================================================================
+# Music and ambience
+# =======================================================================================
+
+var _sound_t: float = 0.0
+var _sea: float = 0.0
+
+
+## The mood of the music and the sounds of the place follow what is going on in the city.
+func _soundscape() -> void:
+	if game == null:
+		return
+	var w := game.world
+	var raid := MilitarySys.raid_active(w)
+	var mood := "calm"
+	if raid:
+		mood = "tense"
+	elif w.festival_cd >= Balance.FESTIVAL_COOLDOWN_MONTHS:
+		mood = "festive"
+	elif w.pop >= 400:
+		mood = "busy"
+	Music.set_mood(mood)
+	var clear := w.weather == "clear"
+	var amb := {"sea": _sea}
+	match w.weather:
+		"rain":
+			amb["rain"] = 0.7
+			amb["wind"] = 0.15
+		"storm":
+			amb["rain"] = 1.0
+			amb["wind"] = 0.9
+		"snow":
+			amb["wind"] = 0.45
+		_:
+			amb["wind"] = 0.3 if w.season() == 3 else 0.1
+	if clear and not raid:
+		if w.month >= 3 and w.month <= 6:
+			amb["birds"] = 0.35
+		elif w.month >= 7 and w.month <= 9:
+			amb["crickets"] = 0.25
+			amb["birds"] = 0.12
+		elif w.month == 10:
+			amb["crickets"] = 0.12
+	if w.weather != "storm" and not raid:
+		amb["market"] = clampf(w.pop / 1200.0, 0.0, 0.4)
+	if raid and MilitarySys.enemies(w) > 0:
+		amb["battle"] = 0.7
+	Music.set_ambience(amb)

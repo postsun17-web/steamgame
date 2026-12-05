@@ -18,6 +18,8 @@ signal squad_removed(s: Squad)
 signal fx(kind: String, a: Vector2, b: Vector2)
 signal raid_started
 signal raid_ended(repelled: bool)
+signal decision_raised
+signal weather_changed
 
 const SAVE_VERSION := 1
 
@@ -95,6 +97,21 @@ var raid_count: int = 0
 var mil_dirty: bool = true           # the soldiers' path grids need a rebuild
 var land_astar := AStarGrid2D.new()
 var raid_astar := AStarGrid2D.new()
+
+# ---- Events, calamities and officials ---------------------------------------------------
+var flags: Dictionary = {}           # story flags set by events
+var decision: Dictionary = {}        # the question waiting for the player's answer
+var event_cd: int = 8                # months until the next event
+var event_seen: Dictionary = {}      # event id -> month it last happened
+var disaster: Dictionary = {}        # the calamity that is brewing
+var disaster_cd: int = 24
+var effects: Dictionary = {}         # lingering troubles: name -> {m: months left, s: severity}
+var weather: String = "clear"        # clear | rain | storm | snow
+var weather_days: int = 0
+var officers: Array[Dictionary] = []
+var candidates: Array[Dictionary] = []
+var posts: Dictionary = {}           # post -> officer id
+var next_oid: int = 1
 
 # Cached statistics, refreshed daily.
 var pop: int = 0
@@ -428,7 +445,7 @@ func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool
 		paid = cost_of(def)
 		if not can_afford(paid, def.wood, def.stone):
 			return null
-		if paid < def.cost and not sandbox:
+		if def.cost >= Balance.MATERIALS_PER_COINS and materials >= materials_for(def) and not sandbox:
 			materials -= materials_for(def)
 		spend(paid, "build", def.wood, def.stone)
 	var b := Building.new()
@@ -464,8 +481,8 @@ func materials_for(def: BuildingDef) -> int:
 ## Coins a new building costs right now: cheaper while carpenters' materials are in stock.
 func cost_of(def: BuildingDef) -> int:
 	if def.cost >= Balance.MATERIALS_PER_COINS and materials >= materials_for(def):
-		return int(roundf(def.cost * (1.0 - Balance.MATERIALS_DISCOUNT)))
-	return def.cost
+		return int(roundf(def.cost * (1.0 - Balance.MATERIALS_DISCOUNT) * (1.0 - bonus("works") * 0.5)))
+	return int(roundf(def.cost * (1.0 - bonus("works") * 0.5)))
 
 
 func irrigated(b: Building) -> bool:
@@ -921,6 +938,8 @@ func _new_day() -> void:
 	HousingSys.daily(self)
 	PopulationSys.daily(self)
 	MilitarySys.daily(self)
+	DisasterSys.daily(self)
+	EventSys.daily(self)
 	day_passed.emit()
 	if day > Balance.DAYS_PER_MONTH:
 		day = 1
@@ -935,6 +954,9 @@ func _new_day() -> void:
 		HazardSys.monthly(self)
 		PopulationSys.monthly(self)
 		MilitarySys.monthly(self)
+		OfficerSys.monthly(self)
+		DisasterSys.monthly(self)
+		EventSys.monthly(self)
 		FinanceSys.monthly(self)
 		months += 1
 		MissionSys.monthly(self)
@@ -999,6 +1021,10 @@ func to_dict() -> Dictionary:
 		"raids_repelled": raids_repelled, "trade_total": trade_total, "favor": favor,
 		"squads": sl, "next_sid": next_sid, "weapons": weapons, "threat": threat, "raid": raid,
 		"raid_cd": raid_cd, "raid_count": raid_count,
+		"flags": flags, "decision": decision, "event_cd": event_cd, "event_seen": event_seen,
+		"disaster": disaster, "disaster_cd": disaster_cd, "effects": effects,
+		"weather": weather, "weather_days": weather_days,
+		"officers": officers, "candidates": candidates, "posts": posts, "next_oid": next_oid,
 		"ledger": ledger, "last_ledger": last_ledger, "history": history, "chronicle": chronicle,
 	}
 
@@ -1084,6 +1110,21 @@ static func from_dict(d: Dictionary) -> World:
 	wd.raid = d.get("raid", {})
 	wd.raid_cd = d.get("raid_cd", 24)
 	wd.raid_count = d.get("raid_count", 0)
+	wd.flags = d.get("flags", {})
+	wd.decision = d.get("decision", {})
+	wd.event_cd = d.get("event_cd", 8)
+	wd.event_seen = d.get("event_seen", {})
+	wd.disaster = d.get("disaster", {})
+	wd.disaster_cd = d.get("disaster_cd", 24)
+	wd.effects = d.get("effects", {})
+	wd.weather = d.get("weather", "clear")
+	wd.weather_days = d.get("weather_days", 0)
+	for od in d.get("officers", []):
+		wd.officers.append(od as Dictionary)
+	for od in d.get("candidates", []):
+		wd.candidates.append(od as Dictionary)
+	wd.posts = d.get("posts", {})
+	wd.next_oid = d.get("next_oid", 1)
 	wd.ledger = d.get("ledger", {})
 	wd.last_ledger = d.get("last_ledger", {})
 	var hist: Array[Dictionary] = []
@@ -1101,5 +1142,5 @@ static func from_dict(d: Dictionary) -> World:
 
 
 ## Share (0.25 = +25%) an appointed official adds to the work of a post.
-func bonus(_post: String) -> float:
-	return 0.0
+func bonus(post: String) -> float:
+	return OfficerSys.bonus(self, post)

@@ -127,7 +127,12 @@ func t(key: String, args: Array = []) -> String:
 	for i in args.size():
 		var a: Variant = args[i]
 		var txt: String
-		if a is String and _keys.has(a):
+		if a is String and (a as String).begins_with("@p:"):
+			# A person: "@p:<seed>:<1 when a woman>", named in the language on screen.
+			var parts := (a as String).split(":")
+			var role := Roles.WOMAN if parts.size() > 2 and parts[2] == "1" else Roles.OFFICIAL
+			txt = str(Names.person(int(parts[1]), role, locale, scope_nation if scope_nation != "" else "korea")["name"])
+		elif a is String and _keys.has(a):
 			txt = t(a)
 		elif a is int:
 			txt = num(a)

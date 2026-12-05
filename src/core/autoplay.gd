@@ -81,6 +81,8 @@ func _run() -> void:
 			await _city()
 		"stages":
 			await _stages()
+		"affairs":
+			await _affairs()
 		"battle":
 			await _battle()
 		"campaign":
@@ -103,6 +105,7 @@ func _run() -> void:
 
 func _start(kind: String = "harbor", sd: int = 4242) -> void:
 	main.start_new({"seed": sd, "map_kind": kind, "size": 120, "city": Lang.t("city.korea_silla")})
+	_calm()
 	await frames(4)
 
 
@@ -548,6 +551,7 @@ func _find(def_id: String, tier: int = -1) -> Building:
 func _city() -> void:
 	var w := _district_world()
 	main.start_world(w)
+	_calm()
 	await frames(4)
 	var g: Game = main.game
 	var o := _district_at
@@ -661,6 +665,7 @@ func _stages() -> void:
 	for sid in SettingDB.ids():
 		var w := _district_world(sid)
 		main.start_world(w)
+		_calm()
 		await frames(4)
 		var g: Game = main.game
 		var o := _district_at
@@ -711,6 +716,7 @@ func _campaign() -> void:
 	Settings.last_setting = "korea_silla"
 	await frames(2)
 	main.start_mission("china_tang_2")
+	_calm()
 	await frames(6)
 	_check(main.game != null and main.game.world.mission == "china_tang_2", "mission starts")
 	await shot("4_briefing")
@@ -742,6 +748,7 @@ func _campaign() -> void:
 	await frames(2)
 	# A lost mission.
 	main.start_mission("korea_silla_1")
+	_calm()
 	await frames(4)
 	main.call("_close_dialogs")
 	main.game.world.months = 6 * Balance.MONTHS_PER_YEAR
@@ -865,3 +872,166 @@ func _battle() -> void:
 	await frames(10)
 	await shot("9_after")
 	print("battle: repelled %d, troops left %d, walls %d" % [w.raids_repelled, w.troops(), w.wall_count()])
+
+
+# =======================================================================================
+# Events, omens, officials, weather and seasons
+# =======================================================================================
+
+## Keeps chance events and calamities out of a scenario that is about something else.
+func _calm() -> void:
+	if main.game == null:
+		return
+	var w: World = main.game.world
+	w.event_cd = 9999
+	w.disaster_cd = 9999
+
+
+func _decision_dialog() -> Dialog:
+	for c in main.ui.get_children():
+		if c.has_meta("decision") and not c.is_queued_for_deletion():
+			return c as Dialog
+	return null
+
+
+func _buttons_in(n: Node, out: Array[Button]) -> void:
+	for c in n.get_children():
+		if c is Button and (c as Button).is_visible_in_tree():
+			out.append(c)
+		_buttons_in(c, out)
+
+
+## Clicks the n-th button that can be pressed inside a dialog's body.
+func _press_in(d: Dialog, n: int) -> bool:
+	if d == null:
+		return false
+	var list: Array[Button] = []
+	_buttons_in(d.body, list)
+	var k := 0
+	for b in list:
+		if b.disabled:
+			continue
+		if k == n:
+			await _click(_centre(b))
+			return true
+		k += 1
+	return false
+
+
+func _affairs() -> void:
+	var w := _district_world()
+	main.start_world(w)
+	await frames(4)
+	_calm()
+	var g: Game = main.game
+	var o := _district_at
+	if o.x < 0:
+		_fails += 1
+		return
+	fast_forward(40)
+	g.cam.set_zoom_index(2)
+	g.cam.focus_tile(o + DISTRICT / 2)
+	await frames(45)
+
+	# A chance event, answered with the mouse.
+	var id := EventSys.pick(w)
+	_check(id != "", "an event is ready for this town (%s)" % id)
+	EventSys.raise_event(w, id)
+	await frames(8)
+	var d := _decision_dialog()
+	_check(d != null, "the question appears on screen")
+	await shot("01_event")
+	_check(await _press_in(d, 0), "a choice can be clicked")
+	await frames(6)
+	_check(w.decision.is_empty(), "the click answers it")
+	await shot("02_outcome")
+	await _press_in(d, 0)
+	await frames(10)
+	_check(_decision_dialog() == null, "and the report closes")
+
+	# An omen, a preparation, and the storm itself.
+	DisasterSys.start(w, "typhoon")
+	await frames(8)
+	d = _decision_dialog()
+	_check(d != null, "an omen asks what to do")
+	await shot("03_omen")
+	var money := w.money
+	await _press_in(d, 0)
+	await frames(6)
+	_check(w.money < money and float(w.disaster.get("factor", 1.0)) < 1.0, "preparing is paid for")
+	await _press_in(d, 0)
+	await frames(10)
+	fast_forward(13)
+	_check(w.disaster.is_empty() and w.weather == "storm", "the typhoon arrives (%s)" % w.weather)
+	await frames(150)
+	await shot("04_storm")
+
+	# The year turns.
+	g.cam.set_zoom_index(1)
+	g.cam.focus_tile(o + DISTRICT / 2)
+	w.month = 1
+	DisasterSys.set_weather(w, "snow", 6)
+	await frames(200)
+	await shot("05_winter")
+	g.cam.set_zoom_index(2)
+	await frames(30)
+	await shot("06_winter_close")
+	w.month = 10
+	DisasterSys.set_weather(w, "clear", 0)
+	await frames(200)
+	await shot("07_autumn")
+	w.month = 4
+	DisasterSys.set_weather(w, "rain", 6)
+	await frames(200)
+	await shot("08_spring_rain")
+	w.month = 6
+	DisasterSys.set_weather(w, "clear", 0)
+	await frames(120)
+
+	# Officials.
+	g.hud.open_officers()
+	await frames(6)
+	await shot("09_candidates")
+	var win: Dialog = g.hud._windows.back()
+	var list: Array[Button] = []
+	_buttons_in(win.body, list)
+	_check(list.size() >= 3, "each candidate has a hire button (%d)" % list.size())
+	money = w.money
+	await _click(_centre(list[0]))
+	await frames(6)
+	_check(w.officers.size() == 1 and w.money < money, "a click hires the first candidate")
+	if not w.candidates.is_empty():
+		OfficerSys.hire(w, int(w.candidates[0]["id"]))
+	if not w.candidates.is_empty():
+		OfficerSys.hire(w, int(w.candidates[0]["id"]))
+	var posts := ["admin", "army", "rites"]
+	for i in mini(posts.size(), w.officers.size()):
+		OfficerSys.appoint(w, int(w.officers[i]["id"]), posts[i])
+	_check(w.bonus("admin") > 0.0, "an appointed official lifts the tax take")
+	await frames(45)
+	await shot("10_officials")
+	g.hud.close_top_window()
+	await frames(4)
+
+	# A hand in the treasury.
+	if not w.officers.is_empty():
+		EventSys.ask(w, {"kind": "officer", "id": "embezzle", "oid": int(w.officers[0]["id"]), "amount": 180})
+		await frames(8)
+		d = _decision_dialog()
+		_check(d != null, "embezzlement is brought before the player")
+		await shot("11_embezzle")
+		var n := w.officers.size()
+		await _press_in(d, 0)
+		await frames(6)
+		_check(w.officers.size() == n - 1, "the culprit is dismissed")
+		await _press_in(d, 0)
+		await frames(10)
+
+	# Trends.
+	_calm()
+	fast_forward(30 * 14)
+	g.hud.open_graphs()
+	await frames(8)
+	await shot("12_graphs")
+	g.hud.close_top_window()
+	await frames(4)
