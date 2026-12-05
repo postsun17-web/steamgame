@@ -2,11 +2,15 @@ extends Node
 ## Autoload "Assets": the generated atlases, sprite metadata and the tile sets built from
 ## them. Everything here is plain PNG + JSON, so an artist can repaint the files without
 ## touching code.
+##
+## Buildings come in one atlas per style (nation x era), people in one sheet per nation
+## and the interface frames in one skin per nation; use_style() / use_skin() switch them.
 
 const DIR := "res://assets/generated/"
 const SRC_TERRAIN := 0
 const SRC_ROADS := 1
 const WATER_FRAME_TIME := 0.42
+const DEFAULT_STYLE := "korea_silla"
 
 ## Cells of cursors.png.
 const MARK_VALID := Vector2i(0, 0)
@@ -36,6 +40,8 @@ var cursors_tex: Texture2D
 var ui_tex: Texture2D
 var icons_tex: Texture2D
 var objects_img: Image
+var style_id: String = ""
+var skin: String = ""
 
 var sprites: Dictionary = {}       # name -> {x, y, w, h, ax, ay, n, flat}
 var ui_meta: Dictionary = {}       # name -> {x, y, w, h, m}
@@ -47,29 +53,59 @@ var mark_tiles: TileSet
 var _sprite_cache: Dictionary = {}
 var _icon_cache: Dictionary = {}
 var _box_cache: Dictionary = {}
+var _preview_cache: Dictionary = {}
 
 
 func _ready() -> void:
 	terrain_tex = _tex("terrain.png")
 	roads_tex = _tex("roads.png")
-	objects_tex = _tex("objects.png")
 	nature_tex = _tex("nature.png")
-	walkers_tex = _tex("walkers.png")
 	cursors_tex = _tex("cursors.png")
-	ui_tex = _tex("ui.png")
 	icons_tex = _tex("icons.png")
-	sprites = _json("objects.json").get("sprites", {})
 	var ui: Dictionary = _json("ui.json")
 	ui_meta = ui.get("boxes", {})
 	icon_meta = ui.get("icons", {})
-	if objects_tex != null:
-		objects_img = objects_tex.get_image()
+	use_skin("korea")
+	use_style(DEFAULT_STYLE)
 	if terrain_tex != null and roads_tex != null:
 		_build_ground_tiles()
 	if nature_tex != null:
 		_build_nature_tiles()
 	if cursors_tex != null:
 		_build_mark_tiles()
+
+
+## Switches the building atlas and the people sheet to one of the twelve styles.
+func use_style(id: String) -> void:
+	if id == style_id:
+		return
+	if not FileAccess.file_exists(DIR + "objects_%s.json" % id):
+		push_warning("no sprites for style '%s'" % id)
+		if style_id != "":
+			return
+	style_id = id
+	objects_tex = _tex("objects_%s.png" % id)
+	sprites = _json("objects_%s.json" % id).get("sprites", {})
+	objects_img = objects_tex.get_image() if objects_tex != null else null
+	walkers_tex = _tex("walkers_%s.png" % id.get_slice("_", 0))
+	_sprite_cache.clear()
+	_icon_cache.clear()
+
+
+## Switches the interface frames to a nation's skin. The caller rebuilds the theme.
+func use_skin(nation: String) -> void:
+	if nation == skin:
+		return
+	skin = nation
+	ui_tex = _tex("ui_%s.png" % nation)
+	_box_cache.clear()
+
+
+## Street scene of a style, for the screens where a setting is chosen.
+func preview(style: String) -> Texture2D:
+	if not _preview_cache.has(style):
+		_preview_cache[style] = _tex("preview_%s.png" % style)
+	return _preview_cache[style]
 
 
 func _tex(file: String) -> Texture2D:

@@ -4,10 +4,15 @@ extends RefCounted
 ## fittings) and the small resource / tool icons. Written to ui.png + icons.png, with
 ## their layout in ui.json.
 
-const OUTLINE := Color("#06161a")
-const TEAL := Color("#10343a")
-const TEAL_LINE := Color("#154047")
-const TEAL_DEEP := Color("#0a2327")
+static var OUTLINE := Color("#06161a")
+static var TEAL := Color("#10343a")
+static var TEAL_LINE := Color("#154047")
+static var TEAL_DEEP := Color("#0a2327")
+static var BTN := Color("#1a4950")
+static var BTN_HOVER := Color("#236069")
+static var BTN_DOWN := Color("#0e2d32")
+static var BTN_OFF := Color("#17343a")
+static var TIP := Color("#0c2a2f")
 const WOOD_L := Color("#9a6c41")
 const WOOD_M := Color("#7b5231")
 const WOOD_D := Color("#573820")
@@ -287,7 +292,31 @@ static func _icon(icon_name: String) -> Image:
 	return img
 
 
+## One interface skin per nation: lacquer colour of the panels and buttons. The frame
+## (wood band, brass fittings) and the layout are the same, so one ui.json serves all.
+const SKINS := {
+	"korea": ["#06161a", "#10343a", "#154047", "#0a2327", "#1a4950", "#236069", "#0e2d32", "#17343a", "#0c2a2f"],
+	"china": ["#1a0908", "#3a1617", "#471c1d", "#270e0f", "#55211f", "#6e2b27", "#321211", "#3a2524", "#2c1011"],
+	"japan": ["#070b18", "#172340", "#1d2c4f", "#0e162b", "#243a66", "#2f4b82", "#111c38", "#222b40", "#101a33"],
+}
+
+
 static func write(out_dir: String) -> void:
+	for skin: String in SKINS:
+		var p: Array = SKINS[skin]
+		OUTLINE = Color(p[0] as String)
+		TEAL = Color(p[1] as String)
+		TEAL_LINE = Color(p[2] as String)
+		TEAL_DEEP = Color(p[3] as String)
+		BTN = Color(p[4] as String)
+		BTN_HOVER = Color(p[5] as String)
+		BTN_DOWN = Color(p[6] as String)
+		BTN_OFF = Color(p[7] as String)
+		TIP = Color(p[8] as String)
+		_write_skin(out_dir, skin)
+
+
+static func _write_skin(out_dir: String, skin: String) -> void:
 	var wood := [
 		{"n": 1, "c": OUTLINE},
 		{"n": 1, "c": WOOD_L, "grain": true},
@@ -314,13 +343,13 @@ static func write(out_dir: String) -> void:
 		{"name": "panel", "img": _box(48, wood, TEAL, true, 7), "m": 8},
 		{"name": "window", "img": _box(50, thick, TEAL, true, 9), "m": 9},
 		{"name": "bar", "img": _box(48, slim, TEAL, true, 0), "m": 8},
-		{"name": "btn", "img": _button(GOLD_D, Color("#1a4950"), false), "m": 5},
-		{"name": "btn_hover", "img": _button(GOLD_L, Color("#236069"), false), "m": 5},
-		{"name": "btn_down", "img": _button(GOLD, Color("#0e2d32"), true), "m": 5},
-		{"name": "btn_off", "img": _button(Color("#4d5b58"), Color("#17343a"), false), "m": 5},
+		{"name": "btn", "img": _button(GOLD_D, BTN, false), "m": 5},
+		{"name": "btn_hover", "img": _button(GOLD_L, BTN_HOVER, false), "m": 5},
+		{"name": "btn_down", "img": _button(GOLD, BTN_DOWN, true), "m": 5},
+		{"name": "btn_off", "img": _button(Color("#4d5b58"), BTN_OFF, false), "m": 5},
 		{"name": "inset", "img": _box(24, [{"n": 1, "c": GOLD_D}, {"n": 1, "c": OUTLINE}], TEAL_DEEP, false, 0), "m": 4},
 		{"name": "inset_focus", "img": _box(24, [{"n": 1, "c": GOLD_L}, {"n": 1, "c": OUTLINE}], TEAL_DEEP, false, 0), "m": 4},
-		{"name": "tip", "img": _box(24, [{"n": 1, "c": OUTLINE}, {"n": 1, "c": GOLD_D}], Color("#0c2a2f"), false, 0, 0.96), "m": 4},
+		{"name": "tip", "img": _box(24, [{"n": 1, "c": OUTLINE}, {"n": 1, "c": GOLD_D}], TIP, false, 0, 0.96), "m": 4},
 	]
 	var atlas := Image.create(256, 128, false, Image.FORMAT_RGBA8)
 	atlas.fill(Color(0, 0, 0, 0))
@@ -338,7 +367,7 @@ static func write(out_dir: String) -> void:
 		meta[b["name"]] = {"x": x, "y": y, "w": img.get_width(), "h": img.get_height(), "m": b["m"]}
 		x += img.get_width() + 1
 		row_h = maxi(row_h, img.get_height())
-	atlas.save_png(out_dir + "ui.png")
+	atlas.save_png(out_dir + "ui_%s.png" % skin)
 
 	var names: Array = ICONS.keys()
 	var icons := Image.create(ICON * names.size(), ICON, false, Image.FORMAT_RGBA8)

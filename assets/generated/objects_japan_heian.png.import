@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://314w06kxd8od"
-path="res://.godot/imported/ui.png-e07a55d3cdfd9bc8832a5ef96f7ab260.ctex"
+uid="uid://bol8sflshm7ax"
+path="res://.godot/imported/objects_japan_heian.png-8adac296c2f1bffaab0150e06d58b32e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/ui.png"
-dest_files=["res://.godot/imported/ui.png-e07a55d3cdfd9bc8832a5ef96f7ab260.ctex"]
+source_file="res://assets/generated/objects_japan_heian.png"
+dest_files=["res://.godot/imported/objects_japan_heian.png-8adac296c2f1bffaab0150e06d58b32e.ctex"]
 
 [params]
 

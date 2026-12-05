@@ -5,7 +5,6 @@ extends RefCounted
 
 const AUTOSAVE_CHOICES: Array[int] = [0, 1, 3, 6, 12]
 const SCALE_CHOICES: Array[float] = [0.0, 1.0, 1.25, 1.5, 2.0]
-const DEFAULT_CITY := {"korea_silla": "city.cheonghaejin"}
 
 
 static func _option(items: Array, selected: int, on_pick: Callable) -> OptionButton:
@@ -31,34 +30,98 @@ static func _row(parent: Node, caption: String, control: Control, label_w: float
 
 
 # =======================================================================================
-# New game
+# New game (custom mode): any nation and era, any map
 # =======================================================================================
 
+## A row of buttons of which one is lit; returns the buttons so the caller can relight.
+static func _choice_row(parent: Node, captions: Array, selected: int, on_pick: Callable, min_w: float = 0.0) -> Array[Button]:
+	var row := UI.hbox(4)
+	parent.add_child(row)
+	var btns: Array[Button] = []
+	for i in captions.size():
+		var b := UI.button(str(captions[i]), func() -> void: on_pick.call(i), min_w)
+		b.toggle_mode = true
+		b.button_pressed = i == selected
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+		btns.append(b)
+	return btns
+
+
+static func _light(btns: Array[Button], selected: int) -> void:
+	for i in btns.size():
+		btns[i].set_pressed_no_signal(i == selected)
+
+
 static func new_game(on_start: Callable) -> Dialog:
-	var d := Dialog.new(Lang.t("new.title"), Vector2(760, 0))
+	var d := Dialog.new(Lang.t("new.title"), Vector2(1010, 0))
+	var first := SettingDB.get_setting(Settings.last_setting)
 	var opts := {
-		"setting": "korea_silla", "mode": "free", "difficulty": 1,
-		"map_kind": "harbor", "seed": randi() % 900000 + 1000, "size": 128,
-		"city": Lang.t(DEFAULT_CITY["korea_silla"]),
+		"setting": first["id"], "mode": "free", "difficulty": 1,
+		"map_kind": first["map"], "seed": randi() % 900000 + 1000, "size": 128,
+		"city": Lang.t(SettingDB.city_key(first["id"])),
 	}
+	var state := {"nation": first["nation"], "era": int(first["era"]), "city_edited": false}
+
 	var cols := UI.hbox(16)
 	d.body.add_child(cols)
 	var left := UI.vbox(8)
-	left.custom_minimum_size.x = 400
+	left.custom_minimum_size.x = 440
 	cols.add_child(left)
-	var right := UI.vbox(6)
+	var right := UI.vbox(8)
+	right.custom_minimum_size.x = 500
 	cols.add_child(right)
 
-	# ---- Preview ----------------------------------------------------------------------
+	# ---- Left: where and when ---------------------------------------------------------
+	var nation_names: Array = []
+	for n in SettingDB.NATIONS:
+		nation_names.append(Lang.t("nation." + n))
+	var era_names: Array = []
+	for e in SettingDB.ERAS:
+		era_names.append(Lang.t("era.%d" % e))
+	var pick_nation: Array[Callable] = [Callable()]
+	var pick_era: Array[Callable] = [Callable()]
+	left.add_child(UI.label(Lang.t("new.nation"), 13, UI.DIM))
+	var nation_btns := _choice_row(left, nation_names, SettingDB.NATIONS.find(state["nation"]), func(i: int) -> void: pick_nation[0].call(i))
+	left.add_child(UI.label(Lang.t("new.era"), 13, UI.DIM))
+	var era_grid := GridContainer.new()
+	era_grid.columns = 2
+	era_grid.add_theme_constant_override("h_separation", 4)
+	era_grid.add_theme_constant_override("v_separation", 4)
+	left.add_child(era_grid)
+	var era_btns: Array[Button] = []
+	for e in SettingDB.ERAS:
+		var b := UI.button(era_names[e], func() -> void: pick_era[0].call(e))
+		b.toggle_mode = true
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		era_grid.add_child(b)
+		era_btns.append(b)
+
+	var scene := TextureRect.new()
+	scene.custom_minimum_size = Vector2(430, 250)
+	scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var scene_frame := UI.panel("inset", 4)
+	scene_frame.add_child(scene)
+	left.add_child(scene_frame)
+	var setting_name := UI.text("", 430, 17, UI.GOLD)
+	left.add_child(setting_name)
+	var setting_desc := UI.text("", 430, 13, UI.PAPER)
+	setting_desc.custom_minimum_size.y = 58
+	left.add_child(setting_desc)
+
+	# ---- Right: the map and the rules -------------------------------------------------
 	var preview := TextureRect.new()
-	preview.custom_minimum_size = Vector2(320, 160)
+	preview.custom_minimum_size = Vector2(330, 165)
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	preview.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var frame := UI.panel("inset", 4)
 	frame.add_child(preview)
 	right.add_child(frame)
-	var map_note := UI.text("", 320, 13, UI.DIM)
+	var map_note := UI.text("", 490, 13, UI.DIM)
+	map_note.custom_minimum_size.y = 38
 	right.add_child(map_note)
 	var update_preview := func() -> void:
 		var w := World.new()
@@ -74,28 +137,28 @@ static func new_game(on_start: Callable) -> Dialog:
 		preview.texture = ImageTexture.create_from_image(img)
 		map_note.text = Lang.t("map." + str(opts["map_kind"]) + ".desc")
 
-	# ---- Options ----------------------------------------------------------------------
-	left.add_child(UI.text(Lang.t("setting.korea_silla"), 400, 16, UI.GOLD))
-	left.add_child(UI.text(Lang.t("setting.korea_silla.desc"), 400, 13, UI.DIM))
 	var city := LineEdit.new()
 	city.text = opts["city"]
 	city.max_length = 16
-	city.text_changed.connect(func(t: String) -> void: opts["city"] = t)
-	_row(left, Lang.t("new.city"), city)
+	city.text_changed.connect(func(t: String) -> void:
+		opts["city"] = t
+		state["city_edited"] = true)
+	_row(right, Lang.t("new.city"), city)
 
 	var kinds: Array = MapGen.KINDS.duplicate()
 	var kind_names: Array = []
 	for k in kinds:
 		kind_names.append(Lang.t("map." + k))
-	_row(left, Lang.t("new.map"), _option(kind_names, 0, func(i: int) -> void:
+	var kind_pick := _option(kind_names, kinds.find(opts["map_kind"]), func(i: int) -> void:
 		opts["map_kind"] = kinds[i]
-		update_preview.call()))
+		update_preview.call())
+	_row(right, Lang.t("new.map"), kind_pick)
 
 	var size_ids: Array = ["small", "medium", "large"]
 	var size_names: Array = []
 	for s in size_ids:
 		size_names.append(Lang.t("new.size." + s, [MapGen.SIZES[s]]))
-	_row(left, Lang.t("new.size"), _option(size_names, 1, func(i: int) -> void:
+	_row(right, Lang.t("new.size"), _option(size_names, 1, func(i: int) -> void:
 		opts["size"] = MapGen.SIZES[size_ids[i]]
 		update_preview.call()))
 
@@ -113,20 +176,45 @@ static func new_game(on_start: Callable) -> Dialog:
 		opts["seed"] = randi() % 900000 + 1000
 		seed_edit.text = str(opts["seed"])
 		update_preview.call()))
-	_row(left, Lang.t("new.seed"), seed_row)
+	_row(right, Lang.t("new.seed"), seed_row)
 
 	var modes: Array = MenuData.MODES.duplicate()
 	var mode_names: Array = []
 	for m in modes:
 		mode_names.append(Lang.t("mode." + m))
-	var mode_note := UI.text(Lang.t("mode.free.desc"), 400, 13, UI.DIM)
-	_row(left, Lang.t("new.mode"), _option(mode_names, 0, func(i: int) -> void:
+	var mode_note := UI.text(Lang.t("mode.free.desc"), 490, 13, UI.DIM)
+	_row(right, Lang.t("new.mode"), _option(mode_names, 0, func(i: int) -> void:
 		opts["mode"] = modes[i]
 		mode_note.text = Lang.t("mode." + modes[i] + ".desc")))
-	left.add_child(mode_note)
+	right.add_child(mode_note)
 
 	var diffs: Array = [Lang.t("diff.0"), Lang.t("diff.1"), Lang.t("diff.2")]
-	_row(left, Lang.t("new.difficulty"), _option(diffs, 1, func(i: int) -> void: opts["difficulty"] = i))
+	_row(right, Lang.t("new.difficulty"), _option(diffs, 1, func(i: int) -> void: opts["difficulty"] = i))
+
+	# ---- Choosing a setting -----------------------------------------------------------
+	var show_setting := func() -> void:
+		var st := SettingDB.find(state["nation"], int(state["era"]))
+		var id: String = st["id"]
+		opts["setting"] = id
+		_light(nation_btns, SettingDB.NATIONS.find(state["nation"]))
+		_light(era_btns, int(state["era"]))
+		scene.texture = Assets.preview(st["style"])
+		setting_name.text = Lang.t(SettingDB.name_key(id))
+		setting_desc.text = Lang.t(SettingDB.desc_key(id))
+		if not state["city_edited"]:
+			opts["city"] = Lang.t(SettingDB.city_key(id))
+			city.text = opts["city"]
+			state["city_edited"] = false
+		# Each stage suggests the terrain it is known for; the player may still change it.
+		opts["map_kind"] = st["map"]
+		kind_pick.selected = kinds.find(st["map"])
+		update_preview.call()
+	pick_nation[0] = func(i: int) -> void:
+		state["nation"] = SettingDB.NATIONS[i]
+		show_setting.call()
+	pick_era[0] = func(i: int) -> void:
+		state["era"] = i
+		show_setting.call()
 
 	var buttons := UI.hbox(10)
 	buttons.alignment = BoxContainer.ALIGNMENT_END
@@ -134,10 +222,12 @@ static func new_game(on_start: Callable) -> Dialog:
 	buttons.add_child(UI.button(Lang.t("ui.cancel"), d.close, 100))
 	buttons.add_child(UI.button(Lang.t("new.start"), func() -> void:
 		if str(opts["city"]).strip_edges() == "":
-			opts["city"] = Lang.t(DEFAULT_CITY["korea_silla"])
+			opts["city"] = Lang.t(SettingDB.city_key(opts["setting"]))
+		Settings.last_setting = opts["setting"]
+		Settings.save_file()
 		d.close()
 		on_start.call(opts), 140))
-	update_preview.call()
+	show_setting.call()
 	return d
 
 

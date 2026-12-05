@@ -1,0 +1,73 @@
+key	ko	en
+# ---- Nations and eras ----
+new.nation	나라	Nation
+new.era	시대	Era
+nation.korea	한국	Korea
+nation.china	중국	China
+nation.japan	일본	Japan
+era.0	Ⅰ 고대 · 9세기	I · Ancient, 9th c.
+era.1	Ⅱ 중세 · 11~13세기	II · Medieval, 11th–13th c.
+era.2	Ⅲ 근세 전기 · 15~16세기	III · Early modern, 15th–16th c.
+era.3	Ⅳ 근세 후기 · 17~18세기	IV · Late, 17th–18th c.
+era.short.0	고대	Ancient
+era.short.1	중세	Medieval
+era.short.2	근세 전기	Early modern
+era.short.3	근세 후기	Late
+# ---- The twelve stages ----
+setting.korea_silla	통일신라 · 청해진 (828년)	Unified Silla · Cheonghaejin (828)
+setting.korea_silla.desc	장보고가 서남해에 진을 열던 무렵, 바닷가 작은 마을에서 시작합니다.	A small village on the southern coast, in the years when Jang Bogo opened his garrison on these seas.
+setting.china_tang	당 · 양주 (830년)	Tang · Yangzhou (830)
+setting.china_tang.desc	대운하와 장강이 만나는 양주. 소금과 비단, 차를 실은 배가 온 천하에서 모여듭니다.	Yangzhou, where the Grand Canal meets the Yangtze. Boats of salt, silk and tea gather here from every quarter.
+setting.japan_heian	헤이안 · 하카타 (838년)	Heian · Hakata (838)
+setting.japan_heian.desc	다자이후의 바깥 항구 하카타. 사절의 배가 떠나고, 바다 건너온 상인이 고로칸에 묵습니다.	Hakata, the outer harbour of Dazaifu. Embassy ships sail from here, and merchants from across the sea lodge at the Korokan.
+setting.korea_goryeo	고려 · 벽란도 (1123년)	Goryeo · Byeongnando (1123)
+setting.korea_goryeo.desc	도읍 개경으로 들어가는 예성강 어귀의 나루. 송나라 상선과 먼 서역의 상인까지 닻을 내립니다.	The ferry port on the Yeseong River, gateway to the capital Gaegyeong. Song merchantmen and traders from the far west drop anchor here.
+setting.china_song	송 · 천주 (1087년)	Song · Quanzhou (1087)
+setting.china_song.desc	시박사가 막 들어선 남쪽 바다의 큰 항구. 도자기와 비단이 남해로 나가고 향료가 들어옵니다.	The great southern port, newly given its Maritime Trade Office. Porcelain and silk go out to the southern seas; spices come in.
+setting.japan_kamakura	가마쿠라 · 하카타 (1195년)	Kamakura · Hakata (1195)
+setting.japan_kamakura.desc	송나라 상인이 모여 사는 하카타. 선종 사찰이 서고, 무사의 시대가 열립니다.	Hakata, home to a quarter of Song merchants. Zen temples rise as the age of the warriors begins.
+setting.korea_joseon1	조선 전기 · 부산포 (1426년)	Early Joseon · Busanpo (1426)
+setting.korea_joseon1.desc	삼포가 열려 바다 건너 상인이 드나드는 포구. 수군의 진과 왜관이 나란히 자리합니다.	One of the Three Ports opened to traders from across the strait, where a naval garrison and a foreign quarter stand side by side.
+setting.china_ming	명 · 닝보 (1523년)	Ming · Ningbo (1523)
+setting.china_ming.desc	조공 무역선이 닿는 절강의 항구. 해금령 아래에서도 뱃길은 끊이지 않습니다.	The Zhejiang port where tribute ships arrive. Even under the sea ban, the sea roads never quite close.
+setting.japan_muromachi	무로마치 · 사카이 (1469년)	Muromachi · Sakai (1469)
+setting.japan_muromachi.desc	상인들이 스스로 다스리는 자치 도시. 해자를 두른 항구에서 명나라로 가는 배가 떠납니다.	A city governed by its own merchants. From its moated harbour, ships set out for Ming China.
+setting.korea_joseon2	조선 후기 · 동래 (1678년)	Late Joseon · Dongnae (1678)
+setting.korea_joseon2.desc	초량에 새 왜관이 들어선 해. 동래 상인이 인삼과 비단, 은을 사이에 두고 흥정합니다.	The year the new trading quarter opens at Choryang. Dongnae merchants bargain over ginseng, silk and silver.
+setting.china_qing	청 · 광저우 (1757년)	Qing · Guangzhou (1757)
+setting.china_qing.desc	서양 배가 닿을 수 있는 단 하나의 항구. 공행 상인이 차와 비단, 도자기를 다룹니다.	The only port open to ships from the West. The Hong merchants deal in tea, silk and porcelain.
+setting.japan_edo	에도 · 나가사키 (1641년)	Edo · Nagasaki (1641)
+setting.japan_edo.desc	나라의 문이 닫힌 뒤 홀로 열린 항구. 데지마와 당인 거리로 바깥 세상의 물건이 들어옵니다.	The one harbour left open after the country closed its doors. Goods of the outside world come in through Dejima and the Chinese quarter.
+city.korea_silla	청해진	Cheonghaejin
+city.china_tang	양주	Yangzhou
+city.japan_heian	하카타	Hakata
+city.korea_goryeo	벽란도	Byeongnando
+city.china_song	천주	Quanzhou
+city.japan_kamakura	하카타	Hakata
+city.korea_joseon1	부산포	Busanpo
+city.china_ming	닝보	Ningbo
+city.japan_muromachi	사카이	Sakai
+city.korea_joseon2	동래	Dongnae
+city.china_qing	광저우	Guangzhou
+city.japan_edo	나가사키	Nagasaki
+# ---- Names that differ by stage (key@nation or key@setting) ----
+b.office@china	아문	Yamen
+b.office@japan	정청	Government Hall
+b.office@japan_edo	부교쇼	Magistrate's Office
+b.tavern@china	주루	Wine House
+b.tavern@japan	술집	Sake House
+b.tavern@japan_edo	이자카야	Izakaya
+b.school@china	학당	Schoolhouse
+b.school@japan	학문소	Schoolhouse
+b.school@japan_edo	데라코야	Temple School
+b.pagoda@china	전탑	Brick Pagoda
+b.pagoda@japan	목탑	Wooden Pagoda
+house.t2@china_ming	기와 민가	Tiled Cottage
+house.t2@china_qing	벽돌집	Brick House
+house.t2@japan_kamakura	판잣집	Board House
+house.t2@japan_muromachi	판잣집	Board House
+house.t2@japan_edo	나가야	Row House
+role.teacher@china	선생	Teacher
+role.teacher@japan	스승	Teacher
+role.performer@china	예인	Player
+role.performer@japan	예능인	Player

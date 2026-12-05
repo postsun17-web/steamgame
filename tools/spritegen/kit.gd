@@ -114,6 +114,9 @@ static func hall(c: IsoCanvas, st: Dictionary, x0: float, y0: float, x1: float, 
 	if roof_kind == "thatch":
 		rp["mat"] = st["thatch_old"] if o.get("old", false) else st["thatch"]
 		rp["eave"] = st["thatch_edge"]
+		if st.has("thatch_gable"):
+			rp["gable"] = st[st["thatch_gable"]]
+			rp["ridge"] = st["thatch_edge"]
 	else:
 		rp["mat"] = st["tile"]
 		rp["ridge"] = st["tile_ridge"]

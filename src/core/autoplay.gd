@@ -74,6 +74,8 @@ func _run() -> void:
 			await _ui()
 		"city":
 			await _city()
+		"stages":
+			await _stages()
 		"input":
 			await _scenario_input()
 		"all":
@@ -91,7 +93,7 @@ func _run() -> void:
 
 
 func _start(kind: String = "harbor", sd: int = 4242) -> void:
-	main.start_new({"seed": sd, "map_kind": kind, "size": 120, "city": Lang.t("city.cheonghaejin")})
+	main.start_new({"seed": sd, "map_kind": kind, "size": 120, "city": Lang.t("city.korea_silla")})
 	await frames(4)
 
 
@@ -439,8 +441,8 @@ func _row(w: World, ids: Array, x: int, y: int, above: bool) -> Array[Building]:
 	return out
 
 
-func _district_world() -> World:
-	var w := Scenario.new_game({"seed": 4242, "map_kind": "harbor", "size": 120, "city": Lang.t("city.cheonghaejin")})
+func _district_world(setting: String = "korea_silla") -> World:
+	var w := Scenario.new_game({"seed": 4242, "map_kind": "harbor", "size": 120, "setting": setting, "city": Lang.t(SettingDB.city_key(setting))})
 	w.money = 50000
 	var o := _free_block(w, DISTRICT)
 	_district_at = o
@@ -630,3 +632,45 @@ func _city() -> void:
 	await shot("53_labor")
 	g.hud.close_top_window()
 	print("showcase checks failed: %d" % _fails)
+
+
+# =======================================================================================
+# The twelve stages: the same district drawn in every style, plus the new-game screen
+# =======================================================================================
+
+func _stages() -> void:
+	main.show_title()
+	await frames(20)
+	for sid: String in ["korea_silla", "china_song", "japan_edo"]:
+		Settings.last_setting = sid
+		main.call("_close_dialogs")
+		await frames(2)
+		main.open_new_game()
+		await shot("00_new_game_" + sid)
+	main.call("_close_dialogs")
+	Settings.last_setting = "korea_silla"
+	for sid in SettingDB.ids():
+		var w := _district_world(sid)
+		main.start_world(w)
+		await frames(4)
+		var g: Game = main.game
+		var o := _district_at
+		if o.x < 0:
+			_fails += 1
+			continue
+		fast_forward(40)
+		await frames(12)
+		_check(Assets.style_id == SettingDB.style_of(sid), "style of %s is loaded" % sid)
+		g.cam.set_zoom_index(1)
+		g.cam.focus_tile(o + DISTRICT / 2)
+		await shot("%s_1_far" % sid)
+		g.cam.set_zoom_index(3)
+		g.cam.focus_tile(Vector2i(o.x + 12, o.y + 7))
+		await shot("%s_2_street" % sid)
+		var b := _find("tavern")
+		if b != null:
+			g.select_building(b)
+			g.cam.focus_tile(Vector2i(b.x, b.y))
+			await shot("%s_3_info" % sid)
+		g.clear_selection()
+	print("stage checks failed: %d" % _fails)

@@ -15,6 +15,8 @@ var locale: String = "en"
 var available: Array[String] = []
 var _tables: Dictionary = {}     # locale -> {key: text}
 var _keys: Dictionary = {}       # every key seen
+var scope_setting: String = ""
+var scope_nation: String = ""
 
 
 func _ready() -> void:
@@ -96,12 +98,30 @@ func has(key: String) -> bool:
 	return _keys.has(key)
 
 
+## Names that differ by stage: a row keyed "b.office@china" or "b.office@japan_edo"
+## replaces "b.office" while a city of that nation / setting is on screen.
+func set_scope(setting_id: String, nation: String) -> void:
+	scope_setting = setting_id
+	scope_nation = nation
+
+
+func _find(tb: Dictionary, key: String) -> String:
+	if scope_setting != "":
+		var s: String = tb.get(key + "@" + scope_setting, "")
+		if s != "":
+			return s
+		s = tb.get(key + "@" + scope_nation, "")
+		if s != "":
+			return s
+	return tb.get(key, "")
+
+
 ## Translated text for `key`. {0}, {1}... are replaced by `args`; an argument that is
 ## itself a translation key is translated first.
 func t(key: String, args: Array = []) -> String:
-	var s: String = (_tables.get(locale, {}) as Dictionary).get(key, "")
+	var s := _find(_tables.get(locale, {}), key)
 	if s == "":
-		s = (_tables.get("en", {}) as Dictionary).get(key, "")
+		s = _find(_tables.get("en", {}), key)
 	if s == "":
 		return key
 	for i in args.size():

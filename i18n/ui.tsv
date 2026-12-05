@@ -44,9 +44,6 @@ new.random	무작위	Random
 new.mode	게임 방식	Game mode
 new.difficulty	난이도	Difficulty
 new.start	도시 세우기	Found the City
-setting.korea_silla	통일신라 · 청해진 (828년)	Unified Silla · Cheonghaejin (828)
-setting.korea_silla.desc	장보고가 서남해에 진을 열던 무렵, 바닷가 작은 마을에서 시작합니다.	A small village on the southern coast, in the years when Jang Bogo opened his garrison on these seas.
-city.cheonghaejin	청해진	Cheonghaejin
 map.harbor	만과 포구	Sheltered Bay
 map.delta	강어귀 평야	River Delta
 map.island	섬	Island

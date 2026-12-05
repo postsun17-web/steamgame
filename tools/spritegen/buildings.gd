@@ -510,16 +510,54 @@ static func _stone_lantern(c: IsoCanvas, st: Dictionary, x: float, y: float) -> 
 
 ## Small stone pagoda made of stacked storeys.
 static func _stupa(c: IsoCanvas, st: Dictionary, x: float, y: float, storeys: int, s: float) -> void:
+	var kind: String = st.get("pagoda", "stone")
 	c.box(x - 5.0 * s, y - 5.0 * s, 0.0, x + 5.0 * s, y + 5.0 * s, 2.5 * s, st["stone"], null, true)
 	var z := 2.5 * s
+	if kind == "wood":
+		# Timber pagoda: red posts and white panels under tiled roofs, one per storey.
+		for i in storeys:
+			var r := (4.2 - i * 0.5) * s
+			var hh := (4.6 - i * 0.3) * s
+			c.box(x - r, y - r, z, x + r, y + r, z + hh, st["plaster"], null, false)
+			for k: float in [-1.0, 0.0, 1.0]:
+				c.rect_l(x - r, y + r, z, r + k * (r - 0.6) - 0.5, r + k * (r - 0.6) + 0.5, 0.0, hh, st["red"], 0.7)
+				c.rect_r(x + r, y - r, z, r + k * (r - 0.6) - 0.5, r + k * (r - 0.6) + 0.5, 0.0, hh, st["red"], 0.7)
+			z += hh
+			var e := r + 3.4 * s
+			_tile_roof(c, st, x - e, y - e, x + e, y + e, z - 0.6, z + 2.6 * s, 0, true, false)
+			z += 2.0 * s
+		c.post(x, y, z, z + 7.0 * s, st["gold"])
+		return
+	var body: Mat = st["stone"]
+	var ledge: Mat = st["stone_wall"]
+	var cap: Mat = st["stone"]
+	if kind == "brick":
+		# Brick pagoda: taller, slimmer tiers with tiled ledges.
+		body = st["dirt_dark"]
+		ledge = st["tile"]
+		cap = st["tile"]
 	for i in storeys:
 		var r := (3.6 - i * 0.55) * s
 		var hh := (6.0 - i * 0.7) * s
-		c.box(x - r, y - r, z, x + r, y + r, z + hh, st["stone"], null, false)
+		if kind == "brick":
+			r = (3.9 - i * 0.45) * s
+			hh = (6.4 - i * 0.5) * s
+		c.box(x - r, y - r, z, x + r, y + r, z + hh, body, null, false)
+		if kind == "brick":
+			c.rect_l(x - r, y + r, z, r - 0.8, r + 0.8, 0.8, hh - 1.4, st["jar_dark"], 0.6)
 		z += hh
-		c.box(x - r - 2.2 * s, y - r - 2.2 * s, z, x + r + 2.2 * s, y + r + 2.2 * s, z + 1.6 * s, st["stone_wall"], st["stone"], false)
+		var out := (1.6 if kind == "brick" else 2.2) * s
+		c.box(x - r - out, y - r - out, z, x + r + out, y + r + out, z + 1.6 * s, ledge, cap, false)
 		z += 1.6 * s
 	c.post(x, y, z, z + 5.0 * s, st["gold"])
+
+
+## Shrine gate: two posts and two crossbeams.
+static func _torii(c: IsoCanvas, st: Dictionary, x0: float, x1: float, y: float, hgt: float) -> void:
+	c.post(x0, y, 0.0, hgt, st["red"], true)
+	c.post(x1, y, 0.0, hgt, st["red"], true)
+	c.box(x0 - 3.5, y - 0.9, hgt, x1 + 3.5, y + 0.9, hgt + 2.0, st["red"], st["wood_dark"], false)
+	c.box(x0 - 1.2, y - 0.6, hgt - 5.0, x1 + 1.2, y + 0.6, hgt - 3.6, st["red"], null, false)
 
 
 # ---------------------------------------------------------------------------------------
@@ -977,7 +1015,10 @@ static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	c.cyl(79, 63, 2.8, 5.0, 10.5, st["jar_dark"], st["jar_dark"])
 	Kit.pine(c, st, 84, 84, 30.0, c.sd)
 	Kit.pine(c, st, 10, 88, 26.0, c.sd + 3)
-	Kit.hall(c, st, 39, 86, 55, 93, {"roof": "tile", "walls": "wood", "paint": true, "base": 1.5, "wall": 10.0, "rise": 8.0, "eave": 3.0, "door_l": [[4, 12]], "door_mat": "door"})
+	if st.get("gate", "hall") == "torii":
+		_torii(c, st, 40, 54, 90, 20.0)
+	else:
+		Kit.hall(c, st, 39, 86, 55, 93, {"roof": "tile", "walls": "wood", "paint": true, "base": 1.5, "wall": 10.0, "rise": 8.0, "eave": 3.0, "door_l": [[4, 12]], "door_mat": "door"})
 
 
 static func _pagoda(c: IsoCanvas, st: Dictionary, v: int) -> void:

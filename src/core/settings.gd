@@ -10,6 +10,7 @@ static var ui_scale: float = 0.0        # 0 = automatic from the window height
 static var fullscreen: bool = false
 static var edge_scroll: bool = false
 static var autosave_months: int = 3     # 0 = off
+static var last_setting: String = "korea_silla"
 static var volume: Dictionary = {"Master": 0.8, "Music": 0.6, "SFX": 0.8, "Ambience": 0.6}
 static var muted: Dictionary = {"Master": false, "Music": false, "SFX": false, "Ambience": false}
 
@@ -23,6 +24,7 @@ static func load_file() -> void:
 	fullscreen = bool(cf.get_value("video", "fullscreen", fullscreen))
 	edge_scroll = bool(cf.get_value("game", "edge_scroll", edge_scroll))
 	autosave_months = clampi(int(cf.get_value("game", "autosave_months", autosave_months)), 0, 12)
+	last_setting = str(cf.get_value("game", "last_setting", last_setting))
 	for bus in BUSES:
 		volume[bus] = clampf(float(cf.get_value("audio", bus, volume[bus])), 0.0, 1.0)
 		muted[bus] = bool(cf.get_value("audio", bus + "_muted", muted[bus]))
@@ -33,6 +35,7 @@ static func save_file() -> void:
 	cf.set_value("game", "lang", lang)
 	cf.set_value("game", "edge_scroll", edge_scroll)
 	cf.set_value("game", "autosave_months", autosave_months)
+	cf.set_value("game", "last_setting", last_setting)
 	cf.set_value("video", "ui_scale", ui_scale)
 	cf.set_value("video", "fullscreen", fullscreen)
 	for bus in BUSES:

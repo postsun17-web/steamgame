@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btkf85cl5a7uw"
-path="res://.godot/imported/walkers.png-c25f236170f0a1ae3510e2fb8675017e.ctex"
+uid="uid://d13kmp0bkb4u6"
+path="res://.godot/imported/ui_china.png-d9f856df8a825da630ef246c9a721edc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/walkers.png"
-dest_files=["res://.godot/imported/walkers.png-c25f236170f0a1ae3510e2fb8675017e.ctex"]
+source_file="res://assets/generated/ui_china.png"
+dest_files=["res://.godot/imported/ui_china.png-d9f856df8a825da630ef246c9a721edc.ctex"]
 
 [params]
 

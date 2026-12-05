@@ -1,11 +1,15 @@
 extends SceneTree
 ## Sprite generator entry point.
-##   godot --headless --path . -s res://tools/spritegen/main.gd            full build
-##   godot --headless --path . -s res://tools/spritegen/main.gd -- house   preview only the
-##                                                                         sprites whose name
-##                                                                         starts with "house"
-## A full build writes the atlases to res://assets/generated/. Every run also writes a
-## contact sheet to res://.shots/sprites_<style>.png for visual checking.
+##   godot --headless --path . -s res://tools/spritegen/main.gd                 full build
+##   godot --headless --path . -s res://tools/spritegen/main.gd -- house        preview only the
+##                                                                              sprites whose name
+##                                                                              starts with "house"
+##   ... -- style=japan_edo            one style only (combine with a name filter if wanted)
+##   ... -- ui                         interface skins and icons only
+## A full build writes, to res://assets/generated/: objects_<style>.png/.json and
+## preview_<style>.png for each of the twelve styles, walkers_<nation>.png and
+## ui_<nation>.png for each nation, and the shared terrain, road and nature atlases.
+## Every run also writes a contact sheet to res://.shots/sprites_<style>.png.
 
 const OUT_DIR := "res://assets/generated/"
 const SHOT_DIR := "res://.shots/"
@@ -15,36 +19,60 @@ const ATLAS_W := 2048
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var filter := ""
+	var only := ""
 	for a in args:
-		if a != "":
+		if a.begins_with("style="):
+			only = a.substr(6)
+		elif a != "":
 			filter = a
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOT_DIR))
 	var t0 := Time.get_ticks_msec()
-	var style := SpriteStyle.korea_silla()
 	if filter == "ui":
-		_write_ui(style)
+		_write_ui(SpriteStyle.get_style("korea_silla"))
 		quit(0)
 		return
-	var sprites := _build_objects(style, filter)
-	_contact_sheet(style, sprites, "sprites_%s%s.png" % [style["id"], ("_" + filter) if filter != "" else ""])
-	if filter == "":
-		_write_objects(sprites, "objects")
-		_write_nature(sprites)
-		_write_terrain(style)
-		_write_roads(style)
-		var wk := WalkerGen.new(style)
-		wk.write(OUT_DIR + "walkers.png", SHOT_DIR + "walkers_preview.png")
-		_write_ui(style)
-	print("spritegen: %d sprites in %.1fs" % [sprites.size(), (Time.get_ticks_msec() - t0) / 1000.0])
+	var ids: Array[String] = SpriteStyle.IDS.duplicate()
+	if only != "":
+		if not ids.has(only):
+			push_error("unknown style: " + only)
+			quit(1)
+			return
+		ids = [only]
+	var total := 0
+	var walkers_done := {}
+	for id in ids:
+		var style := SpriteStyle.get_style(id)
+		var shared := id == SpriteStyle.IDS[0]
+		var sprites := _build_objects(style, filter, shared or filter != "")
+		total += sprites.size()
+		_contact_sheet(style, sprites, "sprites_%s%s.png" % [id, ("_" + filter) if filter != "" else ""])
+		if filter != "":
+			continue
+		_write_objects(sprites, "objects_" + id)
+		_write_preview(style, sprites, id)
+		if shared:
+			_write_nature(sprites)
+			_write_terrain(style)
+			_write_roads(style)
+		var nation: String = style["nation"]
+		if not walkers_done.has(nation):
+			walkers_done[nation] = true
+			var wk := WalkerGen.new(style)
+			wk.write(OUT_DIR + "walkers_%s.png" % nation, SHOT_DIR + "walkers_%s.png" % nation)
+	if filter == "" and only == "":
+		_write_ui(SpriteStyle.get_style("korea_silla"))
+	print("spritegen: %d sprites, %d style(s) in %.1fs" % [total, ids.size(), (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(0)
 
 
-func _build_objects(style: Dictionary, filter: String) -> Array[Dictionary]:
+func _build_objects(style: Dictionary, filter: String, with_nature: bool) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for e in SpriteCatalog.entries():
 		var ename: String = e["name"]
 		if filter != "" and not ename.begins_with(filter):
+			continue
+		if e.get("nature", false) and not with_nature and ename != "pine" and ename != "tree":
 			continue
 		var n: int = e["n"]
 		var head: int = e["head"]
@@ -224,3 +252,38 @@ func _contact_sheet(style: Dictionary, sprites: Array[Dictionary], file_name: St
 	sheet.resize(sheet.get_width() * 2, sheet.get_height() * 2, Image.INTERPOLATE_NEAREST)
 	sheet.save_png(SHOT_DIR + file_name)
 	print("  contact sheet: ", SHOT_DIR + file_name)
+
+
+## A small street scene per style, shown when the player picks a setting.
+func _write_preview(style: Dictionary, sprites: Array[Dictionary], id: String) -> void:
+	var by_name := {}
+	for s in sprites:
+		by_name[s["name"]] = s
+	var tg := TileGen.new(style)
+	var img := Image.create(400, 250, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var origin := Vector2i(200, 58)
+	for ty in 6:
+		for tx in 6:
+			var g := tg.grass(1, 0, 700 + tx * 7 + ty * 13)
+			img.blend_rect(g, Rect2i(0, 0, 64, 32), origin + Vector2i((tx - ty) * 32 - 32, (tx + ty) * 16))
+	var scene: Array = [
+		["office_0", 0, 0], ["pagoda_0", 3, 0], ["garden_0", 4, 0], ["tree_1", 5, 0],
+		["house3_0", 3, 1], ["shop_0", 4, 1], ["house2_1", 5, 1],
+		["house3_1", 3, 2], ["house1_2", 4, 2], ["pine_0", 5, 2],
+		["market_0", 0, 3], ["house2_0", 2, 3], ["well_0", 3, 3], ["house2_2", 4, 3], ["house1_0", 5, 3],
+		["house1_1", 2, 4], ["tree_0", 3, 4], ["guardpost_0", 4, 4], ["house2_0", 5, 4],
+		["firehouse_0", 0, 5], ["house1_2", 1, 5], ["garden_1", 2, 5], ["house1_0", 3, 5], ["tree_2", 4, 5],
+	]
+	scene.sort_custom(func(a: Array, b: Array) -> bool:
+		var na: int = by_name.get(a[0], {}).get("n", 1)
+		var nb: int = by_name.get(b[0], {}).get("n", 1)
+		return int(a[1]) + int(a[2]) + na * 2 < int(b[1]) + int(b[2]) + nb * 2)
+	for e: Array in scene:
+		var s: Dictionary = by_name.get(e[0], {})
+		if s.is_empty():
+			continue
+		var sp: Image = s["img"]
+		var at := origin + Vector2i((int(e[1]) - int(e[2])) * 32 - int(s["ax"]), (int(e[1]) + int(e[2])) * 16 - int(s["ay"]))
+		img.blend_rect(sp, Rect2i(0, 0, sp.get_width(), sp.get_height()), at)
+	img.save_png(OUT_DIR + "preview_%s.png" % id)

@@ -56,6 +56,11 @@ func _dialog_count() -> int:
 
 
 func _on_language() -> void:
+	# Fonts follow the language, so the theme is rebuilt.
+	UI.reset_theme()
+	ui.theme = UI.build_theme()
+	if game != null:
+		game.hud.root.theme = UI.build_theme()
 	if _title != null:
 		show_title()
 
@@ -80,6 +85,17 @@ func _on_setting_changed(what: String) -> void:
 # Title
 # =======================================================================================
 
+## Loads the pictures, interface skin and names of a setting.
+func apply_setting(setting_id: String) -> void:
+	var nation := SettingDB.nation_of(setting_id)
+	Assets.use_style(SettingDB.style_of(setting_id))
+	Lang.set_scope(setting_id, nation)
+	if Assets.skin != nation:
+		Assets.use_skin(nation)
+		UI.reset_theme()
+		ui.theme = UI.build_theme()
+
+
 func show_title() -> void:
 	_close_dialogs()
 	if game != null:
@@ -88,6 +104,8 @@ func show_title() -> void:
 	if _title != null:
 		_title.queue_free()
 		_title = null
+	apply_setting(SettingDB.DEFAULT_ID)
+	Lang.set_scope("", "")
 	if backdrop == null:
 		backdrop = Backdrop.new(BACKDROP_SEED)
 		add_child(backdrop)
@@ -159,6 +177,7 @@ func start_world(w: World) -> void:
 		backdrop = null
 	if game != null:
 		game.queue_free()
+	apply_setting(w.setting_id)
 	game = Game.new(w)
 	add_child(game)
 	move_child(game, 0)

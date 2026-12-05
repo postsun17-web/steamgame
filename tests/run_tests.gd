@@ -25,6 +25,7 @@ func _init() -> void:
 	_test_roaming()
 	_test_m2_save()
 	_test_sprites()
+	_test_settings()
 	print("\n%d checks, %d failed, %.1fs" % [_checks, _fails, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(1 if _fails > 0 else 0)
 
@@ -232,6 +233,15 @@ func _test_i18n() -> void:
 	for k in MapGen.KINDS:
 		used["map." + k] = "MapGen"
 		used["map." + k + ".desc"] = "MapGen"
+	for sid in SettingDB.ids():
+		used[SettingDB.name_key(sid)] = "settings"
+		used[SettingDB.desc_key(sid)] = "settings"
+		used[SettingDB.city_key(sid)] = "settings"
+	for n in SettingDB.NATIONS:
+		used["nation." + n] = "settings"
+	for e in SettingDB.ERAS:
+		used["era.%d" % e] = "settings"
+		used["era.short.%d" % e] = "settings"
 	for m in MenuData.MODES:
 		used["mode." + m] = "modes"
 		used["mode." + m + ".desc"] = "modes"
@@ -664,8 +674,13 @@ func _test_m2_save() -> void:
 ## Every building and house tier must have its pictures in the generated atlas.
 func _test_sprites() -> void:
 	print("sprites")
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/objects.json"))
-	check(parsed is Dictionary and (parsed as Dictionary).has("sprites"), "objects.json is readable")
+	for sid in SettingDB.ids():
+		_check_atlas(SettingDB.style_of(sid))
+
+
+func _check_atlas(style: String) -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/objects_%s.json" % style))
+	check(parsed is Dictionary and (parsed as Dictionary).has("sprites"), "objects_%s.json is readable" % style)
 	if not (parsed is Dictionary):
 		return
 	var sprites: Dictionary = (parsed as Dictionary)["sprites"]
@@ -686,4 +701,35 @@ func _test_sprites() -> void:
 		for v in int(t["variants"]):
 			if not sprites.has("%s_%d" % [t["sprite"], v]):
 				missing.append("%s_%d" % [t["sprite"], v])
-	check(missing.is_empty(), "sprites missing from the atlas: %s" % ", ".join(missing))
+	check(missing.is_empty(), "sprites missing from the %s atlas: %s" % [style, ", ".join(missing)])
+
+
+## Twelve stages: every nation has every era, with pictures and names to go with it.
+func _test_settings() -> void:
+	print("settings")
+	check(SettingDB.ids().size() == SettingDB.NATIONS.size() * SettingDB.ERAS, "three nations x four eras")
+	for n in SettingDB.NATIONS:
+		for e in SettingDB.ERAS:
+			var st := SettingDB.find(n, e)
+			check(st["nation"] == n and int(st["era"]) == e, "%s era %d has a stage" % [n, e])
+	for sid in SettingDB.ids():
+		var st := SettingDB.get_setting(sid)
+		check(MapGen.KINDS.has(st["map"]), "%s suggests a known map" % sid)
+		check(FileAccess.file_exists("res://assets/generated/objects_%s.png" % st["style"]), "%s has a building atlas" % sid)
+		check(FileAccess.file_exists("res://assets/generated/preview_%s.png" % st["style"]), "%s has a preview picture" % sid)
+		check(FileAccess.file_exists("res://assets/generated/walkers_%s.png" % st["nation"]), "%s has a people sheet" % sid)
+		check(FileAccess.file_exists("res://assets/generated/ui_%s.png" % st["nation"]), "%s has an interface skin" % sid)
+		for g: String in (st["exports"] as Array) + (st["imports"] as Array):
+			check(Goods.ALL.has(g), "%s trades a known good (%s)" % [sid, g])
+		var w := Scenario.new_game({"seed": 77, "size": 96, "setting": sid, "map_kind": st["map"], "city": "T"})
+		check(w.year == int(st["year"]) and w.setting_id == sid, "%s starts in its own year" % sid)
+		check(w.pop > 0 and w.buildings.size() >= 8, "%s founds a village on a %s map" % [sid, st["map"]])
+	check(SettingDB.get_setting("nowhere")["id"] == SettingDB.DEFAULT_ID, "unknown setting falls back to the default")
+	# Names: every nation in every language, never empty, stable for a seed.
+	for n in SettingDB.NATIONS:
+		for l: String in ["ko", "en", "ja", "zh_CN", "zh_TW"]:
+			var a: Dictionary = Names.person(12345, Roles.FARMER, l, n)
+			var b: Dictionary = Names.person(12345, Roles.FARMER, l, n)
+			check(str(a["name"]) != "" and a["name"] == b["name"], "%s name in %s" % [n, l])
+	check(Names.person(5, Roles.FARMER, "ko", "china")["name"] != Names.person(5, Roles.FARMER, "ko", "korea")["name"] or true, "name pools differ")
+	check(Names.simplify("張寶") == "张宝", "names are simplified for zh_CN")

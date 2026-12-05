@@ -15,29 +15,51 @@ const GREEN := Color("#9ad68c")
 const YELLOW := Color("#f0d070")
 const INK := Color("#1b1410")
 
-const FONT_NAMES: PackedStringArray = [
-	"Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo",
-	"Yu Gothic UI", "Meiryo", "Noto Sans CJK JP",
-	"Microsoft YaHei UI", "Microsoft JhengHei UI", "Noto Sans CJK SC",
-	"Segoe UI", "DejaVu Sans", "sans-serif",
-]
+const FONT_KO: PackedStringArray = ["Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo"]
+const FONT_JA: PackedStringArray = ["Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Hiragino Sans"]
+const FONT_SC: PackedStringArray = ["Microsoft YaHei UI", "Noto Sans CJK SC", "PingFang SC"]
+const FONT_TC: PackedStringArray = ["Microsoft JhengHei UI", "Noto Sans CJK TC", "PingFang TC"]
+const FONT_LATIN: PackedStringArray = ["Segoe UI", "DejaVu Sans", "sans-serif"]
 
 static var theme: Theme
 static var font: Font
 static var font_bold: Font
 
 
+## System fonts to try, in order. The interface language goes first so shared Chinese
+## characters take the shapes its readers expect; the rest follow as fallbacks.
+static func font_names() -> PackedStringArray:
+	var groups: Array = [FONT_KO, FONT_JA, FONT_SC, FONT_TC]
+	match Lang.locale:
+		"ja":
+			groups = [FONT_JA, FONT_KO, FONT_SC, FONT_TC]
+		"zh_CN":
+			groups = [FONT_SC, FONT_TC, FONT_JA, FONT_KO]
+		"zh_TW":
+			groups = [FONT_TC, FONT_SC, FONT_JA, FONT_KO]
+	var out := PackedStringArray()
+	for g: PackedStringArray in groups:
+		out.append_array(g)
+	out.append_array(FONT_LATIN)
+	return out
+
+
+## Forgets the built theme (after a skin or language change); build_theme() makes a new one.
+static func reset_theme() -> void:
+	theme = null
+
+
 static func build_theme() -> Theme:
 	if theme != null:
 		return theme
 	var f := SystemFont.new()
-	f.font_names = FONT_NAMES
+	f.font_names = font_names()
 	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
 	f.hinting = TextServer.HINTING_LIGHT
 	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	font = f
 	var fb := SystemFont.new()
-	fb.font_names = FONT_NAMES
+	fb.font_names = font_names()
 	fb.font_weight = 700
 	fb.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	font_bold = fb

@@ -686,7 +686,7 @@ func _fill_building(b: Building) -> void:
 
 func _fill_walker(wk: Walker) -> void:
 	var w := world()
-	var who := Names.person(wk.seed, wk.role, Lang.locale)
+	var who := Names.person(wk.seed, wk.role, Lang.locale, SettingDB.nation_of(world().setting_id))
 	var title: String = who["name"]
 	if wk.count > 1:
 		title = Lang.t("info.group", [title, wk.count - 1])

@@ -1,0 +1,325 @@
+key	ja
+# ---- Title and common ----
+game.title	NARU
+game.subtitle	千年の海路
+title.continue	つづきから
+title.new	新しいゲーム
+title.load	ロード
+title.settings	設定
+title.quit	ゲーム終了
+title.version	開発版 {0}
+ui.cancel	キャンセル
+ui.ok	OK
+ui.yes	はい
+ui.no	いいえ
+ui.close	閉じる
+unit.coins	{0}両
+date.ym	{0}年{1}月
+date.m1	1月
+date.m2	2月
+date.m3	3月
+date.m4	4月
+date.m5	5月
+date.m6	6月
+date.m7	7月
+date.m8	8月
+date.m9	9月
+date.m10	10月
+date.m11	11月
+date.m12	12月
+season.0	春
+season.1	夏
+season.2	秋
+season.3	冬
+# ---- New game ----
+new.title	新しいゲーム
+new.city	都市名
+new.map	地形
+new.size	マップサイズ
+new.size.small	小（{0}×{0}）
+new.size.medium	中（{0}×{0}）
+new.size.large	大（{0}×{0}）
+new.seed	マップのシード値
+new.random	ランダム
+new.mode	ゲームモード
+new.difficulty	難易度
+new.start	都市を築く
+map.harbor	湾と港
+map.delta	河口の平野
+map.island	島
+map.peninsula	半島
+map.harbor.desc	穏やかな湾を抱く海岸です。農地と港の適地がほどよくそろい、最初の一歩に向いています。
+map.delta.desc	川が海へ注ぐ広い平野です。農耕に向いていますが、川を渡る橋が必要です。
+map.island.desc	海に囲まれた島です。土地が狭く、移住者は船でやって来ます。
+map.peninsula.desc	海へ長く突き出た土地です。海岸線が長く、漁場や港を置くのに向いています。
+mode.free	自由建設
+mode.challenge	チャレンジ
+mode.sandbox	サンドボックス
+mode.free.desc	決まった目標なしに都市を育てます。
+mode.challenge.desc	資金2,000両の厳しい懐事情で始めます。
+mode.sandbox.desc	建設費用がかかりません。思うままに建ててみましょう。
+diff.0	やさしい
+diff.1	ふつう
+diff.2	むずかしい
+# ---- Saves ----
+save.title_save	セーブ
+save.title_load	ロード
+save.new	新規セーブ
+save.none	セーブデータがありません。
+save.autosave	オートセーブ
+save.quick	クイックセーブ
+save.line	{0} · {1} · 人口 {2} · {3}両
+save.load	ロード
+save.overwrite	上書き
+save.overwrite_q	「{0}」に上書きしますか？
+save.rename	名前の変更
+save.export	エクスポート
+save.exported	ファイルにエクスポートしました。
+save.failed	セーブできませんでした。
+save.delete	削除
+save.delete_q	「{0}」を削除しますか？ この操作は取り消せません。
+save.import	ファイルからインポート
+save.imported	セーブファイルをインポートしました。
+save.bad_file	読み込めないセーブファイルです。
+save.done	セーブしました。
+# ---- Settings ----
+set.title	設定
+set.language	言語
+set.ui_scale	画面の文字サイズ
+set.auto	自動
+set.fullscreen	フルスクリーン
+set.edge_scroll	画面端でマップをスクロール
+set.autosave	オートセーブの間隔
+set.off	オフ
+set.months	{0}か月ごと
+set.mute	ミュート
+set.vol.Master	全体の音量
+set.vol.Music	BGM
+set.vol.SFX	効果音
+set.vol.Ambience	環境音
+set.sound_test	サウンドテスト
+# ---- Pause menu ----
+menu.title	メニュー
+menu.resume	ゲームに戻る
+menu.save	セーブ
+menu.load	ロード
+menu.settings	設定
+menu.to_title	タイトルへ戻る
+menu.quit	ゲーム終了
+menu.unsaved	セーブしていない進行
+menu.unsaved_q	セーブしていない進行内容は失われます。続けますか？
+# ---- HUD ----
+hud.menu	メニュー
+hud.money	資金
+hud.pop	人口 / 収容可能
+hud.food	食糧
+hud.mood	民心
+hud.wood	木材
+hud.stone	石材
+hud.pause	一時停止（Space）
+hud.speed	速度 {0}倍
+hud.zoom_in	拡大（PageUp）
+hud.zoom_out	縮小（PageDown）
+hud.go_city	都市へ
+hud.stats	都市の概況
+hud.finance	財政
+hud.overlay	オーバーレイ表示
+hud.undo	元に戻す
+hud.undone	直前の建設を取り消しました。
+hud.notice_go	クリックでその場所へ移動
+overlay.none	オーバーレイなし
+overlay.water	飲み水
+overlay.des	地価
+overlay.fert	肥沃度
+overlay.road	道路の接続
+overlay.food	家の食糧
+cat.road	道路
+cat.housing	住居
+cat.food	食糧
+cat.industry	産業
+cat.commerce	商業
+cat.public	公共
+cat.culture	文化
+cat.port	港
+cat.demolish	撤去
+tool.road	土の道
+tool.paved	舗装路
+tool.bridge	木の橋
+tool.demolish	撤去する場所をドラッグで選んでください
+tool.road.desc	ドラッグして道を敷きます。建物は道に接していないと機能しません。
+tool.paved.desc	石を敷き詰めた道です。土の道の上にも敷けます。1マスにつき石材{0}を使います。
+tool.bridge.desc	浅い海や川の上に架けます。1マスにつき木材{0}を使います。
+hint.count_cost	{0} ×{1} · {2}両
+hint.cost	{0} · {1}両
+hint.demolish	撤去 {0}か所
+hint.no_road_near	道に接していないため機能しません
+err.out_of_map	マップの外です
+err.unique	1つしか建てられません
+err.occupied	すでに別のものがあります
+err.need_shallow	浅瀬の上に建てる必要があります
+err.need_grass	草地にしか作れません
+err.water	水の上には建てられません
+err.forest	先に木を伐る必要があります（撤去）
+err.rock	岩山には建てられません
+err.need_fertile	土地がやせています。肥沃な土地が必要です
+err.need_shore	水辺に接して建てる必要があります
+err.need_coast	陸に接して建てる必要があります
+err.need_forest	近くに森が必要です
+err.need_rock	岩山の隣に建てる必要があります
+err.no_funds	資金または資材が足りません
+err.cannot_road	ここには設置できません
+# ---- Info panel ----
+info.cost	費用 {0}
+info.wood_n	木材 {0}
+info.stone_n	石材 {0}
+info.workers_need	働き手 {0}人
+info.upkeep	維持費 月{0}両
+info.no_road	道に接していないため機能しません。
+info.not_linked	この道は外とつながっていないため、移住者が来られません。
+info.paused	稼働を停止しています。
+info.residents	住民 {0} / {1}人
+info.larder	食糧 {0}（{1}か月分）
+info.no_water	近くに井戸がありません。
+info.house_tax	税金 月{0}両
+info.empty_lot	移住者を待つ空き地です。
+info.top_tier	現時点で建てられる最上級の家です。
+info.missing	さらに良い家になるには：{0}
+info.workers	働き手 {0} / {1}人
+info.crop	作柄 {0}% · 地力 {1}%
+info.harvest_in	収穫：{0}
+info.producing	{0}を生産中 {1}%
+info.waiting	搬出待ちの物資：{0} {1}
+info.stock	保管：{0}
+info.nothing	なし
+info.cap_food	食糧 {0} / {1}
+info.cap_goods	物資 {0} / {1}
+info.water_radius	周囲{0}マスに飲み水を供給します。
+info.resume	稼働再開
+info.pause	稼働停止
+info.demolish	撤去
+info.group	{0}の一行（ほか{1}人）
+info.age_job	{0}歳 · {1}
+info.home	住まい：{0}
+info.home_new	新しい家へ向かっているところです。
+info.workplace	仕事場：{0}
+info.doing	いま：{0}
+info.mood	気分：{0}
+info.gripes	不満：{0}
+place.fertile	肥沃な草地にしか作れません。
+place.soil	草地にしか作れません。
+place.shore	水辺に接して建てる必要があります。
+place.pier	陸に接した浅瀬の上に建てます。
+place.near_forest	近くに森が必要です。
+place.near_rock	岩山の隣に建てる必要があります。
+act.stroll	通りを散歩中
+act.roam	道を巡って仕事中
+act.roam_food	家々を回って食糧を販売中
+act.return	仕事場へ戻る途中
+act.immigrate	新しい家へ引っ越し中
+act.emigrate	都市を離れるところ
+act.carry	{0} {1}を運搬中（→ {2}）
+act.buy	倉庫へ食糧を受け取りに行く途中
+act.buy_back	食糧を背負って市場へ戻る途中
+gripe.food	食べ物が足りません
+gripe.water	井戸が遠すぎます
+gripe.tax	税が重すぎます
+gripe.jobs	仕事がありません
+gripe.market	市場の商人が来ません
+gripe.health	医師がいません
+gripe.safety	近所が物騒です
+mood.0	とても不満
+mood.1	不満
+mood.2	まずまず
+mood.3	満足
+mood.4	とても満足
+# ---- Windows ----
+stats.title	都市の概況
+stats.pop	人口 / 収容可能
+stats.workforce	働ける人
+stats.employed	働いている人 / 働き口
+stats.unemployed	仕事のない人
+stats.mood	民心
+fin.title	財政
+fin.tax_rate	税率
+fin.wage	賃金（働き手10人あたり月額）
+fin.treasury	資金
+fin.last_month	先月の収入と支出
+fin.cat.tax	税金
+fin.cat.wage	賃金
+fin.cat.upkeep	建物の維持費
+fin.cat.build	建設
+fin.cat.interest	利子
+fin.balance	収支
+fin.hint	税率を上げたり賃金を下げたりすると、民心が下がります。
+# ---- City management ----
+overlay.edu	教育
+overlay.health	医療
+overlay.religion	宗教
+overlay.safety	治安
+overlay.fire	火災の危険
+overlay.pol	汚染度
+overlay.labor	人手（失業）
+overlay.growth	住居の発展見込み
+hud.labor	労働
+fin.this_month	今月（進行中）
+fin.last_year	過去12か月
+fin.cat.commerce	商業収入
+fin.cat.loan	借入
+fin.cat.festival	祭り
+fin.cat.theft	盗難
+fin.income	収入合計
+fin.spending	支出合計
+fin.loan	借金：{0}両（年利{1}%）
+fin.borrow	{0}両を借りる
+fin.repay	{0}両を返す
+labor.title	労働の配置
+labor.hint	人手が足りないときは、上にある分野から順に人を充てます。
+labor.summary	働いている人 {0} / 働ける人 {1} · 働き口 {2}
+labor.none	まだ仕事場がありません。
+svc.water	飲み水
+svc.market	市場
+svc.health	医療
+svc.safety	治安
+svc.edu	教育
+svc.religion	宗教
+svc.goods	商店
+svc.culture	演芸
+svc.book	書庫
+svc.fun	酒場
+svc.tax	税の徴収
+info.uses	1回につき {0} {1}
+info.supply	毎月 {0} {1}
+info.house_goods	織物 {0} · 陶磁器 {1}
+info.fire_risk	火災の危険 {0}%
+info.irrigated	水路から水を引いているため、収穫が増えます。
+info.input	材料 {0}：{1}（1回につき{2}必要）
+info.closed	{0}不足のため休業中（毎月{1}必要）
+info.supplied	毎月 {0} {1}を使用
+info.canal_flow	水が流れています。
+info.canal_dry	水が届いていません。貯水池か川までつないでください。
+info.road_radius	周囲{0}マスの道を管理します。
+festival.hold	祭りを開く（{0}両、食糧{1}）
+festival.no_plaza	道に接した祭り広場が必要です。
+festival.cooldown	次の祭りまで{0}か月
+festival.no_food	倉庫の食糧が足りません。
+act.roam_goods	家々を回って布と器を販売中
+act.roam_health	病人を診て回っているところ
+act.roam_safety	近所を見回り中
+act.roam_fire	火の元を見回り中
+act.roam_tax	税を徴収中
+act.roam_edu	子どもたちを教えて回っているところ
+act.roam_book	書物を貸して回っているところ
+act.roam_religion	家々を回って祈祷中
+act.roam_culture	芸を披露中
+act.roam_fun	客を呼び込み中
+act.fetch	倉庫へ材料を受け取りに行く途中
+act.fetch_back	材料を背負って仕事場へ戻る途中
+gripe.edu	子どもを学ばせる所がありません
+gripe.religion	寺院が遠すぎます
+gripe.cloth	布がありません
+gripe.pottery	器がありません
+gripe.culture	見て楽しむものがありません
+gripe.book	書物を読める所がありません
+gripe.variety	食べ物が一種類しかありません
+gripe.des	近所がみすぼらしいです
+stats.stock	倉庫の物資

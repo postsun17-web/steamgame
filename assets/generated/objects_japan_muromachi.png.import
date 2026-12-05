@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsr15hw2j324s"
-path="res://.godot/imported/objects.png-aba82e60df8cf66699af951df2b74533.ctex"
+uid="uid://bsa2ksgg8rikw"
+path="res://.godot/imported/objects_japan_muromachi.png-93865d6b0b1e15fb2a83fa6ad8899a4a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/generated/objects.png"
-dest_files=["res://.godot/imported/objects.png-aba82e60df8cf66699af951df2b74533.ctex"]
+source_file="res://assets/generated/objects_japan_muromachi.png"
+dest_files=["res://.godot/imported/objects_japan_muromachi.png-93865d6b0b1e15fb2a83fa6ad8899a4a.ctex"]
 
 [params]
 

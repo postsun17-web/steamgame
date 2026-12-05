@@ -49,7 +49,59 @@ func looks() -> Array[Dictionary]:
 	a[Roles.RAIDER] = {"top": "#4a4a57", "bottom": "#3a3a44", "hat": "band", "band": "#a8472f", "item": "sword"}
 	a[Roles.CHILD] = {"top": "#e3c96a", "bottom": "#d5ccb6", "hat": "none", "small": true}
 	a[Roles.PERFORMER] = {"top": "#d9b24a", "bottom": "#b8553f", "hat": "band", "band": "#2f7f86", "sash": "#3f6fa8", "item": "scroll"}
+	var nation: String = st.get("nation", "korea")
+	if NATION_LOOKS.has(nation):
+		var over: Dictionary = NATION_LOOKS[nation]
+		for role: int in over:
+			(a[role] as Dictionary).merge(over[role], true)
 	return a
+
+
+## What differs from the Korean look, per nation: mostly the cut and colour of clothes.
+const NATION_LOOKS := {
+	"china": {
+		Roles.CITIZEN: {"top": "#6f87a0", "bottom": "#4f5f73", "hat": "cap"},
+		Roles.WOMAN: {"top": "#e3b7a8", "bottom": "#a8473f", "sash": "#d9b24a"},
+		Roles.FARMER: {"top": "#8f9a7a", "bottom": "#6f7a66"},
+		Roles.FISHER: {"top": "#5f7f8f", "bottom": "#8a8f80", "hat": "straw"},
+		Roles.VENDOR: {"top": "#c9b38a", "bottom": "#5f7f6a"},
+		Roles.PORTER: {"top": "#8f7a5f", "bottom": "#6f6a5f", "band": "#3a3a40"},
+		Roles.WORKER: {"top": "#7a6a55", "bottom": "#5f5a50", "band": "#a8472f"},
+		Roles.PHYSICIAN: {"top": "#3f6f7a", "bottom": "#3f6f7a"},
+		Roles.TEACHER: {"top": "#3f4f6f", "bottom": "#3f4f6f"},
+		Roles.MONK: {"top": "#c9a24a", "bottom": "#c9a24a", "sash": "#8a4a32"},
+		Roles.GUARD: {"top": "#a33327", "bottom": "#3a3a44"},
+		Roles.FIREMAN: {"top": "#8f8a7a", "bottom": "#5f5a50"},
+		Roles.MIGRANT: {"top": "#9a9580", "bottom": "#7f7a68"},
+		Roles.WATER: {"top": "#d9c9a8", "bottom": "#5f7f9a"},
+		Roles.OFFICIAL: {"top": "#a8392c", "bottom": "#a8392c", "sash": "#d9b24a"},
+		Roles.SPEARMAN: {"top": "#8a3a30", "bottom": "#3f3f48", "sash": "#d9b24a"},
+		Roles.ARCHER: {"top": "#5a6a7a", "bottom": "#3f3f48", "sash": "#a33327"},
+		Roles.CHILD: {"top": "#d9553f", "bottom": "#4f5f73"},
+		Roles.PERFORMER: {"top": "#3f806c", "bottom": "#b53c2b", "band": "#d9b24a", "sash": "#d9b24a"},
+	},
+	"japan": {
+		Roles.CITIZEN: {"top": "#4f6a8a", "bottom": "#3f4f66"},
+		Roles.WOMAN: {"top": "#d9a8a0", "bottom": "#8a5a7a", "sash": "#c9a24a"},
+		Roles.FARMER: {"top": "#7a8a6a", "bottom": "#5f6a5a"},
+		Roles.FISHER: {"top": "#3f5f7a", "bottom": "#c9c0a8"},
+		Roles.VENDOR: {"top": "#c9b99a", "bottom": "#35557a"},
+		Roles.PORTER: {"top": "#7a6a55", "bottom": "#4f4a44", "band": "#35557a"},
+		Roles.WORKER: {"top": "#6a5a48", "bottom": "#4a4640", "band": "#e8e2cf"},
+		Roles.PHYSICIAN: {"top": "#5a6a5a", "bottom": "#5a6a5a"},
+		Roles.TEACHER: {"top": "#4a4a5a", "bottom": "#4a4a5a"},
+		Roles.MONK: {"top": "#3a3a40", "bottom": "#3a3a40", "sash": "#c9a24a"},
+		Roles.GUARD: {"top": "#3f4f6a", "bottom": "#2f2f38", "sash": "#b0412e"},
+		Roles.FIREMAN: {"top": "#35557a", "bottom": "#2f3f58", "band": "#e8e2cf"},
+		Roles.MIGRANT: {"top": "#8f8672", "bottom": "#6f6a5c"},
+		Roles.WATER: {"top": "#d9cdb0", "bottom": "#6a7f6a"},
+		Roles.OFFICIAL: {"top": "#5a3f7a", "bottom": "#5a3f7a", "sash": "#e8e2cf"},
+		Roles.SPEARMAN: {"top": "#2f3f5a", "bottom": "#2f2f38", "sash": "#b0412e"},
+		Roles.ARCHER: {"top": "#5a4a3a", "bottom": "#2f2f38", "sash": "#e8e2cf"},
+		Roles.CHILD: {"top": "#c9553f", "bottom": "#3f4f66"},
+		Roles.PERFORMER: {"top": "#b0412e", "bottom": "#2f4f7a", "band": "#e8e2cf", "sash": "#c9a24a"},
+	},
+}
 
 
 func write(path: String, preview_path: String) -> void:
@@ -75,7 +127,7 @@ func write(path: String, preview_path: String) -> void:
 	pv.blend_rect(sheet, Rect2i(0, 0, sheet.get_width(), sheet.get_height()), Vector2i.ZERO)
 	pv.resize(pv.get_width() * 4, pv.get_height() * 4, Image.INTERPOLATE_NEAREST)
 	pv.save_png(preview_path)
-	print("  walkers.png %dx%d" % [sheet.get_width(), sheet.get_height()])
+	print("  %s %dx%d" % [path.get_file(), sheet.get_width(), sheet.get_height()])
 
 
 func _p(x: int, y: int, c: Color) -> void:
