@@ -1,0 +1,19 @@
+{
+	"click": {"db": -8, "files": ["ui/click-soft-1", "ui/click-soft-2", "ui/click-soft-3"]},
+	"select": {"db": -5, "files": ["ui/select-soft-1", "ui/select-soft-2"]},
+	"build": {"db": -3, "files": ["world/thud-1", "world/thud-2", "world/thud-3"]},
+	"road": {"db": -5, "files": ["farm/dig-1", "farm/dig-2", "farm/dig-3", "farm/dig-4"]},
+	"demolish": {"db": -2, "files": ["world/crate-break-1", "world/crate-break-2", "world/crate-break-3"]},
+	"undo": {"db": -3, "files": ["ui/swipe-1", "ui/swipe-2"]},
+	"error": {"db": -3, "files": ["ui/deny-1", "ui/deny-2"]},
+	"save": {"db": 4, "files": ["ui/success-1", "ui/success-2"]},
+	"start": {"db": 4, "files": ["jingle/round-start-1"]},
+	"menu_open": {"db": -4, "files": ["ui/menu-open-1"]},
+	"menu_close": {"db": -4, "files": ["ui/menu-close-1"]},
+	"notice_good": {"db": 3, "files": ["alert/ding-correct-4", "alert/ding-correct-1"]},
+	"notice_warn": {"db": 2, "files": ["alert/warning-1"]},
+	"notice_bad": {"db": 0, "files": ["alert/buzzer-wrong-1"]},
+	"notice_info": {"db": 2, "files": ["ui/message-2"]},
+	"harvest": {"db": -3, "files": ["farm/harvest-1", "farm/harvest-2", "farm/harvest-3"]},
+	"coin": {"db": 0, "files": ["pickup/coin-soft-1", "pickup/coin-soft-2"]}
+}

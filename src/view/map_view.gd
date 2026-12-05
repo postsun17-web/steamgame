@@ -1,0 +1,512 @@
+class_name MapView
+extends Node2D
+## Draws a World: terrain and roads as isometric tile layers, farms and bridges flat on
+## the ground, and trees, buildings and walkers in one Y-sorted layer. It only reads the
+## simulation; all changes arrive through World's signals.
+
+const WALKER_FEET := Vector2(10, 23)
+const OVERLAYS := MenuData.OVERLAYS
+
+var world: World
+var ground: TileMapLayer
+var roads: TileMapLayer
+var flats: Node2D
+var tint: TileMapLayer
+var sorted: Node2D
+var nature: TileMapLayer
+var marks: TileMapLayer
+var ghost: Sprite2D
+var status: Node2D
+
+## Fraction of a simulation tick that has passed since the last step (for smooth walkers).
+var alpha: float = 0.0
+var overlay: String = "none"
+var selected_walker: Walker
+
+var _bsprites: Dictionary = {}     # building id -> Sprite2D
+var _bextra: Dictionary = {}       # building id -> Sprite2D (farm hut)
+var _bridges: Dictionary = {}      # tile index -> Sprite2D
+var _wsprites: Dictionary = {}     # walker id -> Sprite2D
+var _pool: Array[Sprite2D] = []
+var _anim: float = 0.0
+var _overlay_dirty: bool = false
+var _range_cells: Array[Vector2i] = []
+var _status_dirty: bool = true
+
+
+func _init() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ground = _layer(Assets.ground_tiles)
+	add_child(ground)
+	roads = _layer(Assets.ground_tiles)
+	add_child(roads)
+	flats = Node2D.new()
+	add_child(flats)
+	tint = _layer(Assets.mark_tiles)
+	add_child(tint)
+	sorted = Node2D.new()
+	sorted.y_sort_enabled = true
+	add_child(sorted)
+	nature = _layer(Assets.nature_tiles)
+	nature.y_sort_enabled = true
+	sorted.add_child(nature)
+	marks = _layer(Assets.mark_tiles)
+	add_child(marks)
+	ghost = Sprite2D.new()
+	ghost.centered = false
+	ghost.visible = false
+	add_child(ghost)
+	status = StatusMarks.new()
+	(status as StatusMarks).view = self
+	add_child(status)
+
+
+func _layer(ts: TileSet) -> TileMapLayer:
+	var l := TileMapLayer.new()
+	l.tile_set = ts
+	# Cell (0, 0) is centred on (32, 16) in the layer; shift so its top corner is the origin.
+	l.position = Vector2(-Iso.HW, 0)
+	return l
+
+
+# =======================================================================================
+# Binding to a world
+# =======================================================================================
+
+func bind(w: World) -> void:
+	world = w
+	w.tile_changed.connect(_on_tile_changed)
+	w.building_added.connect(_on_building_added)
+	w.building_removed.connect(_on_building_removed)
+	w.building_changed.connect(_on_building_changed)
+	w.walker_removed.connect(_on_walker_removed)
+	w.day_passed.connect(_on_day)
+	rebuild()
+
+
+func rebuild() -> void:
+	ground.clear()
+	roads.clear()
+	nature.clear()
+	tint.clear()
+	marks.clear()
+	for id in _bsprites:
+		(_bsprites[id] as Node).queue_free()
+	_bsprites.clear()
+	for id in _bextra:
+		(_bextra[id] as Node).queue_free()
+	_bextra.clear()
+	for k in _bridges:
+		(_bridges[k] as Node).queue_free()
+	_bridges.clear()
+	for id in _wsprites:
+		(_wsprites[id] as Node).queue_free()
+	_wsprites.clear()
+	for y in world.h:
+		for x in world.w:
+			_paint_tile(x, y)
+	for b: Building in world.buildings.values():
+		_on_building_added(b)
+	_overlay_dirty = true
+
+
+# =======================================================================================
+# Terrain
+# =======================================================================================
+
+func _hash(x: int, y: int) -> int:
+	var n := x * 73856093 ^ y * 19349663
+	n = (n ^ (n >> 13)) * 1274126177
+	return absi(n ^ (n >> 16))
+
+
+func _mask(x: int, y: int, test: Callable) -> int:
+	var m := 0
+	for i in 4:
+		var d := AtlasLayout.DIRS[i]
+		if world.inb(x + d.x, y + d.y) and test.call(world.terrain[(y + d.y) * world.w + x + d.x]):
+			m |= 1 << i
+	return m
+
+
+func _paint_tile(x: int, y: int) -> void:
+	if not world.inb(x, y):
+		return
+	var L := AtlasLayout
+	var i := y * world.w + x
+	var t := world.terrain[i]
+	var cell := Vector2i(x, y)
+	var hsh := _hash(x, y)
+	var atlas: Vector2i
+	match t:
+		Terrain.SHALLOW:
+			atlas = L.water_cell(0, _mask(x, y, func(n: int) -> bool: return Terrain.is_land(n)))
+		Terrain.DEEP:
+			atlas = L.water_cell(1, _mask(x, y, func(n: int) -> bool: return n == Terrain.SHALLOW or Terrain.is_land(n)))
+		Terrain.RIVER:
+			atlas = L.water_cell(2, _mask(x, y, func(n: int) -> bool: return Terrain.is_land(n)))
+		Terrain.SAND:
+			atlas = L.sand_cell(hsh % L.SAND_VARIANTS)
+		Terrain.ROCK:
+			atlas = L.rock_cell(hsh % L.ROCK_VARIANTS)
+		_:
+			var tier := clampi(world.fert[i], 0, L.GRASS_TIERS - 1)
+			var m := _mask(x, y, func(n: int) -> bool: return n == Terrain.SAND or Terrain.is_water(n))
+			atlas = L.grass_mask_cell(tier, m) if m != 0 else L.grass_variant_cell(tier, hsh % L.GRASS_VARIANTS)
+	ground.set_cell(cell, Assets.SRC_TERRAIN, atlas)
+
+	# Road or bridge.
+	var r := world.road[i]
+	if r == Terrain.ROAD_DIRT or r == Terrain.ROAD_PAVED:
+		var m := 0
+		for k in 4:
+			var d := L.DIRS[k]
+			if world.road_at(x + d.x, y + d.y) != 0:
+				m |= 1 << k
+		roads.set_cell(cell, Assets.SRC_ROADS, L.road_cell(0 if r == Terrain.ROAD_DIRT else 1, m))
+	else:
+		roads.erase_cell(cell)
+	if r == Terrain.ROAD_BRIDGE:
+		var along_x := world.road_at(x - 1, y) != 0 or world.road_at(x + 1, y) != 0
+		var along_y := world.road_at(x, y - 1) != 0 or world.road_at(x, y + 1) != 0
+		var sp_name := "bridge_0" if along_x or not along_y else "bridge_1"
+		var sp: Sprite2D = _bridges.get(i)
+		if sp == null:
+			sp = Sprite2D.new()
+			sp.centered = false
+			flats.add_child(sp)
+			_bridges[i] = sp
+		sp.texture = Assets.sprite(sp_name)
+		sp.position = Iso.top(x, y)
+		sp.offset = -Assets.anchor(sp_name)
+	elif _bridges.has(i):
+		(_bridges[i] as Node).queue_free()
+		_bridges.erase(i)
+
+	# Tree or peak.
+	var v := world.nat[i]
+	if t == Terrain.FOREST and v >= 1:
+		nature.set_cell(cell, 0, L.nature_cell(L.NATURE_FOREST_BASE + clampi(v - 1, 0, 9)))
+	elif t == Terrain.ROCK and v >= 1:
+		nature.set_cell(cell, 0, L.nature_cell(L.NATURE_ROCK_BASE + clampi(v - 1, 0, 5)))
+	else:
+		nature.erase_cell(cell)
+
+
+func _on_tile_changed(x: int, y: int) -> void:
+	_paint_tile(x, y)
+	_overlay_dirty = true
+
+
+# =======================================================================================
+# Buildings
+# =======================================================================================
+
+func sprite_name(b: Building) -> String:
+	var d := b.def
+	if d.is_house():
+		var tr := HousingDB.tier(b.tier)
+		return "%s_%d" % [tr["sprite"], b.variant % int(tr["variants"])]
+	if d.farm != "":
+		return "%s_%d" % [d.sprite, clampi(b.stage, 0, 3)]
+	return "%s_%d" % [d.sprite, b.variant % maxi(1, d.variants)]
+
+
+func _place_sprite(sp: Sprite2D, sp_name: String, x: int, y: int, n: int, flat: bool) -> void:
+	sp.texture = Assets.sprite(sp_name)
+	var anchor := Assets.anchor(sp_name)
+	if flat:
+		sp.position = Iso.top(x, y)
+		sp.offset = -anchor
+	else:
+		# Sorted by the centre of the footprint.
+		sp.position = Iso.ground(x + n * 0.5, y + n * 0.5)
+		sp.offset = -anchor - Vector2(0, n * Iso.HH)
+
+
+func _on_building_added(b: Building) -> void:
+	var sp := Sprite2D.new()
+	sp.centered = false
+	if b.def.flat:
+		flats.add_child(sp)
+	else:
+		sorted.add_child(sp)
+	_bsprites[b.id] = sp
+	if b.def.farm != "" and Assets.has_sprite("farmhut_0"):
+		var hut := Sprite2D.new()
+		hut.centered = false
+		sorted.add_child(hut)
+		_place_sprite(hut, "farmhut_0", b.x, b.y, 1, false)
+		_bextra[b.id] = hut
+	_refresh_building(b)
+	_overlay_dirty = true
+	_status_dirty = true
+
+
+func _refresh_building(b: Building) -> void:
+	var sp: Sprite2D = _bsprites.get(b.id)
+	if sp == null:
+		return
+	_place_sprite(sp, sprite_name(b), b.x, b.y, b.def.size, b.def.flat)
+	sp.modulate = Color(0.72, 0.72, 0.78) if b.paused else Color.WHITE
+
+
+func _on_building_changed(b: Building) -> void:
+	_refresh_building(b)
+	_status_dirty = true
+
+
+func _on_building_removed(b: Building) -> void:
+	if _bsprites.has(b.id):
+		(_bsprites[b.id] as Node).queue_free()
+		_bsprites.erase(b.id)
+	if _bextra.has(b.id):
+		(_bextra[b.id] as Node).queue_free()
+		_bextra.erase(b.id)
+	_overlay_dirty = true
+	_status_dirty = true
+
+
+func _on_day() -> void:
+	if overlay != "none":
+		_overlay_dirty = true
+	_status_dirty = true
+
+
+## Top-most building whose silhouette covers the map-view point, else the one on the tile.
+func building_at_point(p: Vector2) -> Building:
+	var best: Building = null
+	var best_y := -INF
+	var t := Iso.to_tile(p)
+	for j in range(t.y - 1, t.y + 7):
+		for i in range(t.x - 1, t.x + 7):
+			var b := world.building_at(i, j)
+			if b == null or b.def.flat or not _bsprites.has(b.id):
+				continue
+			var sp: Sprite2D = _bsprites[b.id]
+			if sp.position.y <= best_y:
+				continue
+			if Assets.sprite_hit(sprite_name(b), p - sp.position - sp.offset):
+				best = b
+				best_y = sp.position.y
+	if best != null:
+		return best
+	return world.building_at(t.x, t.y)
+
+
+# =======================================================================================
+# Walkers
+# =======================================================================================
+
+func _walker_sprite(wk: Walker) -> Sprite2D:
+	var sp: Sprite2D = _wsprites.get(wk.id)
+	if sp != null:
+		return sp
+	if _pool.is_empty():
+		sp = Sprite2D.new()
+		sp.centered = false
+		sp.texture = Assets.walkers_tex
+		sp.region_enabled = true
+		sp.offset = -WALKER_FEET
+		sorted.add_child(sp)
+	else:
+		sp = _pool.pop_back()
+		sp.visible = true
+	_wsprites[wk.id] = sp
+	return sp
+
+
+func _on_walker_removed(wk: Walker) -> void:
+	var sp: Sprite2D = _wsprites.get(wk.id)
+	if sp != null:
+		sp.visible = false
+		_pool.append(sp)
+		_wsprites.erase(wk.id)
+
+
+## Map-view position of a walker's feet, extrapolated inside the current tick.
+func walker_pos(wk: Walker) -> Vector2:
+	var p := clampf(wk.prog + wk.speed * alpha, 0.0, 1.0)
+	return Iso.ground(lerpf(wk.x, wk.nx, p) + 0.5, lerpf(wk.y, wk.ny, p) + 0.5)
+
+
+func walker_at_point(p: Vector2) -> Walker:
+	var best: Walker = null
+	var best_d := 14.0
+	for wk in world.walkers:
+		if wk.dead:
+			continue
+		var d := (walker_pos(wk) - Vector2(0, 9)).distance_to(p)
+		if d < best_d:
+			best_d = d
+			best = wk
+	return best
+
+
+func _process(delta: float) -> void:
+	if world == null:
+		return
+	_anim += delta
+	for wk in world.walkers:
+		if wk.dead:
+			continue
+		var sp := _walker_sprite(wk)
+		sp.position = walker_pos(wk)
+		var moving := wk.nx != wk.x or wk.ny != wk.y
+		var frame := (int(_anim * 7.0) + wk.id) % AtlasLayout.WALKER_FRAMES if moving else 0
+		sp.region_rect = Assets.walker_region(wk.role, wk.dir(), frame)
+	if _overlay_dirty:
+		_overlay_dirty = false
+		_paint_overlay()
+	if _status_dirty or selected_walker != null:
+		_status_dirty = false
+		status.queue_redraw()
+
+
+# =======================================================================================
+# Overlays, ranges and cursors
+# =======================================================================================
+
+func set_overlay(id: String) -> void:
+	overlay = id
+	_overlay_dirty = true
+
+
+## Highlights the tiles within `r` of a footprint (wells, land-value effects).
+func show_range(x: int, y: int, n: int, r: int) -> void:
+	_range_cells.clear()
+	if r > 0:
+		for j in range(y - r, y + n + r):
+			for i in range(x - r, x + n + r):
+				if world.inb(i, j):
+					_range_cells.append(Vector2i(i, j))
+	_overlay_dirty = true
+
+
+func clear_range() -> void:
+	if not _range_cells.is_empty():
+		_range_cells.clear()
+		_overlay_dirty = true
+
+
+func _paint_overlay() -> void:
+	tint.clear()
+	var white := Assets.MARK_WHITE
+	if overlay != "none":
+		for y in world.h:
+			for x in world.w:
+				var alt := _overlay_alt(x, y)
+				if alt > 0:
+					tint.set_cell(Vector2i(x, y), 0, white, alt)
+	for c in _range_cells:
+		if tint.get_cell_source_id(c) < 0:
+			tint.set_cell(c, 0, white, 8)
+
+
+func _overlay_alt(x: int, y: int) -> int:
+	var i := y * world.w + x
+	var t := world.terrain[i]
+	match overlay:
+		"water":
+			if not Terrain.is_land(t):
+				return 0
+			var b := world.building_at(x, y)
+			if world.water_cov[i] > 0:
+				return 1
+			return 6 if b != null and b.def.is_house() else 0
+		"des":
+			if not Terrain.is_land(t):
+				return 0
+			var v := world.des[i]
+			if v >= 6:
+				return 2
+			if v >= 2:
+				return 3
+			if v <= -4:
+				return 6
+			if v <= -1:
+				return 5
+			return 0
+		"fert":
+			if t != Terrain.GRASS:
+				return 0
+			return [5, 4, 2][clampi(world.fert[i], 0, 2)]
+		"road":
+			var b := world.building_at(x, y)
+			if b == null or not b.def.needs_road:
+				return 0
+			if not b.has_road:
+				return 6
+			return 2 if world.linked_to_entry(b.access) else 4
+		"food":
+			var b := world.building_at(x, y)
+			if b == null or not b.def.is_house() or b.pop <= 0:
+				return 0
+			var months := float(b.stored_food()) / maxf(1.0, b.pop * Balance.FOOD_PER_PERSON_MONTH)
+			if months >= 1.5:
+				return 2
+			if months >= 0.5:
+				return 4
+			return 6
+	return 0
+
+
+func clear_marks() -> void:
+	marks.clear()
+	ghost.visible = false
+
+
+func mark(cell: Vector2i, ok: bool) -> void:
+	marks.set_cell(cell, 0, Assets.MARK_VALID if ok else Assets.MARK_INVALID)
+
+
+func mark_select(x: int, y: int, n: int) -> void:
+	for j in n:
+		for i in n:
+			marks.set_cell(Vector2i(x + i, y + j), 0, Assets.MARK_SELECT)
+
+
+func show_ghost(sp_name: String, x: int, y: int, ok: bool) -> void:
+	if not Assets.has_sprite(sp_name):
+		ghost.visible = false
+		return
+	ghost.texture = Assets.sprite(sp_name)
+	ghost.position = Iso.top(x, y)
+	ghost.offset = -Assets.anchor(sp_name)
+	ghost.modulate = Color(0.85, 1.0, 0.85, 0.72) if ok else Color(1.0, 0.5, 0.45, 0.6)
+	ghost.visible = true
+
+
+## Small warning pips above buildings that cannot work.
+class StatusMarks:
+	extends Node2D
+	var view: MapView
+
+	func _draw() -> void:
+		if view == null or view.world == null:
+			return
+		for b: Building in view.world.buildings.values():
+			var d := b.def
+			var col := Color(0, 0, 0, 0)
+			if d.needs_road and not b.has_road:
+				col = Color(0.95, 0.3, 0.25)
+			elif b.paused:
+				col = Color(0.6, 0.6, 0.66)
+			elif d.workers > 0 and b.staff == 0 and not d.is_house():
+				col = Color(1.0, 0.8, 0.25)
+			if col.a == 0.0:
+				continue
+			var n := d.size
+			var head := 12.0 if d.flat else 26.0 + n * 12.0
+			var p := Iso.ground(b.x + n * 0.5, b.y + n * 0.5) - Vector2(0, head)
+			draw_rect(Rect2(p + Vector2(-4, -9), Vector2(8, 13)), Color(0.1, 0.08, 0.08, 0.9))
+			draw_rect(Rect2(p + Vector2(-3, -8), Vector2(6, 11)), col)
+			draw_rect(Rect2(p + Vector2(-1, -6), Vector2(2, 5)), Color(0.12, 0.08, 0.06))
+			draw_rect(Rect2(p + Vector2(-1, 0), Vector2(2, 2)), Color(0.12, 0.08, 0.06))
+		# Marker over the selected person.
+		var wk := view.selected_walker
+		if wk != null and not wk.dead:
+			var p := view.walker_pos(wk) - Vector2(0, 27)
+			var pts := PackedVector2Array([p + Vector2(-4, -6), p + Vector2(4, -6), p])
+			draw_colored_polygon(pts, Color(0.1, 0.08, 0.06))
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-2.5, -5), p + Vector2(2.5, -5), p + Vector2(0, -1.5)]), Color(0.95, 0.8, 0.4))

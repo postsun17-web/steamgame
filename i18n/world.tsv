@@ -1,0 +1,103 @@
+key	ko	en
+# ---- Buildings ----
+b.house	집터	House Plot
+b.house.desc	백성이 들어와 살 터입니다. 길에서 두 칸 안에 두어야 이주민이 찾아옵니다. 끌어서 여러 칸을 한 번에 잡을 수 있습니다.	A plot for settlers. Keep it within two tiles of a road. Drag to mark several at once.
+b.paddy	논	Rice Paddy
+b.paddy.desc	봄에 모를 내어 10월에 쌀을 거둡니다.	Planted in spring, harvested for rice in October.
+b.field	밭	Dry Field
+b.field.desc	보리와 콩을 길러 6월과 10월에 거둡니다. 논보다 덜 나지만 땅을 덜 가립니다.	Barley and beans, harvested in June and October. Yields less than a paddy but is less picky about soil.
+b.fishery	어장	Fishery
+b.fishery.desc	물가에서 생선을 잡습니다. 겨울에는 덜 잡힙니다.	Catches fish from the shore. The catch drops in winter.
+b.granary	곳간	Granary
+b.granary.desc	쌀과 생선 같은 식량을 보관합니다. 시장 상인이 여기서 식량을 받아 갑니다.	Stores rice, fish and other food. Market buyers collect from here.
+b.lumber	벌목장	Lumber Camp
+b.lumber.desc	가까운 숲에서 나무를 베어 목재를 만듭니다.	Fells nearby forest for wood.
+b.quarry	채석장	Quarry
+b.quarry.desc	바위산에서 석재를 캡니다.	Cuts stone from the rock.
+b.market	시장	Market
+b.market.desc	상인이 길을 돌며 집집마다 식량을 팝니다. 곳간에서 식량을 받아 옵니다.	Its vendor walks the streets selling food to homes, restocked from the granaries.
+b.warehouse	창고	Warehouse
+b.warehouse.desc	목재와 석재 같은 물자를 보관합니다.	Stores wood, stone and other goods.
+b.well	우물	Well
+b.well.desc	둘레의 집에 식수를 댑니다. 길이 없어도 됩니다.	Supplies water to nearby homes. Needs no road.
+b.office	관아	Government Office
+b.office.desc	고을을 다스리는 곳입니다. 처음에 받은 식량과 자재가 여기 들어 있습니다.	The seat of local rule. Your starting food and materials are kept here.
+b.garden	정원	Garden
+b.garden.desc	둘레의 땅값을 올립니다.	Raises land value around it.
+b.dock	선착장	Pier
+b.dock.desc	배가 닿는 곳입니다. 섬에서는 이주민이 이곳으로 들어옵니다.	Where boats land. On islands, settlers arrive here.
+house.t0	빈 집터	Empty Plot
+house.t1	오두막	Hut
+house.t2	초가집	Thatched House
+house.t3	기와집	Tiled House
+need.road	길	a road
+need.water	우물	a well
+need.food	식량	food
+need.market	시장 상인의 방문	visits from a market vendor
+need.health	의원	a physician
+need.safety	치안	public safety
+need.edu	서당	schooling
+need.religion	절	a temple
+need.culture	놀이와 볼거리	entertainment
+# ---- Goods ----
+good.rice	쌀	rice
+good.fish	생선	fish
+good.meat	육류	meat
+good.fruit	과일	fruit
+good.wood	목재	wood
+good.stone	석재	stone
+good.iron	철	iron
+good.pottery	도자기	pottery
+good.cloth	직물	cloth
+good.paper	종이	paper
+good.tea	차	tea
+good.spice	향신료	spices
+good.silk	비단	silk
+good.luxury	사치품	luxuries
+# ---- People ----
+role.citizen	백성	Townsman
+role.woman	아낙	Townswoman
+role.farmer	농부	Farmer
+role.fisher	어부	Fisher
+role.vendor	시장 상인	Market vendor
+role.porter	짐꾼	Porter
+role.worker	일꾼	Labourer
+role.physician	의원	Physician
+role.teacher	훈장	Teacher
+role.monk	승려	Monk
+role.guard	순찰원	Watchman
+role.fireman	불 끄는 이	Fire warden
+role.foreigner	외국 상인	Foreign merchant
+role.migrant	이주민	Settler
+role.water	물 긷는 이	Water carrier
+role.official	관리	Official
+role.spearman	창병	Spearman
+role.archer	궁병	Archer
+role.raider	해적	Raider
+role.child	아이	Child
+say.any.1	오늘은 바닷바람이 순하네요.	The sea breeze is gentle today.
+say.any.2	포구에 배가 들면 장이 설 텐데.	When a ship comes in, the market will be busy.
+say.any.3	이 마을도 제법 사람 사는 곳 같아졌어요.	This village is starting to feel like a real town.
+say.any.4	해 지기 전에 일을 마쳐야지요.	Best finish the work before sundown.
+say.any.5	올해는 풍년이 들었으면 좋겠습니다.	I hope this year brings a good harvest.
+say.farmer.1	모가 뿌리를 잘 내려야 할 텐데.	Let the seedlings take root well.
+say.farmer.2	비가 제때 와 줘야 농사가 됩니다.	Farming lives or dies by timely rain.
+say.fisher.1	오늘은 물때가 좋습니다.	The tide is right today.
+say.fisher.2	겨울 바다는 고기가 귀해요.	Fish are scarce in the winter sea.
+say.vendor.1	쌀 사세요, 갓 찧은 쌀이에요!	Rice! Freshly hulled rice!
+say.vendor.2	곳간이 비면 저도 팔 것이 없답니다.	If the granary is empty, I have nothing to sell.
+say.porter.1	짐이 무거워도 길만 좋으면 괜찮습니다.	A heavy load is fine if the road is good.
+say.porter.2	창고가 멀면 하루에 몇 번 못 다닙니다.	If the storehouse is far, I can only make a few trips a day.
+say.migrant.1	여기 살 만한 집이 있다고 들었습니다.	I heard there are homes to be had here.
+say.migrant.2	새 터전에서 다시 시작해 보렵니다.	We mean to start over in a new place.
+say.child.1	포구에 큰 배 보러 갈래요!	I want to see the big ships at the pier!
+say.worker.1	땀 흘린 만큼 품삯은 받아야지요.	Sweat deserves its wages.
+say.water.1	우물이 가까워 한결 수월합니다.	A well close by makes life easier.
+say.low.1	이대로는 못 살겠습니다. 떠날까 봐요.	We cannot live like this. Perhaps we should leave.
+say.low.2	관아는 백성 사정을 아는지 모르겠어요.	Does the office even know how we live?
+# ---- Notices and chronicle ----
+notice.harvest	{0} 수확: {1}	{0} harvest: {1}
+notice.no_storage	{0}: 물자를 받아 줄 창고가 없습니다	{0}: no storehouse can take its goods
+notice.house_declined	집 한 채가 살기 나빠져 허름해졌습니다	A house has fallen into decline
+notice.debt	빚이 크게 불어났습니다. 지출을 줄이세요	Debt is mounting. Cut your spending
+chron.founded	{0}에 마을을 세우다	The village of {0} is founded

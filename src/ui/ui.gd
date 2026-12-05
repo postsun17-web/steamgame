@@ -1,0 +1,216 @@
+class_name UI
+extends RefCounted
+## Shared look of the interface (dark teal, wood, gold trim) and small factory helpers
+## so screens can be built in code without repeating styling.
+
+const TEAL_DARK := Color("#0b2428")
+const TEAL := Color("#123a40")
+const TEAL_LIGHT := Color("#1d565c")
+const GOLD := Color("#e2c069")
+const GOLD_DIM := Color("#a8883f")
+const PAPER := Color("#f1e8d2")
+const DIM := Color("#a7bbb2")
+const RED := Color("#f08a72")
+const GREEN := Color("#9ad68c")
+const YELLOW := Color("#f0d070")
+const INK := Color("#1b1410")
+
+const FONT_NAMES: PackedStringArray = [
+	"Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Apple SD Gothic Neo",
+	"Yu Gothic UI", "Meiryo", "Noto Sans CJK JP",
+	"Microsoft YaHei UI", "Microsoft JhengHei UI", "Noto Sans CJK SC",
+	"Segoe UI", "DejaVu Sans", "sans-serif",
+]
+
+static var theme: Theme
+static var font: Font
+static var font_bold: Font
+
+
+static func build_theme() -> Theme:
+	if theme != null:
+		return theme
+	var f := SystemFont.new()
+	f.font_names = FONT_NAMES
+	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	f.hinting = TextServer.HINTING_LIGHT
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	font = f
+	var fb := SystemFont.new()
+	fb.font_names = FONT_NAMES
+	fb.font_weight = 700
+	fb.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	font_bold = fb
+
+	var t := Theme.new()
+	t.default_font = f
+	t.default_font_size = 15
+
+	t.set_color("font_color", "Label", PAPER)
+	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.55))
+	t.set_constant("shadow_offset_x", "Label", 1)
+	t.set_constant("shadow_offset_y", "Label", 1)
+
+	t.set_stylebox("panel", "PanelContainer", Assets.box("panel", 6))
+	t.set_stylebox("panel", "Panel", Assets.box("panel", 6))
+
+	for cls in ["Button", "OptionButton", "MenuButton"]:
+		t.set_stylebox("normal", cls, Assets.box("btn", 4))
+		t.set_stylebox("hover", cls, Assets.box("btn_hover", 4))
+		t.set_stylebox("pressed", cls, Assets.box("btn_down", 4))
+		t.set_stylebox("disabled", cls, Assets.box("btn_off", 4))
+		t.set_stylebox("focus", cls, StyleBoxEmpty.new())
+		t.set_color("font_color", cls, PAPER)
+		t.set_color("font_hover_color", cls, Color.WHITE)
+		t.set_color("font_pressed_color", cls, GOLD)
+		t.set_color("font_hover_pressed_color", cls, GOLD)
+		t.set_color("font_focus_color", cls, PAPER)
+		t.set_color("font_disabled_color", cls, Color(0.62, 0.62, 0.58, 0.8))
+		t.set_color("icon_normal_color", cls, Color.WHITE)
+		t.set_constant("h_separation", cls, 6)
+
+	t.set_stylebox("normal", "LineEdit", Assets.box("inset", 4))
+	t.set_stylebox("focus", "LineEdit", Assets.box("inset_focus", 4))
+	t.set_stylebox("read_only", "LineEdit", Assets.box("inset", 4))
+	t.set_color("font_color", "LineEdit", PAPER)
+	t.set_color("caret_color", "LineEdit", GOLD)
+	t.set_color("font_placeholder_color", "LineEdit", Color(0.7, 0.75, 0.72, 0.6))
+
+	t.set_stylebox("panel", "TooltipPanel", Assets.box("tip", 4))
+	t.set_color("font_color", "TooltipLabel", PAPER)
+	t.set_font_size("font_size", "TooltipLabel", 14)
+
+	t.set_stylebox("panel", "PopupMenu", Assets.box("tip", 4))
+	t.set_stylebox("hover", "PopupMenu", _flat(TEAL_LIGHT))
+	t.set_color("font_color", "PopupMenu", PAPER)
+	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	t.set_constant("v_separation", "PopupMenu", 8)
+
+	t.set_stylebox("slider", "HSlider", _flat(Color(0.03, 0.1, 0.11), 3, 3))
+	t.set_stylebox("grabber_area", "HSlider", _flat(GOLD_DIM, 3, 3))
+	t.set_stylebox("grabber_area_highlight", "HSlider", _flat(GOLD, 3, 3))
+
+	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
+	t.set_stylebox("scroll", "VScrollBar", _flat(Color(0.03, 0.1, 0.11, 0.7), 4, 0))
+	t.set_stylebox("grabber", "VScrollBar", _flat(GOLD_DIM, 4, 0))
+	t.set_stylebox("grabber_highlight", "VScrollBar", _flat(GOLD, 4, 0))
+	t.set_stylebox("grabber_pressed", "VScrollBar", _flat(GOLD, 4, 0))
+
+	t.set_color("font_color", "CheckBox", PAPER)
+	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
+	t.set_color("font_pressed_color", "CheckBox", PAPER)
+	t.set_stylebox("focus", "CheckBox", StyleBoxEmpty.new())
+
+	t.set_color("default_color", "RichTextLabel", PAPER)
+	t.set_font("bold_font", "RichTextLabel", fb)
+
+	t.set_constant("separation", "HSeparator", 8)
+	var line := StyleBoxLine.new()
+	line.color = Color(GOLD_DIM, 0.6)
+	line.thickness = 1
+	t.set_stylebox("separator", "HSeparator", line)
+	theme = t
+	return t
+
+
+static func _flat(c: Color, margin_v: float = 2, margin_h: float = 6) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(2)
+	sb.content_margin_top = margin_v
+	sb.content_margin_bottom = margin_v
+	sb.content_margin_left = margin_h
+	sb.content_margin_right = margin_h
+	return sb
+
+
+# =======================================================================================
+# Factories
+# =======================================================================================
+
+static func label(text: String, size: int = 15, color: Color = PAPER) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	if color != PAPER:
+		l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+static func heading(text: String, size: int = 18) -> Label:
+	var l := label(text, size, GOLD)
+	l.add_theme_font_override("font", font_bold)
+	return l
+
+
+## Label that wraps inside the given width.
+static func text(body: String, width: float, size: int = 14, color: Color = PAPER) -> Label:
+	var l := label(body, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = width
+	return l
+
+
+static func button(caption: String, on_press: Callable, min_w: float = 0.0) -> Button:
+	var b := Button.new()
+	b.text = caption
+	b.focus_mode = Control.FOCUS_NONE
+	if min_w > 0.0:
+		b.custom_minimum_size.x = min_w
+	b.pressed.connect(func() -> void:
+		Sfx.play("click")
+		on_press.call())
+	return b
+
+
+static func icon_rect(tex: Texture2D, size: Vector2, smooth: bool = false) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = tex
+	r.custom_minimum_size = size
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+static func panel(style: String = "panel", pad: float = 6.0) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Assets.box(style, pad))
+	return p
+
+
+static func hbox(sep: int = 6) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", sep)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return h
+
+
+static func vbox(sep: int = 6) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", sep)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return v
+
+
+static func spacer(min_size: Vector2 = Vector2.ZERO) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = min_size
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+static func gap(w: float, h: float = 0.0) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+static func clear(node: Node) -> void:
+	for c in node.get_children():
+		node.remove_child(c)
+		c.queue_free()

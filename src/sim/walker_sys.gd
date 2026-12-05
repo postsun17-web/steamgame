@@ -1,0 +1,380 @@
+class_name WalkerSys
+extends RefCounted
+## Moves walkers along the road grid and applies what they do when they arrive:
+## service walkers roam and serve the houses they pass, porters and buyers haul goods,
+## migrants move in and out.
+
+const DIRS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
+
+
+static func tick(w: World) -> void:
+	var any_dead := false
+	for wk in w.walkers:
+		if wk.dead:
+			any_dead = true
+			continue
+		wk.prog += wk.speed
+		if wk.prog >= 1.0:
+			wk.prog -= 1.0
+			wk.px = wk.x
+			wk.py = wk.y
+			wk.x = wk.nx
+			wk.y = wk.ny
+			_arrive(w, wk)
+			if wk.dead:
+				any_dead = true
+	if any_dead:
+		var keep: Array[Walker] = []
+		for wk in w.walkers:
+			if not wk.dead:
+				keep.append(wk)
+		w.walkers = keep
+
+
+static func kill(w: World, wk: Walker) -> void:
+	if wk.dead:
+		return
+	wk.dead = true
+	var home := w.buildings.get(wk.home) as Building
+	if home != null:
+		if wk.kind == Walker.Kind.BUYER:
+			home.buyer_out = maxi(0, home.buyer_out - 1)
+		elif wk.kind == Walker.Kind.ROAMER or wk.kind == Walker.Kind.PORTER:
+			home.walkers_out = maxi(0, home.walkers_out - 1)
+	if wk.kind == Walker.Kind.IMMIGRANT:
+		var house := w.buildings.get(wk.dest) as Building
+		if house != null:
+			house.incoming = maxi(0, house.incoming - wk.count)
+	w.walker_removed.emit(wk)
+
+
+# =======================================================================================
+# Arrival logic
+# =======================================================================================
+
+static func _arrive(w: World, wk: Walker) -> void:
+	if w.road_at(wk.x, wk.y) == 0:
+		# The road was removed under their feet.
+		_stranded(w, wk)
+		return
+	match wk.kind:
+		Walker.Kind.ROAMER:
+			_serve(w, wk)
+			if wk.state == Walker.State.OUT:
+				wk.steps -= 1
+				if wk.steps <= 0:
+					_head_home(w, wk)
+				else:
+					_roam_next(w, wk)
+			else:
+				_follow(w, wk)
+		Walker.Kind.STROLLER:
+			if wk.state == Walker.State.OUT:
+				wk.steps -= 1
+				if wk.steps <= 0:
+					_head_home(w, wk)
+				else:
+					_roam_next(w, wk)
+			else:
+				_follow(w, wk)
+		_:
+			_follow(w, wk)
+
+
+static func _stranded(w: World, wk: Walker) -> void:
+	if wk.kind == Walker.Kind.PORTER and wk.amount > 0:
+		var home := w.buildings.get(wk.home) as Building
+		if home != null:
+			home.out_stock += wk.amount
+	kill(w, wk)
+
+
+static func _roam_next(w: World, wk: Walker) -> void:
+	var options: Array[Vector2i] = []
+	for d in DIRS:
+		var tx := wk.x + d.x
+		var ty := wk.y + d.y
+		if tx == wk.px and ty == wk.py:
+			continue
+		if w.road_at(tx, ty) != 0:
+			options.append(Vector2i(tx, ty))
+	if options.is_empty():
+		if w.road_at(wk.px, wk.py) != 0:
+			wk.nx = wk.px
+			wk.ny = wk.py
+		else:
+			wk.nx = wk.x
+			wk.ny = wk.y
+		return
+	var pick := options[w.rng.randi() % options.size()]
+	wk.nx = pick.x
+	wk.ny = pick.y
+
+
+static func _head_home(w: World, wk: Walker) -> void:
+	var home := w.buildings.get(wk.home) as Building
+	if home == null or home.access.x < 0:
+		kill(w, wk)
+		return
+	wk.state = Walker.State.BACK
+	if not _set_path(w, wk, home.access):
+		kill(w, wk)
+
+
+## Starts walking the road path from the current tile to `to`. False when unreachable.
+static func _set_path(w: World, wk: Walker, to: Vector2i) -> bool:
+	var path := w.road_path(Vector2i(wk.x, wk.y), to)
+	if path.is_empty():
+		return false
+	wk.path = path
+	wk.pi = 1
+	if path.size() > 1:
+		wk.nx = path[1].x
+		wk.ny = path[1].y
+		wk.pi = 2
+	else:
+		wk.nx = wk.x
+		wk.ny = wk.y
+	return true
+
+
+static func _follow(w: World, wk: Walker) -> void:
+	if wk.pi >= wk.path.size():
+		_on_destination(w, wk)
+		return
+	var nxt := wk.path[wk.pi]
+	if w.road_at(nxt.x, nxt.y) == 0:
+		# Path was cut: try again toward the same goal.
+		var goal := wk.path[wk.path.size() - 1]
+		if not _set_path(w, wk, goal):
+			_stranded(w, wk)
+		return
+	wk.nx = nxt.x
+	wk.ny = nxt.y
+	wk.pi += 1
+
+
+static func _on_destination(w: World, wk: Walker) -> void:
+	match wk.kind:
+		Walker.Kind.ROAMER, Walker.Kind.STROLLER, Walker.Kind.EMIGRANT:
+			kill(w, wk)
+		Walker.Kind.IMMIGRANT:
+			var house := w.buildings.get(wk.dest) as Building
+			if house != null and house.def.is_house():
+				var space := HousingDB.cap(maxi(1, house.tier)) - house.pop
+				var n := mini(wk.count, maxi(0, space))
+				if n > 0:
+					house.pop += n
+					w.pop += n
+					if house.tier == 0:
+						house.tier = 1
+						house.variant = w.rng.randi() % int(HousingDB.tier(1)["variants"])
+					w.labor_dirty = true
+					w.building_changed.emit(house)
+			kill(w, wk)
+		Walker.Kind.PORTER:
+			_porter_arrived(w, wk)
+		Walker.Kind.BUYER:
+			_buyer_arrived(w, wk)
+
+
+static func _porter_arrived(w: World, wk: Walker) -> void:
+	var home := w.buildings.get(wk.home) as Building
+	if wk.state == Walker.State.OUT:
+		var st := w.buildings.get(wk.dest) as Building
+		if st != null:
+			wk.amount -= st.add(wk.good, wk.amount)
+		if wk.amount > 0:
+			# Storage filled up meanwhile: look for another one from here.
+			var other := nearest_storage(w, Vector2i(wk.x, wk.y), wk.good, true, wk.dest)
+			if other != null and _set_path(w, wk, other.access):
+				wk.dest = other.id
+				return
+		wk.state = Walker.State.BACK
+		if home == null or not _set_path(w, wk, home.access):
+			_stranded(w, wk)
+	else:
+		if home != null and wk.amount > 0:
+			home.out_stock += wk.amount
+		kill(w, wk)
+
+
+static func _buyer_arrived(w: World, wk: Walker) -> void:
+	var market := w.buildings.get(wk.home) as Building
+	if wk.state == Walker.State.OUT:
+		var st := w.buildings.get(wk.dest) as Building
+		if st != null and market != null:
+			var want := mini(Balance.VENDOR_BUY, market.def.store_food - market.stored_food())
+			var total := st.stored_food()
+			if total > 0 and want > 0:
+				for g in Goods.FOODS:
+					var share := int(ceil(float(want) * st.stored(g) / float(total)))
+					var got := st.take(g, share)
+					if got > 0:
+						wk.cargo[g] = int(wk.cargo.get(g, 0)) + got
+		wk.state = Walker.State.BACK
+		if market == null or not _set_path(w, wk, market.access):
+			kill(w, wk)
+	else:
+		if market != null:
+			for g in wk.cargo:
+				market.store[g] = market.stored(g) + int(wk.cargo[g])
+		kill(w, wk)
+
+
+## Applies the roamer's service to every house within reach of its tile.
+static func _serve(w: World, wk: Walker) -> void:
+	var r := Balance.SERVICE_REACH
+	var home := w.buildings.get(wk.home) as Building
+	var last := 0
+	for j in range(wk.y - r, wk.y + r + 1):
+		for i in range(wk.x - r, wk.x + r + 1):
+			if not w.inb(i, j):
+				continue
+			var id := w.bmap[j * w.w + i]
+			if id == 0 or id == last:
+				continue
+			last = id
+			var b := w.buildings.get(id) as Building
+			if b == null or not b.def.is_house() or b.pop <= 0:
+				continue
+			if wk.svc == "food":
+				b.svc["market"] = Balance.SERVICE_DAYS
+				if home != null:
+					_sell_food(home, b)
+			else:
+				b.svc[wk.svc] = Balance.SERVICE_DAYS
+
+
+static func _sell_food(market: Building, house: Building) -> void:
+	var need := int(ceil(house.pop * Balance.FOOD_PER_PERSON_MONTH * Balance.HOUSE_FOOD_MONTHS)) - house.stored_food()
+	if need <= 0:
+		return
+	var total := market.stored_food()
+	if total <= 0:
+		return
+	var left := need
+	for g in Goods.FOODS:
+		if left <= 0:
+			break
+		var share := int(ceil(float(need) * market.stored(g) / float(total)))
+		var got := market.take(g, mini(share, left))
+		if got > 0:
+			house.store[g] = house.stored(g) + got
+			left -= got
+
+
+# =======================================================================================
+# Spawning
+# =======================================================================================
+
+static func _new_at(w: World, kind: int, role: int, at: Vector2i, home: int) -> Walker:
+	var wk := Walker.new()
+	wk.kind = kind
+	wk.role = role
+	wk.x = at.x
+	wk.y = at.y
+	wk.nx = at.x
+	wk.ny = at.y
+	wk.px = at.x
+	wk.py = at.y
+	wk.home = home
+	wk.speed = Balance.WALK_SPEED
+	return wk
+
+
+static func spawn_roamer(w: World, b: Building) -> Walker:
+	if b.access.x < 0:
+		return null
+	var wk := _new_at(w, Walker.Kind.ROAMER, b.def.roamer_role, b.access, b.id)
+	wk.svc = b.def.service
+	wk.steps = Balance.ROAM_STEPS
+	_roam_next(w, wk)
+	b.walkers_out += 1
+	return w.add_walker(wk)
+
+
+static func spawn_stroller(w: World, house: Building, role: int) -> Walker:
+	if house.access.x < 0:
+		return null
+	var wk := _new_at(w, Walker.Kind.STROLLER, role, house.access, house.id)
+	wk.steps = 10 + w.rng.randi() % 18
+	wk.speed = Balance.WALK_SPEED * w.rng.randf_range(0.75, 1.0)
+	_roam_next(w, wk)
+	return w.add_walker(wk)
+
+
+static func spawn_immigrants(w: World, house: Building, n: int) -> Walker:
+	if house.access.x < 0 or w.entry.x < 0:
+		return null
+	var wk := _new_at(w, Walker.Kind.IMMIGRANT, Roles.MIGRANT, w.entry, 0)
+	wk.dest = house.id
+	wk.count = n
+	if not _set_path(w, wk, house.access):
+		return null
+	house.incoming += n
+	return w.add_walker(wk)
+
+
+static func spawn_emigrants(w: World, house: Building, n: int) -> Walker:
+	if house.access.x < 0 or w.entry.x < 0:
+		return null
+	var wk := _new_at(w, Walker.Kind.EMIGRANT, Roles.MIGRANT, house.access, 0)
+	wk.count = n
+	if not _set_path(w, wk, w.entry):
+		return null
+	return w.add_walker(wk)
+
+
+static func spawn_porter(w: World, b: Building, storage: Building, amount: int) -> Walker:
+	var wk := _new_at(w, Walker.Kind.PORTER, Roles.PORTER, b.access, b.id)
+	wk.dest = storage.id
+	wk.good = b.def.produce
+	wk.amount = amount
+	wk.speed = Balance.PORTER_SPEED
+	if not _set_path(w, wk, storage.access):
+		return null
+	b.out_stock -= amount
+	b.walkers_out += 1
+	return w.add_walker(wk)
+
+
+static func spawn_buyer(w: World, market: Building, storage: Building) -> Walker:
+	var wk := _new_at(w, Walker.Kind.BUYER, Roles.PORTER, market.access, market.id)
+	wk.dest = storage.id
+	wk.speed = Balance.PORTER_SPEED
+	if not _set_path(w, wk, storage.access):
+		return null
+	market.buyer_out += 1
+	return w.add_walker(wk)
+
+
+## Nearest connected storage that can take (`want_space`) or supply the good.
+## For food supply pass good = "" to accept any food.
+static func nearest_storage(w: World, from: Vector2i, good: String, want_space: bool, skip_id: int = 0) -> Building:
+	var best: Building = null
+	var best_d := 1 << 30
+	for b: Building in w.buildings.values():
+		if b.id == skip_id or not b.def.is_storage() or b.def.service == "food":
+			continue
+		if b.access.x < 0 or b.paused:
+			continue
+		if want_space:
+			if b.free_space(good) <= 0:
+				continue
+		else:
+			if good == "":
+				if b.stored_food() <= 0:
+					continue
+			elif b.stored(good) <= 0:
+				continue
+		if not w.connected(from, b.access):
+			continue
+		var d := absi(b.access.x - from.x) + absi(b.access.y - from.y)
+		# Prefer purpose-built stores over the government office stockpile.
+		if b.def.unique:
+			d += 6
+		if d < best_d:
+			best_d = d
+			best = b
+	return best

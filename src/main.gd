@@ -1,0 +1,236 @@
+extends Node
+## Entry point: owns the current screen (title or a running game) and the menu windows
+## on top of it.
+
+const VERSION := "0.1.0"
+const BACKDROP_SEED := 20828
+
+var game: Game
+var backdrop: Backdrop
+var menu_layer: CanvasLayer
+var ui: UiRoot
+var _title: Control
+var _dirty_since_save: bool = false
+
+
+func _ready() -> void:
+	get_tree().set_auto_accept_quit(false)
+	_apply_video()
+	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 20
+	add_child(menu_layer)
+	ui = UiRoot.new()
+	menu_layer.add_child(ui)
+	Lang.changed.connect(_on_language)
+	var auto := Autoplay.from_args(self)
+	if auto != null:
+		add_child(auto)
+	else:
+		show_title()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		request_quit()
+
+
+func _apply_video() -> void:
+	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if Settings.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != want and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_mode(want)
+
+
+func _process(_delta: float) -> void:
+	if game != null:
+		var open := _dialog_count() > 0
+		game.modal = open
+		game.cam.keys_enabled = not open
+
+
+func _dialog_count() -> int:
+	var n := 0
+	for c in ui.get_children():
+		if c is Dialog and not c.is_queued_for_deletion():
+			n += 1
+	return n
+
+
+func _on_language() -> void:
+	if _title != null:
+		show_title()
+
+
+func _on_setting_changed(what: String) -> void:
+	match what:
+		"video":
+			_apply_video()
+		"scale":
+			ui.fit()
+			if game != null:
+				game.hud.root.fit()
+		"input":
+			if game != null:
+				game.cam.edge_scroll = Settings.edge_scroll
+		"language":
+			# The settings window closed itself; reopen it in the new language.
+			open_settings()
+
+
+# =======================================================================================
+# Title
+# =======================================================================================
+
+func show_title() -> void:
+	_close_dialogs()
+	if game != null:
+		game.queue_free()
+		game = null
+	if _title != null:
+		_title.queue_free()
+		_title = null
+	if backdrop == null:
+		backdrop = Backdrop.new(BACKDROP_SEED)
+		add_child(backdrop)
+		move_child(backdrop, 0)
+	_title = Control.new()
+	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_title)
+	ui.move_child(_title, 0)
+
+	var shade := ColorRect.new()
+	shade.color = Color(0.02, 0.07, 0.09, 0.35)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.add_child(shade)
+
+	var box := UI.panel("window", 18)
+	box.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	box.offset_left = 90
+	box.custom_minimum_size.x = 380
+	_title.add_child(box)
+	var v := UI.vbox(10)
+	box.add_child(v)
+	var name_l := UI.heading(Lang.t("game.title"), 44)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(name_l)
+	var sub := UI.label(Lang.t("game.subtitle"), 18, UI.PAPER)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	v.add_child(HSeparator.new())
+	var saves := SaveStore.list()
+	var buttons: Array = []
+	if not saves.is_empty():
+		var latest: String = saves[0]["slot"]
+		buttons.append([Lang.t("title.continue"), func() -> void: load_slot(latest)])
+	buttons.append([Lang.t("title.new"), open_new_game])
+	if not saves.is_empty():
+		buttons.append([Lang.t("title.load"), func() -> void: open_saves("load")])
+	buttons.append([Lang.t("title.settings"), open_settings])
+	buttons.append([Lang.t("title.quit"), request_quit])
+	for b in buttons:
+		var btn := UI.button(b[0], b[1])
+		btn.custom_minimum_size.y = 42
+		btn.add_theme_font_size_override("font_size", 17)
+		v.add_child(btn)
+	var ver := UI.label(Lang.t("title.version", [VERSION]), 12, UI.DIM)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(ver)
+
+
+func _close_dialogs() -> void:
+	for c in ui.get_children():
+		if c is Dialog:
+			c.queue_free()
+
+
+# =======================================================================================
+# Starting and leaving games
+# =======================================================================================
+
+func start_world(w: World) -> void:
+	_close_dialogs()
+	if _title != null:
+		_title.queue_free()
+		_title = null
+	if backdrop != null:
+		backdrop.queue_free()
+		backdrop = null
+	if game != null:
+		game.queue_free()
+	game = Game.new(w)
+	add_child(game)
+	move_child(game, 0)
+	game.menu_requested.connect(open_pause_menu)
+	game.saved.connect(func(_slot: String) -> void: _dirty_since_save = false)
+	w.day_passed.connect(func() -> void: _dirty_since_save = true)
+	_dirty_since_save = false
+	Sfx.play("start")
+
+
+func start_new(opts: Dictionary) -> void:
+	start_world(Scenario.new_game(opts))
+
+
+func load_slot(slot: String) -> void:
+	var w := SaveStore.load_world(slot)
+	if w == null:
+		Dialog.confirm(ui, Lang.t("save.title_load"), Lang.t("save.bad_file"), Lang.t("ui.ok"), Lang.t("ui.close"), func() -> void: pass)
+		return
+	start_world(w)
+
+
+func save_to(slot: String, title: String) -> void:
+	if game == null:
+		return
+	if SaveStore.save_world(slot, game.world, title, game.minimap_image()):
+		_dirty_since_save = false
+		game.hud.toast(Lang.t("save.done"))
+		Sfx.play("save")
+	else:
+		game.hud.toast(Lang.t("save.failed"))
+		Sfx.play("error")
+
+
+# =======================================================================================
+# Windows
+# =======================================================================================
+
+func open_new_game() -> void:
+	ui.add_child(Screens.new_game(start_new))
+
+
+func open_saves(mode: String) -> void:
+	var title := ""
+	if game != null:
+		title = "%s · %s" % [game.world.city_name, Lang.date(game.world.year, game.world.month)]
+	ui.add_child(Screens.saves(mode, ui, title, save_to, load_slot))
+
+
+func open_settings() -> void:
+	ui.add_child(Screens.settings(ui, _on_setting_changed))
+
+
+func open_pause_menu() -> void:
+	if game == null or _dialog_count() > 0:
+		return
+	ui.add_child(Screens.menu(Lang.t("menu.title"), [
+		[Lang.t("menu.resume"), func() -> void: pass],
+		[Lang.t("menu.save"), func() -> void: open_saves("save")],
+		[Lang.t("menu.load"), func() -> void: open_saves("load")],
+		[Lang.t("menu.settings"), open_settings],
+		[Lang.t("menu.to_title"), func() -> void: _confirm_leave(show_title)],
+		[Lang.t("menu.quit"), func() -> void: _confirm_leave(func() -> void: get_tree().quit())],
+	]))
+
+
+func _confirm_leave(then: Callable) -> void:
+	if game != null and _dirty_since_save:
+		Dialog.confirm(ui, Lang.t("menu.unsaved"), Lang.t("menu.unsaved_q"), Lang.t("ui.yes"), Lang.t("ui.no"), then)
+	else:
+		then.call()
+
+
+func request_quit() -> void:
+	_confirm_leave(func() -> void: get_tree().quit())

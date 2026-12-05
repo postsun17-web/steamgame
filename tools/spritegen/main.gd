@@ -1,0 +1,226 @@
+extends SceneTree
+## Sprite generator entry point.
+##   godot --headless --path . -s res://tools/spritegen/main.gd            full build
+##   godot --headless --path . -s res://tools/spritegen/main.gd -- house   preview only the
+##                                                                         sprites whose name
+##                                                                         starts with "house"
+## A full build writes the atlases to res://assets/generated/. Every run also writes a
+## contact sheet to res://.shots/sprites_<style>.png for visual checking.
+
+const OUT_DIR := "res://assets/generated/"
+const SHOT_DIR := "res://.shots/"
+const ATLAS_W := 2048
+
+
+func _init() -> void:
+	var args := OS.get_cmdline_user_args()
+	var filter := ""
+	for a in args:
+		if a != "":
+			filter = a
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SHOT_DIR))
+	var t0 := Time.get_ticks_msec()
+	var style := SpriteStyle.korea_silla()
+	if filter == "ui":
+		_write_ui(style)
+		quit(0)
+		return
+	var sprites := _build_objects(style, filter)
+	_contact_sheet(style, sprites, "sprites_%s%s.png" % [style["id"], ("_" + filter) if filter != "" else ""])
+	if filter == "":
+		_write_objects(sprites, "objects")
+		_write_nature(sprites)
+		_write_terrain(style)
+		_write_roads(style)
+		var wk := WalkerGen.new(style)
+		wk.write(OUT_DIR + "walkers.png", SHOT_DIR + "walkers_preview.png")
+		_write_ui(style)
+	print("spritegen: %d sprites in %.1fs" % [sprites.size(), (Time.get_ticks_msec() - t0) / 1000.0])
+	quit(0)
+
+
+func _build_objects(style: Dictionary, filter: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for e in SpriteCatalog.entries():
+		var ename: String = e["name"]
+		if filter != "" and not ename.begins_with(filter):
+			continue
+		var n: int = e["n"]
+		var head: int = e["head"]
+		var pad: int = 44 if e.get("ship", false) else 24
+		for v in int(e["variants"]):
+			var cw := n * 64 + pad * 2 + 30
+			var ch := head + n * 32 + pad
+			var c := IsoCanvas.new(cw, ch, pad + n * 32.0, float(head), ename.hash() % 9973 + v * 131)
+			(e["fn"] as Callable).call(c, style, v)
+			var flat: bool = e.get("flat", false)
+			if not flat:
+				c.cast_shadows()
+				c.outline()
+			var rect := c.used_rect()
+			if rect.size.x == 0:
+				push_warning("empty sprite: %s_%d" % [ename, v])
+				continue
+			var img := c.to_image().get_region(rect)
+			out.append({
+				"name": "%s_%d" % [ename, v],
+				"img": img,
+				"ax": int(c.ox) - rect.position.x,
+				"ay": int(c.oy) - rect.position.y,
+				"n": n,
+				"flat": flat,
+			})
+	return out
+
+
+func _write_objects(sprites: Array[Dictionary], base: String) -> void:
+	var order := sprites.duplicate()
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return (a["img"] as Image).get_height() > (b["img"] as Image).get_height())
+	var x := 1
+	var y := 1
+	var row_h := 0
+	var placed: Array[Dictionary] = []
+	for s in order:
+		var img: Image = s["img"]
+		if x + img.get_width() + 1 > ATLAS_W:
+			x = 1
+			y += row_h + 1
+			row_h = 0
+		placed.append({"s": s, "x": x, "y": y})
+		x += img.get_width() + 1
+		row_h = maxi(row_h, img.get_height())
+	var atlas_h := nearest_po2(y + row_h + 1)
+	var atlas := Image.create(ATLAS_W, atlas_h, false, Image.FORMAT_RGBA8)
+	atlas.fill(Color(0, 0, 0, 0))
+	var meta := {}
+	for p in placed:
+		var s: Dictionary = p["s"]
+		var img: Image = s["img"]
+		atlas.blit_rect(img, Rect2i(0, 0, img.get_width(), img.get_height()), Vector2i(p["x"], p["y"]))
+		meta[s["name"]] = {
+			"x": p["x"], "y": p["y"], "w": img.get_width(), "h": img.get_height(),
+			"ax": s["ax"], "ay": s["ay"], "n": s["n"], "flat": s["flat"],
+		}
+	atlas.save_png(OUT_DIR + base + ".png")
+	var f := FileAccess.open(OUT_DIR + base + ".json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({"sprites": meta}, "\t"))
+	f.close()
+	print("  %s.png %dx%d, %d sprites" % [base, ATLAS_W, atlas_h, meta.size()])
+
+
+## Trees and peaks again, this time on a uniform grid for the Y-sorted nature TileMapLayer.
+func _write_nature(sprites: Array[Dictionary]) -> void:
+	var L := AtlasLayout
+	var atlas := Image.create(L.NATURE_COLS * L.NATURE_CELL, L.NATURE_ROWS * L.NATURE_CELL, false, Image.FORMAT_RGBA8)
+	atlas.fill(Color(0, 0, 0, 0))
+	var by_name := {}
+	for s in sprites:
+		by_name[s["name"]] = s
+	for i in L.NATURE_NAMES.size():
+		var s: Dictionary = by_name.get(L.NATURE_NAMES[i], {})
+		if s.is_empty():
+			push_warning("nature sprite missing: " + L.NATURE_NAMES[i])
+			continue
+		var img: Image = s["img"]
+		var cell := L.nature_cell(i)
+		var at := Vector2i(cell.x * L.NATURE_CELL + L.NATURE_ORIGIN.x - int(s["ax"]), cell.y * L.NATURE_CELL + L.NATURE_ORIGIN.y - int(s["ay"]))
+		if int(s["ax"]) > L.NATURE_ORIGIN.x or int(s["ay"]) > L.NATURE_ORIGIN.y:
+			push_warning("nature sprite too large for its cell: " + L.NATURE_NAMES[i])
+		atlas.blit_rect(img, Rect2i(0, 0, img.get_width(), img.get_height()), at)
+	atlas.save_png(OUT_DIR + "nature.png")
+	print("  nature.png %dx%d" % [atlas.get_width(), atlas.get_height()])
+
+
+func _write_terrain(style: Dictionary) -> void:
+	var tg := TileGen.new(style)
+	var L := AtlasLayout
+	var atlas := Image.create(L.TERRAIN_COLS * L.TILE_W, L.TERRAIN_ROWS * L.TILE_H, false, Image.FORMAT_RGBA8)
+	atlas.fill(Color(0, 0, 0, 0))
+	for tier in L.GRASS_TIERS:
+		for mask in 16:
+			_put_cell(atlas, tg.grass(tier, mask, 100 + tier * 20 + mask), L.grass_mask_cell(tier, mask))
+		for v in L.GRASS_VARIANTS:
+			_put_cell(atlas, tg.grass(tier, 0, 500 + tier * 20 + v), L.grass_variant_cell(tier, v))
+	for v in L.SAND_VARIANTS:
+		_put_cell(atlas, tg.sand(900 + v), L.sand_cell(v))
+	for v in L.ROCK_VARIANTS:
+		_put_cell(atlas, tg.rock(950 + v), L.rock_cell(v))
+	for kind in L.WATER_KINDS:
+		for mask in 16:
+			var cell := L.water_cell(kind, mask)
+			for fr in L.WATER_FRAMES:
+				_put_cell(atlas, tg.water(kind, mask, fr, 1000 + kind * 50), cell + Vector2i(fr, 0))
+	atlas.save_png(OUT_DIR + "terrain.png")
+	print("  terrain.png %dx%d" % [atlas.get_width(), atlas.get_height()])
+
+
+func _write_roads(style: Dictionary) -> void:
+	var tg := TileGen.new(style)
+	var L := AtlasLayout
+	var atlas := Image.create(L.ROAD_COLS * L.TILE_W, L.ROAD_ROWS * L.TILE_H, false, Image.FORMAT_RGBA8)
+	atlas.fill(Color(0, 0, 0, 0))
+	for kind in L.ROAD_KINDS:
+		for mask in 16:
+			_put_cell(atlas, tg.road(kind, mask, 40 + kind * 16 + mask), L.road_cell(kind, mask))
+	atlas.save_png(OUT_DIR + "roads.png")
+	print("  roads.png %dx%d" % [atlas.get_width(), atlas.get_height()])
+
+
+func _write_ui(style: Dictionary) -> void:
+	var tg := TileGen.new(style)
+	var img := Image.create(64 * 4, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cells: Array = [
+		tg.cursor(Color(0.55, 1.0, 0.6, 0.38), Color(0.75, 1.0, 0.75, 0.95)),
+		tg.cursor(Color(1.0, 0.35, 0.3, 0.42), Color(1.0, 0.6, 0.55, 0.95)),
+		tg.cursor(Color(1.0, 0.9, 0.45, 0.2), Color(1.0, 0.92, 0.55, 0.95)),
+		tg.cursor(Color(1.0, 1.0, 1.0, 0.55), Color(1.0, 1.0, 1.0, 0.55)),
+	]
+	for i in cells.size():
+		img.blit_rect(cells[i], Rect2i(0, 0, 64, 32), Vector2i(i * 64, 0))
+	img.save_png(OUT_DIR + "cursors.png")
+	UiGen.write(OUT_DIR)
+
+
+func _put_cell(atlas: Image, tile: Image, cell: Vector2i) -> void:
+	atlas.blit_rect(tile, Rect2i(0, 0, AtlasLayout.TILE_W, AtlasLayout.TILE_H), Vector2i(cell.x * AtlasLayout.TILE_W, cell.y * AtlasLayout.TILE_H))
+
+
+## Lays the sprites out on a grass field at 2x so they can be judged the way the game
+## shows them.
+func _contact_sheet(style: Dictionary, sprites: Array[Dictionary], file_name: String) -> void:
+	if sprites.is_empty():
+		return
+	var tg := TileGen.new(style)
+	var cols := 6
+	var cell_w := 0
+	var cell_h := 0
+	for s in sprites:
+		cell_w = maxi(cell_w, (s["img"] as Image).get_width() + 12)
+		cell_h = maxi(cell_h, (s["img"] as Image).get_height() + 12)
+	if cell_w > 200:
+		cols = 4
+	var rows := int(ceil(sprites.size() / float(cols)))
+	var sheet := Image.create(cols * cell_w, rows * cell_h, false, Image.FORMAT_RGBA8)
+	sheet.fill((style["grass_ramps"][1] as PackedColorArray)[5])
+	# Grass texture background.
+	var g := tg.grass(1, 0, 3)
+	var ty := -16
+	var odd := false
+	while ty < sheet.get_height():
+		var tx := -32 if odd else 0
+		while tx < sheet.get_width():
+			sheet.blend_rect(g, Rect2i(0, 0, 64, 32), Vector2i(tx, ty))
+			tx += 64
+		ty += 16
+		odd = not odd
+	for i in sprites.size():
+		var img: Image = sprites[i]["img"]
+		var cx := (i % cols) * cell_w + (cell_w - img.get_width()) / 2
+		var cy := (i / cols) * cell_h + (cell_h - img.get_height()) / 2
+		sheet.blend_rect(img, Rect2i(0, 0, img.get_width(), img.get_height()), Vector2i(cx, cy))
+	sheet.resize(sheet.get_width() * 2, sheet.get_height() * 2, Image.INTERPOLATE_NEAREST)
+	sheet.save_png(SHOT_DIR + file_name)
+	print("  contact sheet: ", SHOT_DIR + file_name)

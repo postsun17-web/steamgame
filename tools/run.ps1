@@ -1,0 +1,40 @@
+# Developer helper: runs Godot from the command line for this project.
+#   tools\run.ps1 import            register new scripts / import new PNG, WAV files
+#   tools\run.ps1 gen [filter]      regenerate procedural sprites (then imports them)
+#   tools\run.ps1 test              headless unit tests
+#   tools\run.ps1 shots <scenario>  run an autoplay scenario and save screenshots to .shots\
+#   tools\run.ps1 play              start the game
+#   tools\run.ps1 edit              open the project in the Godot editor
+param(
+    [Parameter(Position = 0)][string]$Mode = "play",
+    [Parameter(Position = 1)][string]$Arg = ""
+)
+
+$root = Split-Path -Parent $PSScriptRoot
+$pkg = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
+$godot = Get-ChildItem $pkg -Recurse -Filter "Godot_v*_win64_console.exe" -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending | Select-Object -First 1 -ExpandProperty FullName
+if (-not $godot) {
+    $cmd = Get-Command godot -ErrorAction SilentlyContinue
+    if ($cmd) { $godot = $cmd.Source }
+}
+if (-not $godot) { Write-Error "Godot executable not found."; exit 1 }
+
+switch ($Mode) {
+    "import" { & $godot --headless --path $root --import }
+    "gen" {
+        & $godot --headless --path $root -s res://tools/spritegen/main.gd -- $Arg
+        if ($LASTEXITCODE -eq 0) { & $godot --headless --path $root --import | Out-Null }
+    }
+    "test" { & $godot --headless --path $root -s res://tests/run_tests.gd -- $Arg }
+    "shots" {
+        $out = Join-Path $root ".shots"
+        New-Item -ItemType Directory -Force $out | Out-Null
+        # --quit-after is a safety net so a broken script can never leave the window hanging.
+        & $godot --path $root --resolution 1600x900 --position 40,40 --quit-after 9000 -- "--autoplay=$Arg" "--shots=$out"
+    }
+    "play" { & $godot --path $root }
+    "edit" { & $godot --path $root -e }
+    default { Write-Error "Unknown mode '$Mode'"; exit 1 }
+}
+exit $LASTEXITCODE

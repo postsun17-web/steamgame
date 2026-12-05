@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.translation
+export/
+build/
+
+# Third-party sources fetched for evaluation (only vetted files are copied into assets/third_party)
+_vendor/
+
+# Local verification output
+.shots/
+*.log
+node_modules/

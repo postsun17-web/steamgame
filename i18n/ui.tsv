@@ -1,0 +1,256 @@
+key	ko	en
+# ---- Title and common ----
+game.title	나루	NARU
+game.subtitle	천년의 뱃길	A Thousand Years of Sea Roads
+title.continue	이어하기	Continue
+title.new	새 게임	New Game
+title.load	불러오기	Load Game
+title.settings	설정	Settings
+title.quit	게임 종료	Quit
+title.version	개발 버전 {0}	Development build {0}
+ui.cancel	취소	Cancel
+ui.ok	확인	OK
+ui.yes	예	Yes
+ui.no	아니오	No
+ui.close	닫기	Close
+unit.coins	{0}냥	{0} coins
+date.ym	{0}년 {1}월	{2} {0}
+date.m1	1월	Jan
+date.m2	2월	Feb
+date.m3	3월	Mar
+date.m4	4월	Apr
+date.m5	5월	May
+date.m6	6월	Jun
+date.m7	7월	Jul
+date.m8	8월	Aug
+date.m9	9월	Sep
+date.m10	10월	Oct
+date.m11	11월	Nov
+date.m12	12월	Dec
+season.0	봄	Spring
+season.1	여름	Summer
+season.2	가을	Autumn
+season.3	겨울	Winter
+# ---- New game ----
+new.title	새 게임	New Game
+new.city	도시 이름	City name
+new.map	지형	Terrain
+new.size	지도 크기	Map size
+new.size.small	작게 ({0}×{0})	Small ({0}×{0})
+new.size.medium	보통 ({0}×{0})	Medium ({0}×{0})
+new.size.large	크게 ({0}×{0})	Large ({0}×{0})
+new.seed	지도 씨앗	Map seed
+new.random	무작위	Random
+new.mode	게임 방식	Game mode
+new.difficulty	난이도	Difficulty
+new.start	도시 세우기	Found the City
+setting.korea_silla	통일신라 · 청해진 (828년)	Unified Silla · Cheonghaejin (828)
+setting.korea_silla.desc	장보고가 서남해에 진을 열던 무렵, 바닷가 작은 마을에서 시작합니다.	A small village on the southern coast, in the years when Jang Bogo opened his garrison on these seas.
+city.cheonghaejin	청해진	Cheonghaejin
+map.harbor	만과 포구	Sheltered Bay
+map.delta	강어귀 평야	River Delta
+map.island	섬	Island
+map.peninsula	반도	Peninsula
+map.harbor.desc	잔잔한 만을 낀 해안입니다. 농지와 항구를 고루 갖춰 시작하기 좋습니다.	A coast around a calm bay. Farmland and harbour sites in balance; a good first map.
+map.delta.desc	강이 바다로 흘러드는 너른 평야입니다. 농사에 좋지만 강을 건널 다리가 필요합니다.	A broad plain where a river meets the sea. Rich farmland, but you will need bridges.
+map.island.desc	바다로 둘러싸인 섬입니다. 땅이 좁고 이주민은 배로 들어옵니다.	An island ringed by sea. Land is scarce and newcomers arrive by boat.
+map.peninsula.desc	바다로 길게 뻗은 땅입니다. 해안이 길어 어장과 항구를 두기 좋습니다.	A long finger of land with plenty of shoreline for fisheries and piers.
+mode.free	자유 건설	Free Build
+mode.challenge	도전	Challenge
+mode.sandbox	샌드박스	Sandbox
+mode.free.desc	정해진 목표 없이 도시를 키웁니다.	Grow the city with no set goals.
+mode.challenge.desc	자금 2,000냥으로 빠듯하게 시작합니다.	Start on a tight budget of 2,000 coins.
+mode.sandbox.desc	건설 비용이 들지 않습니다. 마음껏 지어 보세요.	Building costs nothing. Build whatever you like.
+diff.0	쉬움	Easy
+diff.1	보통	Normal
+diff.2	어려움	Hard
+# ---- Saves ----
+save.title_save	저장하기	Save Game
+save.title_load	불러오기	Load Game
+save.new	새로 저장	Save as New
+save.none	저장한 게임이 없습니다.	No saved games yet.
+save.autosave	자동 저장	Autosave
+save.quick	빠른 저장	Quick save
+save.line	{0} · {1} · 인구 {2} · {3}냥	{0} · {1} · Pop. {2} · {3} coins
+save.load	불러오기	Load
+save.overwrite	덮어쓰기	Overwrite
+save.overwrite_q	'{0}'에 덮어쓸까요?	Overwrite '{0}'?
+save.rename	이름 변경	Rename
+save.export	내보내기	Export
+save.exported	파일로 내보냈습니다.	Exported to file.
+save.failed	저장하지 못했습니다.	Could not save.
+save.delete	삭제	Delete
+save.delete_q	'{0}'을(를) 삭제할까요? 되돌릴 수 없습니다.	Delete '{0}'? This cannot be undone.
+save.import	파일에서 가져오기	Import from File
+save.imported	저장 파일을 가져왔습니다.	Save file imported.
+save.bad_file	읽을 수 없는 저장 파일입니다.	This save file cannot be read.
+save.done	저장했습니다.	Game saved.
+# ---- Settings ----
+set.title	설정	Settings
+set.language	언어	Language
+set.ui_scale	화면 글자 크기	Interface scale
+set.auto	자동	Auto
+set.fullscreen	전체 화면	Fullscreen
+set.edge_scroll	화면 가장자리로 지도 이동	Scroll the map at screen edges
+set.autosave	자동 저장 간격	Autosave every
+set.off	끔	Off
+set.months	{0}개월마다	{0} months
+set.mute	끄기	Mute
+set.vol.Master	전체 음량	Master volume
+set.vol.Music	배경 음악	Music
+set.vol.SFX	효과음	Sound effects
+set.vol.Ambience	환경음	Ambience
+set.sound_test	소리 시험	Sound Test
+# ---- Pause menu ----
+menu.title	메뉴	Menu
+menu.resume	계속하기	Resume
+menu.save	저장하기	Save Game
+menu.load	불러오기	Load Game
+menu.settings	설정	Settings
+menu.to_title	처음 화면으로	Back to Title
+menu.quit	게임 종료	Quit Game
+menu.unsaved	저장하지 않은 진행	Unsaved Progress
+menu.unsaved_q	저장하지 않은 진행이 사라집니다. 계속할까요?	Progress since your last save will be lost. Continue?
+# ---- HUD ----
+hud.menu	메뉴	Menu
+hud.money	자금	Treasury
+hud.pop	인구 / 수용 가능	Population / housing
+hud.food	식량	Food
+hud.mood	민심	Sentiment
+hud.wood	목재	Wood
+hud.stone	석재	Stone
+hud.pause	일시 정지 (Space)	Pause (Space)
+hud.speed	속도 {0}배	Speed {0}×
+hud.zoom_in	확대 (PageUp)	Zoom in (PageUp)
+hud.zoom_out	축소 (PageDown)	Zoom out (PageDown)
+hud.go_city	도시로	To City
+hud.stats	도시 현황	City
+hud.finance	재정	Finance
+hud.overlay	지도 겹쳐 보기	Map overlay
+hud.undo	되돌리기	Undo
+hud.undone	방금 한 건설을 되돌렸습니다.	Last construction undone.
+hud.notice_go	눌러서 그곳으로 이동	Click to go there
+overlay.none	겹쳐 보기 없음	No overlay
+overlay.water	식수	Water supply
+overlay.des	땅값	Land value
+overlay.fert	비옥도	Soil fertility
+overlay.road	도로 연결	Road access
+overlay.food	집의 식량	Household food
+cat.road	도로	Roads
+cat.housing	주거	Housing
+cat.food	식량	Food
+cat.industry	산업	Industry
+cat.commerce	상업	Commerce
+cat.public	공공	Public
+cat.culture	문화	Culture
+cat.port	항구	Harbour
+cat.demolish	철거	Demolish
+tool.road	흙길	Dirt Road
+tool.paved	포장도로	Paved Road
+tool.bridge	나무다리	Wooden Bridge
+tool.demolish	철거할 곳을 끌어서 고르세요	Drag over what to demolish
+tool.road.desc	끌어서 길을 냅니다. 건물은 길에 닿아야 일을 합니다.	Drag to lay a road. Buildings only work when they touch one.
+tool.paved.desc	돌을 깐 길입니다. 흙길 위에도 깔 수 있습니다. 칸마다 석재 {0}이 듭니다.	A stone-paved road, also laid over dirt roads. Uses {0} stone per tile.
+tool.bridge.desc	얕은 바다나 강 위에 놓습니다. 칸마다 목재 {0}이 듭니다.	Built over shallow water or rivers. Uses {0} wood per tile.
+hint.count_cost	{0} ×{1} · {2}냥	{0} ×{1} · {2} coins
+hint.cost	{0} · {1}냥	{0} · {1} coins
+hint.demolish	철거 {0}곳	Demolish {0}
+hint.no_road_near	길에 닿지 않아 일을 하지 못합니다	Not touching a road: it will not work
+err.out_of_map	지도 밖입니다	Outside the map
+err.unique	하나만 지을 수 있습니다	Only one may be built
+err.occupied	이미 다른 것이 있습니다	Something is already here
+err.need_shallow	얕은 물 위에 지어야 합니다	Must be built on shallow water
+err.need_grass	풀밭에만 만들 수 있습니다	Needs grassland
+err.water	물 위에는 지을 수 없습니다	Cannot build on water
+err.forest	먼저 나무를 베어야 합니다 (철거)	Clear the trees first (Demolish)
+err.rock	바위산에는 지을 수 없습니다	Cannot build on rock
+err.need_fertile	땅이 척박합니다. 비옥한 땅이 필요합니다	Soil too poor: needs fertile land
+err.need_shore	물가에 붙여 지어야 합니다	Must touch water
+err.need_coast	뭍에 붙여 지어야 합니다	Must touch land
+err.need_forest	가까이에 숲이 있어야 합니다	Needs forest nearby
+err.need_rock	바위산 옆에 지어야 합니다	Must be next to rock
+err.no_funds	자금이나 자재가 부족합니다	Not enough coins or materials
+err.cannot_road	여기에는 놓을 수 없습니다	Cannot be laid here
+# ---- Info panel ----
+info.cost	비용 {0}	Cost {0}
+info.wood_n	목재 {0}	{0} wood
+info.stone_n	석재 {0}	{0} stone
+info.workers_need	일꾼 {0}명	{0} workers
+info.upkeep	유지비 월 {0}냥	Upkeep {0}/month
+info.no_road	길에 닿지 않아 일을 하지 못합니다.	Not touching a road, so it cannot work.
+info.not_linked	이 길은 바깥과 이어지지 않아 이주민이 오지 못합니다.	This road does not reach the outside, so no settlers can come.
+info.paused	운영을 멈춘 상태입니다.	Operation paused.
+info.residents	주민 {0} / {1}명	Residents {0} / {1}
+info.larder	식량 {0} ({1}개월분)	Food {0} ({1} months)
+info.no_water	가까이에 우물이 없습니다.	No well nearby.
+info.house_tax	세금 월 {0}냥	Tax {0}/month
+info.empty_lot	이주민을 기다리는 빈 터입니다.	An empty plot waiting for settlers.
+info.top_tier	지금 지을 수 있는 가장 좋은 집입니다.	The finest house available for now.
+info.missing	더 좋은 집이 되려면: {0}	To improve, needs: {0}
+info.workers	일꾼 {0} / {1}명	Workers {0} / {1}
+info.crop	작황 {0}% · 지력 {1}%	Crop {0}% · Soil {1}%
+info.harvest_in	수확: {0}	Harvest: {0}
+info.producing	{0} 생산 중 {1}%	Producing {0}: {1}%
+info.waiting	실어 갈 물자: {0} {1}	Awaiting pickup: {0} {1}
+info.stock	보관: {0}	Stored: {0}
+info.nothing	없음	nothing
+info.cap_food	식량 {0} / {1}	Food {0} / {1}
+info.cap_goods	물자 {0} / {1}	Goods {0} / {1}
+info.water_radius	둘레 {0}칸에 식수를 댑니다.	Supplies water within {0} tiles.
+info.resume	다시 운영	Resume
+info.pause	운영 멈춤	Pause
+info.demolish	철거	Demolish
+info.group	{0} 일행 (외 {1}명)	{0} and {1} others
+info.age_job	{0}세 · {1}	Age {0} · {1}
+info.home	사는 곳: {0}	Home: {0}
+info.home_new	새 집을 찾아오는 길입니다.	On the way to a new home.
+info.workplace	일터: {0}	Workplace: {0}
+info.doing	지금: {0}	Now: {0}
+info.mood	기분: {0}	Mood: {0}
+info.gripes	불만: {0}	Complaints: {0}
+place.fertile	비옥한 풀밭에만 만들 수 있습니다.	Only on fertile grassland.
+place.soil	풀밭에만 만들 수 있습니다.	Only on grassland.
+place.shore	물가에 붙여 지어야 합니다.	Must touch water.
+place.pier	뭍에 닿은 얕은 물 위에 짓습니다.	Built on shallow water beside land.
+place.near_forest	가까이에 숲이 있어야 합니다.	Needs forest nearby.
+place.near_rock	바위산 옆에 지어야 합니다.	Must be next to rock.
+act.stroll	거리를 거니는 중	Out for a walk
+act.roam	길을 돌며 일하는 중	Making the rounds
+act.roam_food	집집마다 식량을 파는 중	Selling food door to door
+act.return	일터로 돌아가는 중	Heading back to work
+act.immigrate	새 집으로 이사 오는 중	Moving in
+act.emigrate	도시를 떠나는 중	Leaving the city
+act.carry	{0} {1} 운반 중 (→ {2})	Carrying {1} {0} (→ {2})
+act.buy	창고로 식량을 받으러 가는 중	Going to fetch food from storage
+act.buy_back	식량을 지고 시장으로 돌아가는 중	Bringing food back to the market
+gripe.food	먹을 것이 모자랍니다	not enough to eat
+gripe.water	우물이 멉니다	the well is too far
+gripe.tax	세금이 무겁습니다	taxes are heavy
+gripe.jobs	일자리가 없습니다	no work to be had
+gripe.market	시장 상인이 오지 않습니다	no market vendor comes by
+gripe.health	의원이 없습니다	no physician
+gripe.safety	동네가 불안합니다	the streets feel unsafe
+mood.0	몹시 불만	Furious
+mood.1	불만	Unhappy
+mood.2	그럭저럭	Getting by
+mood.3	만족	Content
+mood.4	매우 만족	Delighted
+# ---- Windows ----
+stats.title	도시 현황	City Overview
+stats.pop	인구 / 수용 가능	Population / housing
+stats.workforce	일할 수 있는 사람	Workforce
+stats.employed	일하는 사람 / 일자리	Employed / jobs
+stats.unemployed	일 없는 사람	Unemployed
+stats.mood	민심	Sentiment
+fin.title	재정	Finance
+fin.tax_rate	세율	Tax rate
+fin.wage	임금 (일꾼 10명당 월)	Wages (per 10 workers, monthly)
+fin.treasury	자금	Treasury
+fin.last_month	지난달 수입과 지출	Last month
+fin.cat.tax	세금	Taxes
+fin.cat.wage	임금	Wages
+fin.cat.upkeep	건물 유지비	Upkeep
+fin.cat.build	건설	Construction
+fin.cat.interest	이자	Interest
+fin.balance	합계	Balance
+fin.hint	세율을 올리거나 임금을 내리면 민심이 떨어집니다.	Raising taxes or cutting wages lowers sentiment.
