@@ -6,16 +6,16 @@ b.paddy	논	Rice Paddy
 b.paddy.desc	봄에 모를 내어 10월에 쌀을 거둡니다.	Planted in spring, harvested for rice in October.
 b.field	밭	Dry Field
 b.field.desc	보리와 콩을 길러 6월과 10월에 거둡니다. 논보다 덜 나지만 땅을 덜 가립니다.	Barley and beans, harvested in June and October. Yields less than a paddy but is less picky about soil.
-b.fishery	어장	Fishery
+b.fishery	어촌	Fishing Hamlet
 b.fishery.desc	물가에서 생선을 잡습니다. 겨울에는 덜 잡힙니다.	Catches fish from the shore. The catch drops in winter.
-b.granary	곳간	Granary
-b.granary.desc	쌀과 생선 같은 식량을 보관합니다. 시장 상인이 여기서 식량을 받아 갑니다.	Stores rice, fish and other food. Market buyers collect from here.
+b.granary	곡물창고	Granary
+b.granary.desc	쌀만 넉넉하게 보관합니다. 생선과 육류, 과일은 식량창고나 관아에 둡니다.	Holds plenty of rice, and only rice. Fish, meat and fruit go to a food store or the office.
 b.lumber	벌목장	Lumber Camp
 b.lumber.desc	가까운 숲에서 나무를 베어 목재를 만듭니다.	Fells nearby forest for wood.
 b.quarry	채석장	Quarry
 b.quarry.desc	바위산에서 석재를 캡니다.	Cuts stone from the rock.
 b.market	시장	Market
-b.market.desc	상인이 길을 돌며 집집마다 식량을 팝니다. 곳간에서 식량을 받아 옵니다.	Its vendor walks the streets selling food to homes, restocked from the granaries.
+b.market.desc	상인이 길을 돌며 집집마다 식량을 팝니다. 곡물창고와 식량창고에서 식량을 받아 옵니다.	Its vendor walks the streets selling food to homes, restocked from the granaries and food stores.
 b.warehouse	창고	Warehouse
 b.warehouse.desc	목재와 석재 같은 물자를 보관합니다.	Stores wood, stone and other goods.
 b.well	우물	Well
@@ -101,3 +101,96 @@ notice.no_storage	{0}: 물자를 받아 줄 창고가 없습니다	{0}: no store
 notice.house_declined	집 한 채가 살기 나빠져 허름해졌습니다	A house has fallen into decline
 notice.debt	빚이 크게 불어났습니다. 지출을 줄이세요	Debt is mounting. Cut your spending
 chron.founded	{0}에 마을을 세우다	The village of {0} is founded
+# ---- City management buildings ----
+b.manor	저택	Manor
+b.manor.desc	기와집 네 채가 어우러져 이룬 큰 집입니다.	Four tiled houses grown together into one large home.
+b.orchard	과수원	Orchard
+b.orchard.desc	배와 감 같은 과일을 길러 10월에 거둡니다. 먹을거리가 여러 가지면 큰 집이 더 좋아집니다.	Grows pears and persimmons, picked in October. Varied food lets large homes improve.
+b.ranch	목장	Ranch
+b.ranch.desc	소와 돼지를 길러 육류를 냅니다.	Raises cattle and pigs for meat.
+b.fishmarket	어시장	Fish Market
+b.fishmarket.desc	물가에 서는 작은 장입니다. 상인이 생선만 받아다 집집마다 팝니다.	A small shore market. Its vendor sells only fish to nearby homes.
+b.foodstore	식량창고	Food Store
+b.foodstore.desc	쌀, 생선, 육류, 과일을 가리지 않고 보관합니다.	Stores every kind of food: rice, fish, meat and fruit.
+b.ironmine	철광산	Iron Mine
+b.ironmine.desc	바위산에서 철을 캡니다. 둘레가 지저분해집니다.	Digs iron out of the rock. Dirties the land around it.
+b.smithy	제철소	Ironworks
+b.smithy.desc	철을 녹여 농기구를 만듭니다. 농기구가 있으면 수확이 늘어납니다.	Smelts iron into farm tools. Farms with tools bring in bigger harvests.
+b.carpentry	목공소	Carpenter's Yard
+b.carpentry.desc	목재를 다듬어 건축 자재를 만듭니다. 자재가 쌓여 있으면 건물을 더 싸게 짓습니다.	Works wood into building materials. With materials in stock, buildings cost less.
+b.pottery	도자기 공방	Pottery Kiln
+b.pottery.desc	목재를 땔감 삼아 도자기를 굽습니다. 저택에 사는 이들이 찾습니다.	Fires pottery using wood as fuel. Manor households want it.
+b.weaver	직물 공방	Weaver's Hall
+b.weaver.desc	삼과 누에고치로 직물을 짭니다. 기와집부터 옷감을 찾습니다.	Weaves hemp and silk into cloth. Tiled houses and better want it.
+b.papermill	종이 공방	Paper Mill
+b.papermill.desc	물가에서 목재로 종이를 뜹니다. 도서관이 다달이 종이를 씁니다.	Makes paper from wood by the water. Libraries use paper every month.
+b.shop	상점	Shop
+b.shop.desc	상인이 직물과 도자기를 집집마다 팝니다. 팔 때마다 고을에 돈이 들어옵니다.	Its vendor sells cloth and pottery to homes, earning the city coin on every sale.
+b.tavern	주막	Tavern
+b.tavern.desc	주모가 동네를 돌며 손님을 맞습니다. 민심이 오르고 술값이 고을 수입이 됩니다.	Its hostess draws in the neighbourhood. Lifts spirits and brings in a little income.
+b.depot	물류창고	Great Warehouse
+b.depot.desc	많은 물자를 한곳에 보관합니다.	Stores large amounts of goods in one place.
+b.reservoir	저수지	Reservoir
+b.reservoir.desc	넓은 둘레에 식수를 댑니다. 수로를 이으면 물을 멀리 보낼 수 있습니다.	Supplies water over a wide area. Connect canals to carry it farther.
+b.canal	수로	Canal
+b.canal.desc	저수지나 강에 이으면 물이 흘러 두 칸 둘레에 식수를 대고 논밭 소출을 늘립니다. 끌어서 길게 놓습니다.	Linked to a reservoir or river, it waters everything within two tiles and improves farm yields. Drag to lay a run.
+b.clinic	의원	Clinic
+b.clinic.desc	의원이 길을 돌며 병자를 돌봅니다. 기와집이 되려면 필요합니다.	Its physician tends the sick along the streets. Needed for tiled houses.
+b.firehouse	소방서	Fire Watch
+b.firehouse.desc	불 끄는 이가 길을 돌며 지나간 건물의 화재 위험을 없앱니다.	Its wardens patrol the streets and clear the fire risk of buildings they pass.
+b.guardpost	치안소	Watch Post
+b.guardpost.desc	순찰원이 길을 돌며 동네를 지킵니다. 기와집이 되려면 필요하고 도둑이 줄어듭니다.	Its watchmen keep the streets safe. Needed for tiled houses; deters thieves.
+b.taxoffice	세무서	Tax Office
+b.taxoffice.desc	관리가 집집을 돌며 세금을 빠짐없이 거둡니다. 다녀간 집은 세금을 30% 더 냅니다.	Its collectors visit homes; visited homes pay 30% more tax.
+b.roadoffice	도로 관리소	Road Office
+b.roadoffice.desc	둘레 열 칸의 길을 손봅니다. 그 길에서는 사람과 짐이 더 빨리 다닙니다.	Keeps roads within ten tiles in good repair, so people and loads move faster on them.
+b.school	서당	Village School
+b.school.desc	훈장이 길을 돌며 아이들을 가르칩니다. 상인 주택이 되려면 필요합니다.	Its teacher brings schooling to the streets. Needed for merchant houses.
+b.library	도서관	Library
+b.library.desc	책을 모아 두고 빌려줍니다. 다달이 종이를 쓰며, 고급 저택이 되려면 필요합니다.	Keeps and lends books. Uses paper every month; needed for mansions.
+b.temple	사찰	Temple
+b.temple.desc	승려가 길을 돌며 백성의 마음을 달랩니다. 상인 주택이 되려면 필요합니다.	Its monks walk the streets and comfort the people. Needed for merchant houses.
+b.pagoda	불탑	Stone Pagoda
+b.pagoda.desc	둘레의 땅값을 크게 올리고 민심을 조금 북돋웁니다. 길이 없어도 됩니다.	Greatly raises nearby land value and lifts spirits a little. Needs no road.
+b.park	공원	Park
+b.park.desc	못과 정자가 있는 쉼터입니다. 둘레의 땅값을 올립니다.	A pond and pavilion to rest by. Raises nearby land value.
+b.theatre	공연장	Theatre
+b.theatre.desc	광대가 길을 돌며 놀이판을 벌입니다. 고급 저택이 되려면 필요합니다.	Its players bring shows to the streets. Needed for mansions.
+b.plaza	축제 광장	Festival Square
+b.plaza.desc	축제를 열 수 있는 마당입니다. 이곳을 눌러 축제를 엽니다.	A square for festivals. Select it to hold one.
+house.t4	상인 주택	Merchant House
+house.t5	고급 저택	Mansion
+need.cloth	직물 (상점)	cloth (from a shop)
+need.pottery	도자기 (상점)	pottery (from a shop)
+need.variety	두 가지 이상의 식량	two or more kinds of food
+need.book	도서관	a library
+need.block	이웃한 기와집 네 채 (2×2)	four tiled houses in a 2×2 square
+need.des	더 높은 땅값	higher land value
+need.des_n	땅값 {0} 이상 (지금 {1})	land value {0} or more (now {1})
+good.tools	농기구	farm tools
+good.materials	건축 자재	building materials
+role.performer	광대	Player
+say.vendor.3	요즘 장사가 잘되어 살림이 나아졌습니다.	Business is good lately; we live better.
+say.need.food	먹을 것이 떨어져 갑니다.	We are running out of food.
+say.need.water	우리 동네에는 물이 부족합니다.	Our neighbourhood is short of water.
+say.need.market	시장이 너무 멀어서 장을 보기 어렵습니다.	The market is too far to shop at.
+say.need.health	아파도 찾아갈 의원이 없습니다.	There is no physician to see when we fall ill.
+say.need.safety	밤길이 무섭습니다. 순찰이 있었으면 해요.	The streets are frightening at night. We need a watch.
+say.need.edu	아이들을 가르칠 서당이 필요합니다.	We need a school to teach the children.
+say.need.religion	마음 둘 절이 가까이 있으면 좋겠습니다.	If only there were a temple nearby.
+say.need.cloth	옷감을 구할 데가 없습니다.	There is nowhere to buy cloth.
+say.need.pottery	쓸 만한 그릇을 사고 싶습니다.	I would like to buy some decent pottery.
+say.need.culture	볼거리가 없어 심심합니다.	There is nothing to watch; life is dull.
+say.need.book	책을 빌려 볼 곳이 있었으면 합니다.	I wish there were somewhere to borrow books.
+say.need.variety	날마다 같은 것만 먹으니 물립니다.	The same food every day wears on us.
+say.need.des	동네가 좀 더 번듯했으면 좋겠습니다.	I wish the neighbourhood were finer.
+notice.no_input	{0}: 창고에 {1} 없음	{0}: no {1} in the storehouses
+notice.no_supply	{0}: {1} 부족으로 문을 닫았습니다	{0} has closed for lack of {1}
+notice.fire_risk	{0}: 화재 위험이 높습니다. 소방서를 지으세요	{0}: high risk of fire. Build a fire watch
+notice.fire	불이 나 건물을 잃었습니다: {0}	Fire! Lost to the flames: {0}
+notice.theft	도둑이 들어 {0}냥을 잃었습니다	Thieves made off with {0} coins
+notice.house_merged	기와집 네 채가 상인 주택으로 커졌습니다	Four tiled houses have grown into a merchant house
+notice.house_top	고급 저택이 들어섰습니다	A mansion has risen
+notice.festival	축제가 열려 온 고을이 들썩입니다	A festival fills the town with cheer
+chron.fire	화재로 건물을 잃다: {0}	Lost to fire: {0}
+chron.festival	고을에 축제를 열다	A festival is held

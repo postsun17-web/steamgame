@@ -254,3 +254,75 @@ fin.cat.build	건설	Construction
 fin.cat.interest	이자	Interest
 fin.balance	합계	Balance
 fin.hint	세율을 올리거나 임금을 내리면 민심이 떨어집니다.	Raising taxes or cutting wages lowers sentiment.
+# ---- City management ----
+overlay.edu	교육	Education
+overlay.health	의료	Health care
+overlay.religion	종교	Religion
+overlay.safety	치안	Public safety
+overlay.fire	화재 위험	Fire risk
+overlay.pol	오염도	Pollution
+overlay.labor	일손 (실업)	Staffing
+overlay.growth	집의 발전 가능성	Housing growth
+hud.labor	노동	Labour
+fin.this_month	이번 달 (진행 중)	This month so far
+fin.last_year	지난 12개월	Last 12 months
+fin.cat.commerce	상업 수입	Commerce
+fin.cat.loan	대출	Loans
+fin.cat.festival	축제	Festivals
+fin.cat.theft	도난	Theft
+fin.income	수입 합계	Total income
+fin.spending	지출 합계	Total spending
+fin.loan	빚: {0}냥 (연 이자 {1}%)	Debt: {0} coins ({1}% yearly interest)
+fin.borrow	{0}냥 빌리기	Borrow {0}
+fin.repay	{0}냥 갚기	Repay {0}
+labor.title	노동 배치	Labour
+labor.hint	일손이 모자랄 때 위에 있는 분야부터 사람을 채웁니다.	When hands are short, trades higher on the list are staffed first.
+labor.summary	일하는 사람 {0} / 일할 수 있는 사람 {1} · 일자리 {2}	{0} employed of {1} workers · {2} jobs
+labor.none	아직 일터가 없습니다.	No workplaces yet.
+svc.water	식수	Water
+svc.market	시장	Market
+svc.health	의료	Health care
+svc.safety	치안	Safety
+svc.edu	교육	Schooling
+svc.religion	종교	Religion
+svc.goods	상점	Shops
+svc.culture	공연	Shows
+svc.book	도서관	Library
+svc.fun	주막	Tavern
+svc.tax	세금 징수	Tax collection
+info.uses	한 번에 {0} {1}	{1} {0} per batch
+info.supply	다달이 {0} {1}	{1} {0} per month
+info.house_goods	직물 {0} · 도자기 {1}	Cloth {0} · pottery {1}
+info.fire_risk	화재 위험 {0}%	Fire risk {0}%
+info.irrigated	수로의 물을 받아 소출이 늘어납니다.	Irrigated by a canal: better yields.
+info.input	재료 {0}: {1} (한 번에 {2} 필요)	{0} on hand: {1} (needs {2} per batch)
+info.closed	{0} 부족으로 쉬는 중 (다달이 {1} 필요)	Closed: no {0} (needs {1} a month)
+info.supplied	다달이 {0} {1} 사용	Uses {1} {0} a month
+info.canal_flow	물이 흐르고 있습니다.	Water is flowing.
+info.canal_dry	물이 닿지 않습니다. 저수지나 강까지 이으세요.	Dry. Link it to a reservoir or a river.
+info.road_radius	둘레 {0}칸의 길을 관리합니다.	Maintains roads within {0} tiles.
+festival.hold	축제 열기 ({0}냥, 식량 {1})	Hold a festival ({0} coins, {1} food)
+festival.no_plaza	길에 닿은 축제 광장이 필요합니다.	Needs a festival square with road access.
+festival.cooldown	다음 축제까지 {0}달	Next festival in {0} months
+festival.no_food	창고에 식량이 모자랍니다.	Not enough food in store.
+act.roam_goods	집집마다 옷감과 그릇을 파는 중	Selling cloth and pottery door to door
+act.roam_health	병자를 돌보러 다니는 중	Tending the sick
+act.roam_safety	동네를 순찰하는 중	Patrolling the streets
+act.roam_fire	불씨를 살피며 도는 중	Checking for fire hazards
+act.roam_tax	세금을 거두는 중	Collecting taxes
+act.roam_edu	아이들을 가르치러 다니는 중	Teaching the children
+act.roam_book	책을 빌려주러 다니는 중	Lending books
+act.roam_religion	집집을 돌며 축원하는 중	Giving blessings
+act.roam_culture	놀이판을 벌이는 중	Putting on a show
+act.roam_fun	손님을 부르는 중	Calling in guests
+act.fetch	창고로 재료를 받으러 가는 중	Going to fetch materials
+act.fetch_back	재료를 지고 일터로 돌아가는 중	Bringing materials back
+gripe.edu	아이 가르칠 곳이 없습니다	nowhere to school the children
+gripe.religion	절이 멉니다	the temple is too far
+gripe.cloth	옷감이 없습니다	no cloth to buy
+gripe.pottery	그릇이 없습니다	no pottery to buy
+gripe.culture	볼거리가 없습니다	nothing to watch
+gripe.book	책 볼 곳이 없습니다	nowhere to read
+gripe.variety	먹을거리가 한 가지뿐입니다	only one kind of food
+gripe.des	동네가 허름합니다	the neighbourhood is shabby
+stats.stock	창고의 물자	In store

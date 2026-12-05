@@ -2,7 +2,9 @@
 #   tools\run.ps1 import            register new scripts / import new PNG, WAV files
 #   tools\run.ps1 gen [filter]      regenerate procedural sprites (then imports them)
 #   tools\run.ps1 test              headless unit tests
+#   tools\run.ps1 probe [months]    print how the untouched starting village fares month by month
 #   tools\run.ps1 shots <scenario>  run an autoplay scenario and save screenshots to .shots\
+#                                   scenarios: title, village, build, ui, city, input, all
 #   tools\run.ps1 play              start the game
 #   tools\run.ps1 edit              open the project in the Godot editor
 param(
@@ -27,6 +29,7 @@ switch ($Mode) {
         if ($LASTEXITCODE -eq 0) { & $godot --headless --path $root --import | Out-Null }
     }
     "test" { & $godot --headless --path $root -s res://tests/run_tests.gd -- $Arg }
+    "probe" { & $godot --headless --path $root -s res://tests/probe.gd -- $Arg }
     "shots" {
         $out = Join-Path $root ".shots"
         New-Item -ItemType Directory -Force $out | Out-Null

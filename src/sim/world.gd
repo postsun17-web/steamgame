@@ -34,6 +34,13 @@ var road: PackedByteArray            # Terrain.ROAD_*
 var bmap: PackedInt32Array           # building id per tile, 0 = none
 var des: PackedInt32Array            # desirability (land value)
 var water_cov: PackedByteArray       # number of wells reaching the tile
+var pol: PackedByteArray             # pollution 0..
+var fast: PackedByteArray            # 1 = road kept by a road office
+var irrig: PackedByteArray           # 1 = watered by a flowing canal
+var near_house: PackedByteArray      # houses within service reach of the tile
+var near_any: PackedByteArray        # buildings that can burn within service reach
+var scan_mark: PackedInt32Array      # scratch stamps for short road searches
+var scan_stamp: int = 0
 var entry: Vector2i = Vector2i(-1, -1)
 var start: Vector2i = Vector2i(-1, -1)
 
@@ -56,6 +63,10 @@ var tax_rate: int = Balance.BASE_TAX_RATE
 var wage: int = Balance.WAGE_DEFAULT
 var sentiment: float = Balance.START_SENTIMENT
 var labor_priority: Array[String] = ["food", "commerce", "public", "port", "industry", "culture", "housing"]
+var tools: int = 0                   # farm tools made by smithies
+var materials: int = 0               # building materials made by carpenters
+var loan: int = 0                    # principal owed
+var festival_cd: int = 0             # months until the next festival may be held
 
 # Cached statistics, refreshed daily.
 var pop: int = 0
@@ -103,6 +114,12 @@ func init_map(pw: int, ph: int) -> void:
 	des.resize(n)
 	water_cov = PackedByteArray()
 	water_cov.resize(n)
+	pol = PackedByteArray()
+	pol.resize(n)
+	fast = PackedByteArray()
+	fast.resize(n)
+	irrig = PackedByteArray()
+	irrig.resize(n)
 	_init_astar()
 
 
@@ -216,7 +233,7 @@ func road_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 func stock(good: String) -> int:
 	var n := 0
 	for b: Building in buildings.values():
-		if b.def.is_storage() and not b.def.service == "food":
+		if b.def.is_depot():
 			n += b.stored(good)
 	return n
 
@@ -235,7 +252,7 @@ func take_stock(good: String, amount: int) -> int:
 	for b: Building in buildings.values():
 		if left <= 0:
 			break
-		if b.def.is_storage() and b.def.service != "food":
+		if b.def.is_depot():
 			left -= b.take(good, left)
 	return amount - left
 
@@ -246,7 +263,7 @@ func give_stock(good: String, amount: int) -> int:
 	for b: Building in buildings.values():
 		if left <= 0:
 			break
-		if b.def.is_storage() and b.def.service != "food":
+		if b.def.is_depot():
 			left -= b.add(good, left)
 	return amount - left
 
@@ -360,17 +377,24 @@ func soil_quality(b: Building) -> float:
 	for j in n:
 		for i in n:
 			s += fert[(b.y + j) * w + b.x + i]
-	return clampf(float(s) / float(n * n * 2), 0.25, 1.0)
+	var q := float(s) / float(n * n * 2)
+	if irrigated(b):
+		q += Balance.IRRIGATION_BONUS
+	return clampf(q, 0.25, 1.0)
 
 
 func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool = true) -> Building:
 	var def := BuildingDB.get_def(def_id)
 	if def == null or can_place(def, x, y) != "":
 		return null
+	var paid := 0
 	if not free:
-		if not can_afford(def.cost, def.wood, def.stone):
+		paid = cost_of(def)
+		if not can_afford(paid, def.wood, def.stone):
 			return null
-		spend(def.cost, "build", def.wood, def.stone)
+		if paid < def.cost and not sandbox:
+			materials -= materials_for(def)
+		spend(paid, "build", def.wood, def.stone)
 	var b := Building.new()
 	b.id = next_bid
 	next_bid += 1
@@ -389,8 +413,112 @@ func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool
 	labor_dirty = true
 	building_added.emit(b)
 	if record_undo and not free:
-		_push_undo({"type": "build", "id": b.id, "cost": def.cost, "wood": def.wood, "stone": def.stone})
+		_push_undo({"type": "build", "id": b.id, "cost": paid, "wood": def.wood, "stone": def.stone})
 	return b
+
+
+## Units of carpenters' building materials a building of this type would use.
+func materials_for(def: BuildingDef) -> int:
+	return maxi(1, def.cost / Balance.MATERIALS_PER_COINS)
+
+
+## Coins a new building costs right now: cheaper while carpenters' materials are in stock.
+func cost_of(def: BuildingDef) -> int:
+	if def.cost >= Balance.MATERIALS_PER_COINS and materials >= materials_for(def):
+		return int(roundf(def.cost * (1.0 - Balance.MATERIALS_DISCOUNT)))
+	return def.cost
+
+
+func irrigated(b: Building) -> bool:
+	var n := b.def.size
+	for j in n:
+		for i in n:
+			if irrig[(b.y + j) * w + b.x + i] != 0:
+				return true
+	return false
+
+
+## A building is lost to fire or another disaster: no refund, residents flee.
+func destroy(b: Building) -> void:
+	if b == null or not buildings.has(b.id):
+		return
+	if b.def.is_house() and b.pop > 0:
+		pop -= b.pop
+	remove_building(b, 0.0)
+
+
+# =======================================================================================
+# City actions
+# =======================================================================================
+
+func can_borrow() -> bool:
+	return loan < Balance.LOAN_UNIT * Balance.LOAN_MAX_UNITS
+
+
+func take_loan() -> bool:
+	if not can_borrow():
+		return false
+	loan += Balance.LOAN_UNIT
+	earn(Balance.LOAN_UNIT, "loan")
+	return true
+
+
+func repay_loan() -> bool:
+	if loan <= 0 or money < Balance.LOAN_UNIT:
+		return false
+	var part := mini(loan, Balance.LOAN_UNIT)
+	loan -= part
+	money -= part
+	ledger["loan"] = int(ledger.get("loan", 0)) - part
+	return true
+
+
+func has_festival_ground() -> bool:
+	for b: Building in buildings.values():
+		if b.def.effect == "festival" and b.has_road and not b.paused:
+			return true
+	return false
+
+
+## "" when a festival may be held now, otherwise the translation key of the reason.
+func festival_block() -> String:
+	if not has_festival_ground():
+		return "festival.no_plaza"
+	if festival_cd > 0:
+		return "festival.cooldown"
+	if not can_afford(Balance.FESTIVAL_COST):
+		return "err.no_funds"
+	if food_stock() < Balance.FESTIVAL_FOOD:
+		return "festival.no_food"
+	return ""
+
+
+func hold_festival() -> bool:
+	if festival_block() != "":
+		return false
+	spend(Balance.FESTIVAL_COST, "festival")
+	var left := Balance.FESTIVAL_FOOD
+	for b: Building in buildings.values():
+		if left <= 0:
+			break
+		if not b.def.is_depot():
+			continue
+		for g in Goods.FOODS:
+			left -= b.take(g, left)
+	sentiment = clampf(sentiment + Balance.FESTIVAL_SENTIMENT, 0.0, 100.0)
+	festival_cd = Balance.FESTIVAL_COOLDOWN_MONTHS
+	post("good", "notice.festival", [], Vector2i(-1, -1))
+	log_chronicle("chron.festival")
+	return true
+
+
+## Food held in storehouses (not on market shelves or in homes).
+func food_stock() -> int:
+	var n := 0
+	for b: Building in buildings.values():
+		if b.def.is_depot():
+			n += b.stored_food()
+	return n
 
 
 func remove_building(b: Building, refund: float = Balance.REFUND_RATIO) -> void:
@@ -598,19 +726,101 @@ func recompute_layout() -> void:
 	layout_dirty = false
 	des.fill(0)
 	water_cov.fill(0)
+	pol.fill(0)
+	fast.fill(0)
+	irrig.fill(0)
+	if near_house.size() != w * h:
+		near_house.resize(w * h)
+		near_any.resize(w * h)
+		scan_mark.resize(w * h)
+	near_house.fill(0)
+	near_any.fill(0)
+	var canals: Array[Building] = []
 	for b: Building in buildings.values():
 		var d := b.def
+		if d.is_house():
+			_cover(b.x, b.y, d.size, Balance.SERVICE_REACH, near_house, false)
+			_cover(b.x, b.y, d.size, Balance.SERVICE_REACH, near_any, false)
+		elif d.fire > 0 and not d.unique:
+			_cover(b.x, b.y, d.size, Balance.SERVICE_REACH, near_any, false)
 		if d.des != 0 and d.des_range > 0:
 			_spread(b, d.des, d.des_range)
 		if d.is_house() and b.tier >= 3:
 			_spread(b, b.tier - 2, 2)
+		if d.pollute > 0 and not b.paused:
+			_spread_pollution(b, d.pollute, d.pollute_range)
+		if d.effect == "canal":
+			canals.append(b)
 		if d.radius_service == "water":
-			var r := d.radius
-			for j in range(maxi(0, b.y - r), mini(h, b.y + d.size + r)):
-				for i in range(maxi(0, b.x - r), mini(w, b.x + d.size + r)):
-					var k := j * w + i
-					if water_cov[k] < 250:
-						water_cov[k] += 1
+			_cover(b.x, b.y, d.size, d.radius, water_cov, false)
+		elif d.radius_service == "roads" and b.has_road and not b.paused:
+			_cover(b.x, b.y, d.size, d.radius, fast, true)
+	if not canals.is_empty():
+		_flow_canals(canals)
+	for k in w * h:
+		if pol[k] != 0:
+			des[k] -= pol[k]
+
+
+## Adds one (or sets a flag) on every tile within `r` of a footprint.
+func _cover(x: int, y: int, n: int, r: int, into: PackedByteArray, flag: bool) -> void:
+	for j in range(maxi(0, y - r), mini(h, y + n + r)):
+		for i in range(maxi(0, x - r), mini(w, x + n + r)):
+			var k := j * w + i
+			if flag:
+				into[k] = 1
+			elif into[k] < 250:
+				into[k] += 1
+
+
+## Canals carry water from a reservoir or a river; tiles near a flowing canal are watered.
+func _flow_canals(canals: Array[Building]) -> void:
+	var live := {}
+	var stack: Array[Building] = []
+	for c in canals:
+		if _canal_source(c.x, c.y):
+			live[c.id] = true
+			stack.append(c)
+	while not stack.is_empty():
+		var c: Building = stack.pop_back()
+		for d in AtlasLayout.DIRS:
+			var o := building_at(c.x + d.x, c.y + d.y)
+			if o != null and o.def.effect == "canal" and not live.has(o.id):
+				live[o.id] = true
+				stack.append(o)
+	for c in canals:
+		var flowing := 1 if live.has(c.id) else 0
+		if c.stage != flowing:
+			c.stage = flowing
+			building_changed.emit(c)
+		if flowing == 1:
+			_cover(c.x, c.y, 1, Balance.CANAL_REACH, water_cov, false)
+			_cover(c.x, c.y, 1, Balance.CANAL_REACH, irrig, true)
+
+
+func _canal_source(x: int, y: int) -> bool:
+	for d in AtlasLayout.DIRS:
+		var i := x + d.x
+		var j := y + d.y
+		if not inb(i, j):
+			continue
+		if terrain[j * w + i] == Terrain.RIVER:
+			return true
+		var o := building_at(i, j)
+		if o != null and o.def_id == "reservoir":
+			return true
+	return false
+
+
+func _spread_pollution(b: Building, value: int, r: int) -> void:
+	var n := b.def.size
+	for j in range(maxi(0, b.y - r), mini(h, b.y + n + r)):
+		for i in range(maxi(0, b.x - r), mini(w, b.x + n + r)):
+			var dx := 0 if (i >= b.x and i < b.x + n) else (b.x - i if i < b.x else i - (b.x + n - 1))
+			var dy := 0 if (j >= b.y and j < b.y + n) else (b.y - j if j < b.y else j - (b.y + n - 1))
+			var f := 1.0 - float(maxi(dx, dy)) / float(r + 1)
+			var k := j * w + i
+			pol[k] = mini(250, pol[k] + int(roundf(value * f)))
 
 
 func _spread(b: Building, value: int, r: int) -> void:
@@ -657,6 +867,8 @@ func _new_day() -> void:
 			year += 1
 			new_year = true
 		EconomySys.monthly(self)
+		HousingSys.monthly(self)
+		HazardSys.monthly(self)
 		PopulationSys.monthly(self)
 		FinanceSys.monthly(self)
 		month_passed.emit()
@@ -711,6 +923,7 @@ func to_dict() -> Dictionary:
 		"rng_seed": rng.seed, "rng_state": rng.state,
 		"money": money, "tax": tax_rate, "wage": wage, "sentiment": sentiment,
 		"labor_priority": labor_priority, "pop": pop,
+		"tools": tools, "materials": materials, "loan": loan, "festival_cd": festival_cd,
 		"ledger": ledger, "last_ledger": last_ledger, "history": history, "chronicle": chronicle,
 	}
 
@@ -738,6 +951,12 @@ static func from_dict(d: Dictionary) -> World:
 	wd.des.resize(n)
 	wd.water_cov = PackedByteArray()
 	wd.water_cov.resize(n)
+	wd.pol = PackedByteArray()
+	wd.pol.resize(n)
+	wd.fast = PackedByteArray()
+	wd.fast.resize(n)
+	wd.irrig = PackedByteArray()
+	wd.irrig.resize(n)
 	wd.entry = d.get("entry", Vector2i(-1, -1))
 	wd.start = d.get("start", Vector2i(-1, -1))
 	wd._init_astar()
@@ -769,6 +988,10 @@ static func from_dict(d: Dictionary) -> World:
 	if lp.size() > 0:
 		wd.labor_priority = lp
 	wd.pop = d.get("pop", 0)
+	wd.tools = d.get("tools", 0)
+	wd.materials = d.get("materials", 0)
+	wd.loan = d.get("loan", 0)
+	wd.festival_cd = d.get("festival_cd", 0)
 	wd.ledger = d.get("ledger", {})
 	wd.last_ledger = d.get("last_ledger", {})
 	var hist: Array[Dictionary] = []

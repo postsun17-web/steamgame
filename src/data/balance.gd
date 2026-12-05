@@ -35,6 +35,7 @@ const ROAM_STEPS := 26                # tiles a service walker roams before turn
 const SERVICE_REACH := 2              # tiles on each side of the road a walker serves
 const SERVICE_DAYS := 90              # how long one visit keeps a service alive (3 months)
 const ROAMER_COOLDOWN_DAYS := 3
+const ROAM_LOOKAHEAD := 10             # road tiles a service walker looks ahead for buildings to serve
 const PORTER_LOAD := 40
 const VENDOR_BUY := 80                # food a market buyer fetches per trip
 const MAX_VISIBLE_STROLLERS := 140
@@ -68,3 +69,44 @@ const SENTIMENT_DRIFT_MONTH := 6.0    # max points sentiment moves toward its ta
 const PADDY_PLANT_MONTH := 4
 const PADDY_HARVEST_MONTH := 10
 const FIELD_HARVEST_MONTHS: Array[int] = [6, 10]
+
+# ---- Water works and roads ------------------------------------------------------------
+const RESERVOIR_RADIUS := 7
+const CANAL_REACH := 2                # tiles a flowing canal waters on each side
+const IRRIGATION_BONUS := 0.2         # soil quality added to farms a canal reaches
+const ROAD_OFFICE_RADIUS := 10
+const ROAD_OFFICE_SPEED := 1.25       # walkers on maintained roads
+const PAVED_SPEED := 1.2
+
+# ---- Workshops ------------------------------------------------------------------------
+const INPUT_BATCHES := 3              # batches of raw material a workshop keeps on hand
+const TOOLS_CAP := 60
+const TOOLS_PER_HARVEST := 2
+const TOOLS_BONUS := 1.3              # harvest multiplier when farm tools are available
+const MATERIALS_CAP := 200
+const MATERIALS_PER_COINS := 40       # one unit of building material per this many coins
+const MATERIALS_DISCOUNT := 0.2       # coin cost saved when materials are on hand
+const ORCHARD_HARVEST_MONTH := 9
+
+# ---- Household goods ------------------------------------------------------------------
+const CLOTH_PER_PERSON_MONTH := 0.08
+const POTTERY_PER_PERSON_MONTH := 0.04
+const HOUSE_GOODS_MONTHS := 3.0
+const SHOP_MARGIN := 0.5              # share of the base price the city earns per sale
+const TAVERN_INCOME := 0.3            # coins per served resident per month
+const TAX_OFFICE_BONUS := 0.3         # extra tax from houses a collector visits
+
+# ---- Fire and crime -------------------------------------------------------------------
+const FIRE_WARN_RISK := 50.0          # the building is flagged and the city is warned
+const FIRE_START_RISK := 75.0         # above this a fire can break out
+const FIRE_CHANCE_PER_POINT := 0.006  # monthly chance per point of risk above FIRE_START_RISK
+const HOUSE_FIRE_BASE := 1.0
+const THEFT_CHANCE_MONTH := 0.02
+
+# ---- Loans and festivals --------------------------------------------------------------
+const LOAN_UNIT := 2000
+const LOAN_MAX_UNITS := 3
+const FESTIVAL_COST := 200
+const FESTIVAL_FOOD := 60
+const FESTIVAL_SENTIMENT := 8.0
+const FESTIVAL_COOLDOWN_MONTHS := 12

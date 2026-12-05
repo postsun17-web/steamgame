@@ -72,6 +72,8 @@ func _run() -> void:
 			await _build()
 		"ui":
 			await _ui()
+		"city":
+			await _city()
 		"input":
 			await _scenario_input()
 		"all":
@@ -385,3 +387,246 @@ func _scenario_input() -> void:
 	await frames(3)
 	_check(main.call("_dialog_count") == 0, "Esc closes the menu")
 	print("input checks failed: %d" % _fails)
+
+
+# =======================================================================================
+# City-management showcase: one of every building on three streets, then the screens
+# =======================================================================================
+
+const DISTRICT := Vector2i(34, 27)
+
+var _district_at := Vector2i(-1, -1)
+
+
+## Nearest patch of dry land to the village that holds the whole district.
+func _free_block(w: World, size: Vector2i) -> Vector2i:
+	for r in range(10, 60, 2):
+		for j in range(w.start.y - r, w.start.y + r + 1, 2):
+			for i in range(w.start.x - r, w.start.x + r + 1, 2):
+				if maxi(absi(i - w.start.x), absi(j - w.start.y)) != r:
+					continue
+				var ox := i - size.x / 2
+				var oy := j - size.y / 2
+				if ox < 2 or oy < 2 or ox + size.x > w.w - 2 or oy + size.y > w.h - 2:
+					continue
+				var ok := true
+				for y in range(oy, oy + size.y):
+					for x in range(ox, ox + size.x):
+						var k := y * w.w + x
+						if not Terrain.is_land(w.terrain[k]) or w.bmap[k] != 0 or w.road[k] != 0:
+							ok = false
+							break
+					if not ok:
+						break
+				if ok:
+					return Vector2i(ox, oy)
+	return Vector2i(-1, -1)
+
+
+## Places buildings side by side along a street (above or below the road at row `y`).
+func _row(w: World, ids: Array, x: int, y: int, above: bool) -> Array[Building]:
+	var out: Array[Building] = []
+	var cx := x
+	for id: String in ids:
+		var def := BuildingDB.get_def(id)
+		var by := y - def.size if above else y + 1
+		var b := w.place(id, cx, by, true, false)
+		if b == null:
+			push_error("showcase: %s does not fit at %d,%d (%s)" % [id, cx, by, w.can_place(def, cx, by)])
+		else:
+			out.append(b)
+		cx += def.size + 1
+	return out
+
+
+func _district_world() -> World:
+	var w := Scenario.new_game({"seed": 4242, "map_kind": "harbor", "size": 120, "city": Lang.t("city.cheonghaejin")})
+	w.money = 50000
+	var o := _free_block(w, DISTRICT)
+	_district_at = o
+	if o.x < 0:
+		push_error("showcase: no room for the district")
+		return w
+	for y in range(o.y, o.y + DISTRICT.y):
+		for x in range(o.x, o.x + DISTRICT.x):
+			w.terrain[y * w.w + x] = Terrain.GRASS
+			w.fert[y * w.w + x] = 2
+	var y1 := o.y + 5
+	var y2 := o.y + 12
+	var y3 := o.y + 19
+	# A pond, a rock outcrop and a grove for the buildings that need them.
+	for y in range(y3 + 3, y3 + 6):
+		for x in range(o.x + 2, o.x + 12):
+			w.terrain[y * w.w + x] = Terrain.SHALLOW
+		for x in range(o.x + 21, o.x + 28):
+			w.terrain[y * w.w + x] = Terrain.FOREST
+	for y in range(y3 + 3, y3 + 5):
+		for x in range(o.x + 14, o.x + 20):
+			w.terrain[y * w.w + x] = Terrain.ROCK
+
+	# Link to the village first, then lay the streets.
+	var passable := func(x: int, y: int) -> bool:
+		var k := y * w.w + x
+		var t := w.terrain[k]
+		return (t == Terrain.GRASS or t == Terrain.SAND or t == Terrain.FOREST) and w.bmap[k] == 0
+	var to_town := MapGen.bfs(w, Vector2i(o.x, y2), passable, func(x: int, y: int) -> bool: return w.road_at(x, y) != 0)
+	Scenario._lay_road(w, to_town)
+	for x in range(o.x, o.x + DISTRICT.x):
+		for y: int in [y1, y2, y3]:
+			w.place_road(x, y, Terrain.ROAD_PAVED if y == y2 else Terrain.ROAD_DIRT, true)
+	for y in range(y1, y3 + 1):
+		w.place_road(o.x, y, Terrain.ROAD_DIRT, true)
+
+	var homes := _row(w, ["manor", "manor", "house", "house", "house", "house", "house", "house", "house", "house"], o.x + 2, y1, true)
+	for wx: int in [6, 16, 26]:
+		w.place("well", o.x + wx, y1 - 4, true, false)
+	_row(w, ["market", "shop", "tavern", "clinic", "firehouse", "guardpost", "taxoffice", "roadoffice", "school"], o.x + 2, y1, false)
+	_row(w, ["library", "temple", "theatre", "plaza", "park", "pagoda", "garden", "garden"], o.x + 2, y2, true)
+	_row(w, ["granary", "foodstore", "warehouse", "depot", "smithy", "carpentry", "pottery", "weaver"], o.x + 2, y2, false)
+	_row(w, ["orchard", "ranch", "reservoir"], o.x + 2, y3, true)
+	for x in range(o.x + 12, o.x + 19):
+		w.place("canal", x, y3 - 2, true, false)
+	w.place("canal", o.x + 16, y3 - 3, true, false)
+	w.place("canal", o.x + 30, y3 - 2, true, false)
+	w.place("paddy", o.x + 19, y3 - 3, true, false)
+	w.place("field", o.x + 23, y3 - 3, true, false)
+	_row(w, ["fishery", "fishmarket", "papermill"], o.x + 2, y3, false)
+	_row(w, ["quarry", "ironmine"], o.x + 14, y3, false)
+	_row(w, ["lumber"], o.x + 22, y3, false)
+
+	# People, larders and stock so everything is at work when the pictures are taken.
+	var tiers: Array[int] = [4, 5, 3, 3, 3, 2, 2, 1, 1, 0]
+	for i in homes.size():
+		var h := homes[i]
+		h.tier = tiers[i]
+		h.pop = HousingDB.cap(h.tier)
+		h.variant = (h.id + h.tier) % int(HousingDB.tier(h.tier)["variants"])
+		w.pop += h.pop
+		if h.pop <= 0:
+			continue
+		h.store = {"rice": 40, "fish": 20, "cloth": 8, "pottery": 6}
+		for s: String in ["market", "health", "safety", "edu", "religion", "culture", "book", "goods", "fun", "tax"]:
+			h.svc[s] = Balance.SERVICE_DAYS
+	for b: Building in w.buildings.values():
+		if not Rect2i(o, DISTRICT).has_point(Vector2i(b.x, b.y)):
+			continue
+		match b.def_id:
+			"warehouse":
+				b.store = {"wood": 120, "stone": 80, "iron": 90}
+			"depot":
+				b.store = {"cloth": 120, "pottery": 100, "paper": 60, "wood": 200}
+			"granary":
+				b.store = {"rice": 700}
+			"foodstore":
+				b.store = {"fish": 220, "meat": 180, "fruit": 140}
+	w.tools = 12
+	w.materials = 40
+	w.recompute_layout()
+	EconomySys.assign_labor(w)
+	return w
+
+
+func _find(def_id: String, tier: int = -1) -> Building:
+	for b: Building in main.game.world.buildings.values():
+		if b.def_id == def_id and (tier < 0 or b.tier == tier):
+			if _district_at.x < 0 or Rect2i(_district_at, DISTRICT).has_point(Vector2i(b.x, b.y)):
+				return b
+	return null
+
+
+func _city() -> void:
+	var w := _district_world()
+	main.start_world(w)
+	await frames(4)
+	var g: Game = main.game
+	var o := _district_at
+	if o.x < 0:
+		_fails += 1
+		return
+	fast_forward(50)
+	await frames(20)
+	var mid := o + DISTRICT / 2
+	g.cam.set_zoom_index(1)
+	g.cam.focus_tile(mid)
+	await shot("01_district")
+	g.cam.set_zoom_index(3)
+	var views := {
+		"02_homes": Vector2i(o.x + 8, o.y + 5), "03_services": Vector2i(o.x + 21, o.y + 6),
+		"04_culture": Vector2i(o.x + 8, o.y + 11), "05_industry": Vector2i(o.x + 20, o.y + 13),
+		"06_farms": Vector2i(o.x + 10, o.y + 18), "07_canal": Vector2i(o.x + 20, o.y + 18),
+		"08_shore": Vector2i(o.x + 8, o.y + 21), "09_mines": Vector2i(o.x + 20, o.y + 21),
+	}
+	for name: String in views:
+		g.cam.focus_tile(views[name])
+		await shot(name)
+
+	# Overlays, seen from far enough to take in the whole district.
+	g.cam.set_zoom_index(1)
+	g.cam.focus_tile(mid)
+	for ov: String in MenuData.OVERLAYS:
+		if ov == "none":
+			continue
+		g.map.set_overlay(ov)
+		await shot("10_overlay_" + ov)
+	g.map.set_overlay("none")
+
+	# Info panels of the buildings with something new to say.
+	g.cam.set_zoom_index(2)
+	var picks := {
+		"20_info_manor": _find("manor", 4), "21_info_mansion": _find("manor", 5), "22_info_house": _find("house", 3),
+		"23_info_smithy": _find("smithy"), "24_info_library": _find("library"), "25_info_plaza": _find("plaza"),
+		"26_info_canal": _find("canal"), "27_info_shop": _find("shop"), "28_info_orchard": _find("orchard"),
+		"29_info_roadoffice": _find("roadoffice"), "30_info_taxoffice": _find("taxoffice"), "31_info_paddy": _find("paddy"),
+	}
+	for name: String in picks:
+		var b: Building = picks[name]
+		if b == null:
+			push_error("showcase: nothing to select for " + name)
+			_fails += 1
+			continue
+		g.select_building(b)
+		g.cam.focus_tile(Vector2i(b.x, b.y))
+		await shot(name)
+	for wk in w.walkers:
+		if wk.kind == Walker.Kind.ROAMER or wk.kind == Walker.Kind.BUYER:
+			g.select_walker(wk)
+			g.cam.focus_point(g.map.walker_pos(wk))
+			await shot("32_info_walker_%d" % wk.kind)
+			if wk.kind == Walker.Kind.BUYER:
+				break
+	g.clear_selection()
+
+	# A resident speaking up.
+	g.cam.focus_tile(Vector2i(o.x + 12, o.y + 5))
+	g.hud.set("_bubble_left", -100.0)
+	await frames(4)
+	await shot("33_speech")
+
+	# Build menu: every category row must fit on screen.
+	for cat: String in MenuData.CATS:
+		if not g.hud._cat_btns.has(cat):
+			continue
+		g.hud.call("_toggle_cat", cat)
+		await frames(2)
+		var sub: Control = g.hud._sub
+		var edge := sub.get_global_rect().end.x * g.hud.root.ui_scale
+		_check(edge <= get_viewport().get_visible_rect().size.x, "build menu '%s' fits the screen (right edge %d)" % [cat, int(edge)])
+		await shot("40_menu_" + cat)
+	g.hud.call("_close_sub")
+
+	# Windows.
+	g.hud.open_stats()
+	await shot("50_stats")
+	g.hud.close_top_window()
+	g.hud.open_finance()
+	await shot("51_finance")
+	g.hud.close_top_window()
+	w.take_loan()
+	fast_forward(31)
+	g.hud.open_finance()
+	await shot("52_finance_with_loan")
+	g.hud.close_top_window()
+	g.hud.open_labor()
+	await shot("53_labor")
+	g.hud.close_top_window()
+	print("showcase checks failed: %d" % _fails)

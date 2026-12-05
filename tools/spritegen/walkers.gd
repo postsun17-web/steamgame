@@ -48,6 +48,7 @@ func looks() -> Array[Dictionary]:
 	a[Roles.ARCHER] = {"top": "#7a6a4a", "bottom": "#4f4a44", "hat": "helmet", "item": "bow", "sash": "#2f7f86"}
 	a[Roles.RAIDER] = {"top": "#4a4a57", "bottom": "#3a3a44", "hat": "band", "band": "#a8472f", "item": "sword"}
 	a[Roles.CHILD] = {"top": "#e3c96a", "bottom": "#d5ccb6", "hat": "none", "small": true}
+	a[Roles.PERFORMER] = {"top": "#d9b24a", "bottom": "#b8553f", "hat": "band", "band": "#2f7f86", "sash": "#3f6fa8", "item": "scroll"}
 	return a
 
 

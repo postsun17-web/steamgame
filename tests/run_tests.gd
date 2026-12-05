@@ -16,6 +16,15 @@ func _init() -> void:
 	_test_map_kinds()
 	_test_i18n()
 	_test_tools()
+	_test_storage_rules()
+	_test_workshops()
+	_test_shops()
+	_test_manor()
+	_test_waterworks()
+	_test_city_actions()
+	_test_roaming()
+	_test_m2_save()
+	_test_sprites()
 	print("\n%d checks, %d failed, %.1fs" % [_checks, _fails, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(1 if _fails > 0 else 0)
 
@@ -230,8 +239,23 @@ func _test_i18n() -> void:
 		used["date.m%d" % (i + 1)] = "dates"
 	for i in 4:
 		used["season.%d" % i] = "dates"
-	for cat in ["tax", "wage", "upkeep", "build", "interest"]:
+	for cat in MenuData.LEDGER:
 		used["fin.cat." + cat] = "finance"
+	for s in MenuData.STAT_SERVICES:
+		used["svc." + s] = "statistics"
+	# Residents must be able to voice every unmet need, and every service walker has a
+	# line saying what it is doing.
+	for t in HousingDB.TIERS:
+		for need: String in t["needs"]:
+			if need != "road" and need != "block":
+				used["say.need." + need] = "speech bubbles"
+				used["gripe." + need] = "resident panel"
+	for id in BuildingDB.ids():
+		var sd := BuildingDB.get_def(id)
+		if sd.service != "" and sd.roamer_role >= 0:
+			used["act.roam_" + sd.service] = "walker panel"
+		if sd.consume != "":
+			used[Goods.name_key(sd.produce)] = "workshops"
 	for bus in Settings.BUSES:
 		used["set.vol." + bus] = "settings"
 	var missing: Array[String] = []
@@ -297,3 +321,369 @@ func _test_tools() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_saves/junk.naru"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://test_saves"))
 	SaveStore.DIR = old_dir
+
+
+# =======================================================================================
+# City management (M2)
+# =======================================================================================
+
+## A blank grass map with one straight road along y = 20, for testing one system at a time.
+func _flat() -> World:
+	var w := World.new()
+	w.init_map(48, 40)
+	w.terrain.fill(Terrain.GRASS)
+	w.fert.fill(2)
+	w.rng.seed = 99
+	w.money = 100000
+	for x in 48:
+		w.place_road(x, 20, Terrain.ROAD_DIRT, true)
+	w.entry = Vector2i(0, 20)
+	w.start = Vector2i(24, 20)
+	return w
+
+
+## A lived-in house with a full larder, so a test need not wait for migrants.
+func _settle(w: World, x: int, y: int, tier: int, pop: int) -> Building:
+	var h := w.place("house", x, y, true, false)
+	h.tier = tier
+	h.pop = pop
+	h.store["rice"] = 400
+	w.pop += pop
+	return h
+
+
+func _days(w: World, days: int) -> void:
+	_run(w, days * Balance.TICKS_PER_DAY)
+
+
+func _test_storage_rules() -> void:
+	print("storage rules")
+	var w := _flat()
+	var gran := w.place("granary", 10, 21, true, false)
+	var fs := w.place("foodstore", 13, 21, true, false)
+	var wh := w.place("warehouse", 16, 21, true, false)
+	var mk := w.place("market", 19, 21, true, false)
+	check(gran != null and fs != null and wh != null and mk != null, "storage buildings can be placed")
+	check(gran.add("fish", 10) == 0 and gran.add("rice", 10) == 10, "granary takes rice only")
+	check(fs.add("fish", 10) == 10 and fs.add("wood", 5) == 0, "food store takes any food but no goods")
+	check(wh.add("wood", 5) == 5 and wh.add("rice", 5) == 0, "warehouse takes goods but no food")
+	check(mk.def.is_vendor() and not mk.def.is_depot(), "a market is a vendor, not a storehouse")
+	check(WalkerSys.nearest_storage(w, Vector2i(10, 20), ["fish"], true) == fs, "fish goes past the granary to the food store")
+	check(WalkerSys.nearest_storage(w, Vector2i(30, 20), ["rice"], false) == gran, "rice is fetched from the granary")
+	check(w.stock("rice") == 10 and w.stock("fish") == 10 and w.stock("wood") == 5, "city stock counts storehouses")
+	check(w.take_stock("wood", 9) == 5 and w.stock("wood") == 0, "take_stock gives what there is")
+
+
+func _test_workshops() -> void:
+	print("workshops")
+	var w := _flat()
+	for i in 8:
+		_settle(w, 10 + i, 19, 1, 4)
+	var wh := w.place("warehouse", 10, 21, true, false)
+	wh.store["iron"] = 30
+	wh.store["wood"] = 40
+	var smithy := w.place("smithy", 13, 21, true, false)
+	var carp := w.place("carpentry", 16, 21, true, false)
+	var kiln := w.place("pottery", 19, 21, true, false)
+	_days(w, 70)
+	check(smithy.staff > 0 and carp.staff > 0, "workshops are staffed (%d, %d)" % [smithy.staff, carp.staff])
+	check(w.tools >= 6, "ironworks turn iron into farm tools (tools %d)" % w.tools)
+	check(wh.stored("iron") < 30, "iron was fetched from the warehouse (%d left)" % wh.stored("iron"))
+	check(w.materials >= 10, "carpenters turn wood into building materials (%d)" % w.materials)
+	check(wh.stored("pottery") + kiln.out_stock >= 8, "kiln fires pottery and it reaches the warehouse")
+	check(smithy.in_stock <= smithy.def.consume_n * Balance.INPUT_BATCHES, "workshops do not hoard raw material")
+
+	# Materials make construction cheaper and are used up by it.
+	var def := BuildingDB.get_def("market")
+	var have := w.materials
+	check(w.cost_of(def) == int(roundf(def.cost * (1.0 - Balance.MATERIALS_DISCOUNT))), "materials give a discount")
+	wh.store["wood"] = 100
+	var money := w.money
+	check(w.place("market", 30, 21) != null, "discounted building is placed")
+	check(w.money == money - w.cost_of(def) or w.money == money - int(roundf(def.cost * 0.8)), "discounted price is charged")
+	check(w.materials == have - w.materials_for(def), "building uses up materials (%d -> %d)" % [have, w.materials])
+	w.materials = 0
+	check(w.cost_of(def) == def.cost, "full price without materials")
+
+	# A workshop with nothing to work on says so and makes nothing.
+	var w2 := _flat()
+	for i in 4:
+		_settle(w2, 10 + i, 19, 1, 4)
+	w2.place("warehouse", 10, 21, true, false)
+	var idle := w2.place("pottery", 13, 21, true, false)
+	var told := [false]
+	w2.notice.connect(func(_k: String, key: String, _a: Array, _t: Vector2i) -> void:
+		if key == "notice.no_input":
+			told[0] = true)
+	_days(w2, 45)
+	check(idle.out_stock == 0 and w2.stock("pottery") == 0, "no pottery without wood")
+	check(told[0], "the player is told that a workshop lacks material")
+
+	# Farm tools raise the harvest and are worn out by it.
+	var plain := _flat()
+	var p1 := plain.place("paddy", 10, 21, true, false)
+	p1.grow = 1.0
+	plain.month = Balance.PADDY_HARVEST_MONTH
+	EconomySys.monthly(plain)
+	var tooled := _flat()
+	var p2 := tooled.place("paddy", 10, 21, true, false)
+	p2.grow = 1.0
+	tooled.tools = 10
+	tooled.month = Balance.PADDY_HARVEST_MONTH
+	EconomySys.monthly(tooled)
+	check(p1.out_stock > 0 and p2.out_stock > p1.out_stock, "tools raise the harvest (%d vs %d)" % [p2.out_stock, p1.out_stock])
+	check(tooled.tools == 10 - Balance.TOOLS_PER_HARVEST, "a harvest wears out tools")
+
+
+func _test_shops() -> void:
+	print("shops and supplies")
+	var w := _flat()
+	var houses: Array[Building] = []
+	for i in 6:
+		houses.append(_settle(w, 10 + i, 19, 3, 10))
+	var wh := w.place("warehouse", 10, 21, true, false)
+	wh.store["cloth"] = 40
+	wh.store["pottery"] = 40
+	var shop := w.place("shop", 13, 21, true, false)
+	_days(w, 28)
+	var clothed := 0
+	for h in houses:
+		if h.stored("cloth") > 0:
+			clothed += 1
+	check(clothed >= 4, "the shop sells cloth to tiled houses (%d of 6)" % clothed)
+	check(houses[0].stored("pottery") == 0, "small houses buy no pottery")
+	check(houses[0].svc.has("goods"), "a shop visit counts as a service")
+	check(int(w.ledger.get("commerce", 0)) > 0, "shop sales earn the city money")
+	check(wh.stored("cloth") < 40 and shop.buyer_out <= 1, "the shop restocks from the warehouse")
+
+	# A library needs paper every month.
+	var lib := w.place("library", 20, 21, true, false)
+	_days(w, 30)
+	check(lib.closed, "a library without paper closes")
+	wh.store["paper"] = 10
+	_days(w, 30)
+	check(not lib.closed, "paper reopens the library")
+	check(wh.stored("paper") == 10 - lib.def.supply_n, "the library uses paper (%d left)" % wh.stored("paper"))
+
+
+func _test_manor() -> void:
+	print("manor")
+	var w := _flat()
+	w.place("well", 15, 21, true, false)
+	for p: Vector2i in [Vector2i(11, 18), Vector2i(14, 18), Vector2i(11, 19), Vector2i(14, 19)]:
+		w.place("pagoda", p.x, p.y, true, false)
+	var group: Array[Building] = []
+	for j in 2:
+		for i in 2:
+			var h := _settle(w, 12 + i, 18 + j, 3, 10)
+			for s: String in ["market", "health", "safety", "edu", "religion"]:
+				h.svc[s] = 2000
+			h.store["cloth"] = 30
+			group.append(h)
+	w.recompute_layout()
+	check(HousingSys.land_value(w, group[0]) >= HousingDB.des_need(5), "pagodas raise land value (%d)" % HousingSys.land_value(w, group[0]))
+	check(HousingSys.target_tier(w, group[0]) == 4, "a tiled house in a ready block may grow (target %d)" % HousingSys.target_tier(w, group[0]))
+	group[3].svc.erase("edu")
+	_days(w, 10)
+	check(_count(w, "manor") == 0, "no manor while one of the four lacks a need")
+	for h: Building in w.buildings.values():
+		if h.def_id == "house":
+			h.svc["edu"] = 2000
+	_days(w, 10)
+	check(_count(w, "manor") == 1 and _count(w, "house") == 0, "four tiled houses merge into a manor")
+	var m: Building = null
+	for b: Building in w.buildings.values():
+		if b.def_id == "manor":
+			m = b
+	check(m != null and m.tier == 4 and m.pop >= 40, "the manor keeps the residents (%d)" % (m.pop if m != null else -1))
+	check(m != null and m.x == 12 and m.y == 18 and m.has_road, "the manor stands on the block and has road access")
+	check(m != null and m.stored("cloth") >= 100 and m.svc.has("religion"), "the manor keeps goods and services")
+	if m == null:
+		return
+	m.svc["culture"] = 2000
+	m.svc["book"] = 2000
+	m.store["pottery"] = 30
+	m.store["fish"] = 300
+	_days(w, 10)
+	check(m.tier == 5, "a manor with culture, books, pottery and varied food becomes a mansion (tier %d)" % m.tier)
+	check(m.pop <= HousingDB.cap(5), "mansion population within its capacity")
+	# Without services it sinks back and finally breaks up into four houses again.
+	m.svc.clear()
+	_days(w, Balance.DEVOLVE_GRACE_DAYS * 2 + 12)
+	check(_count(w, "manor") == 0 and _count(w, "house") == 4, "a neglected manor splits into four houses (%d manors, %d houses)" % [_count(w, "manor"), _count(w, "house")])
+	var people := 0
+	for b: Building in w.buildings.values():
+		if b.def.is_house():
+			people += b.pop
+			check(b.pop <= HousingDB.cap(maxi(1, b.tier)), "split house within capacity (%d in tier %d)" % [b.pop, b.tier])
+	check(people > 0 and people == w.pop, "nobody is lost in the books (%d houses, %d city)" % [people, w.pop])
+
+
+func _test_waterworks() -> void:
+	print("waterworks, pollution, road office")
+	var w := _flat()
+	w.place("reservoir", 10, 10, true, false)
+	for x in range(13, 19):
+		w.place("canal", x, 11, true, false)
+	var lone := w.place("canal", 30, 30, true, false)
+	var farm := w.place("field", 19, 12, true, false)
+	var dry_farm := w.place("field", 40, 30, true, false)
+	w.recompute_layout()
+	check(w.building_at(18, 11).stage == 1, "a canal joined to the reservoir carries water")
+	check(lone.stage == 0, "a canal on its own stays dry")
+	check(w.water_cov[11 * w.w + 20] > 0, "land beside a flowing canal has water")
+	check(w.water_cov[30 * w.w + 31] == 0, "a dry canal waters nothing")
+	check(w.irrigated(farm) and not w.irrigated(dry_farm), "only the farm by the canal is irrigated")
+	check(w.soil_quality(farm) >= w.soil_quality(dry_farm), "irrigation never hurts the soil")
+	w.fert.fill(1)
+	check(w.soil_quality(farm) > w.soil_quality(dry_farm), "irrigation improves ordinary soil")
+	w.terrain[30 * w.w + 31] = Terrain.RIVER
+	w.recompute_layout()
+	check(lone.stage == 1, "a canal beside a river carries water")
+	w.remove_building(w.building_at(13, 11), 0.0)
+	w.recompute_layout()
+	check(w.building_at(18, 11).stage == 0, "a cut canal runs dry")
+
+	w.place("smithy", 10, 21, true, false)
+	w.place("roadoffice", 30, 21, true, false)
+	w.recompute_layout()
+	check(w.pol[21 * w.w + 12] > 0 and w.pol[35 * w.w + 44] == 0, "workshops pollute the land around them only")
+	check(w.des[21 * w.w + 12] < 0, "pollution lowers land value")
+	check(w.fast[20 * w.w + 30] == 1 and w.fast[20 * w.w + 5] == 0, "a road office keeps nearby roads only")
+
+
+func _test_city_actions() -> void:
+	print("loans, festivals, fire")
+	var w := _flat()
+	w.money = 1000
+	check(w.take_loan() and w.money == 1000 + Balance.LOAN_UNIT and w.loan == Balance.LOAN_UNIT, "a loan pays out")
+	for i in Balance.LOAN_MAX_UNITS:
+		w.take_loan()
+	check(w.loan == Balance.LOAN_UNIT * Balance.LOAN_MAX_UNITS and not w.can_borrow(), "borrowing is capped")
+	var before := w.money
+	check(w.repay_loan() and w.money == before - Balance.LOAN_UNIT, "repaying costs the principal")
+	check(w.loan == Balance.LOAN_UNIT * (Balance.LOAN_MAX_UNITS - 1), "repaying lowers the debt")
+	_days(w, 30)
+	check(int(w.last_ledger.get("interest", 0)) < 0, "interest is charged every month (%d)" % int(w.last_ledger.get("interest", 0)))
+	check(int(FinanceSys.report(w, 12).get("interest", 0)) == int(w.last_ledger.get("interest", 0)), "the yearly report adds up finished months")
+
+	check(w.festival_block() == "festival.no_plaza", "no festival without a square")
+	w.place("plaza", 20, 21, true, false)
+	check(w.festival_block() == "festival.no_food", "no festival without food")
+	var fs := w.place("foodstore", 24, 21, true, false)
+	fs.store["rice"] = 100
+	check(w.festival_block() == "", "festival is possible")
+	var mood := w.sentiment
+	var money := w.money
+	check(w.hold_festival(), "festival is held")
+	check(w.sentiment > mood and w.money == money - Balance.FESTIVAL_COST, "festival cheers people and costs money")
+	check(fs.stored("rice") == 100 - Balance.FESTIVAL_FOOD, "festival uses food")
+	check(w.festival_block() == "festival.cooldown" and not w.hold_festival(), "festivals need a pause between them")
+	_days(w, 30)
+	check(w.festival_cd == Balance.FESTIVAL_COOLDOWN_MONTHS - 1, "the pause counts down monthly")
+
+	# Fire: a fireman's rounds clear the risk; without one a building burns in the end.
+	var f := _flat()
+	for i in 6:
+		_settle(f, 10 + i, 19, 1, 4)
+	var mk := f.place("market", 10, 21, true, false)
+	mk.fire_risk = 55.0
+	f.place("firehouse", 13, 21, true, false)
+	_days(f, 20)
+	check(mk.fire_risk == 0.0, "a passing fireman clears fire risk (%.0f)" % mk.fire_risk)
+	var g := _flat()
+	var lone := g.place("warehouse", 10, 21, true, false)
+	lone.fire_risk = 99.0
+	var months := 0
+	while g.buildings.has(lone.id) and months < 60:
+		HazardSys.monthly(g)
+		months += 1
+	check(not g.buildings.has(lone.id), "an unwatched building burns down sooner or later")
+	check(g.building_at(10, 21) == null and g.chronicle.size() == 1, "the fire clears the site and enters the chronicle")
+	var safe := _flat()
+	var young := safe.place("warehouse", 10, 21, true, false)
+	for i in 12:
+		HazardSys.monthly(safe)
+	check(safe.buildings.has(young.id) and young.fire_risk < Balance.FIRE_START_RISK, "a new building does not burn in its first year")
+
+
+func _test_roaming() -> void:
+	print("service walkers")
+	var w := _flat()
+	for i in 6:
+		_settle(w, 20 + i, 19, 2, 7)
+	var mk := w.place("market", 20, 21, true, false)
+	mk.store["rice"] = 200
+	w.place("clinic", 23, 21, true, false)
+	var seen := 0
+	var strayed := 0
+	for d in 150:
+		_days(w, 1)
+		for wk in w.walkers:
+			if wk.kind == Walker.Kind.ROAMER:
+				seen += 1
+				if wk.x < 14 or wk.x > 31:
+					strayed += 1
+	check(seen > 0, "service walkers go out")
+	check(strayed == 0, "service walkers keep to the streets with houses (%d of %d sightings far away)" % [strayed, seen])
+	var served := 0
+	for b: Building in w.buildings.values():
+		if b.def.is_house() and b.svc.has("market") and b.svc.has("health"):
+			served += 1
+	check(served == 6, "every house on the street is served (%d of 6)" % served)
+
+
+func _test_m2_save() -> void:
+	print("save of city management state")
+	var w := _flat()
+	w.tools = 7
+	w.materials = 33
+	w.loan = 4000
+	w.festival_cd = 5
+	var s := w.place("smithy", 10, 21, true, false)
+	s.in_stock = 9
+	s.fire_risk = 42.5
+	var lib := w.place("library", 13, 21, true, false)
+	lib.closed = true
+	var m := w.place("manor", 16, 18, true, false)
+	m.tier = 5
+	m.pop = 30
+	m.store["pottery"] = 4
+	w.place("reservoir", 30, 10, true, false)
+	w.place("canal", 33, 11, true, false)
+	var w2 := World.from_dict(bytes_to_var(var_to_bytes(w.to_dict())) as Dictionary)
+	check(w2.tools == 7 and w2.materials == 33 and w2.loan == 4000 and w2.festival_cd == 5, "city counters survive a save")
+	var s2 := w2.building_at(10, 21)
+	check(s2 != null and s2.in_stock == 9 and is_equal_approx(s2.fire_risk, 42.5), "workshop state survives a save")
+	check(w2.building_at(13, 21) != null and w2.building_at(13, 21).closed, "closed state survives a save")
+	var m2 := w2.building_at(17, 19)
+	check(m2 != null and m2.def_id == "manor" and m2.tier == 5 and m2.pop == 30 and m2.stored("pottery") == 4, "manor survives a save")
+	check(w2.building_at(33, 11) != null and w2.building_at(33, 11).stage == 1, "canal flow is rebuilt on load")
+
+
+## Every building and house tier must have its pictures in the generated atlas.
+func _test_sprites() -> void:
+	print("sprites")
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/generated/objects.json"))
+	check(parsed is Dictionary and (parsed as Dictionary).has("sprites"), "objects.json is readable")
+	if not (parsed is Dictionary):
+		return
+	var sprites: Dictionary = (parsed as Dictionary)["sprites"]
+	var missing: Array[String] = []
+	for id in BuildingDB.ids():
+		var d := BuildingDB.get_def(id)
+		if d.is_house():
+			continue
+		var n := maxi(1, d.variants)
+		if d.farm == "orchard":
+			n = 3
+		elif d.farm != "":
+			n = 4
+		for v in n:
+			if not sprites.has("%s_%d" % [d.sprite, v]):
+				missing.append("%s_%d" % [d.sprite, v])
+	for t in HousingDB.TIERS:
+		for v in int(t["variants"]):
+			if not sprites.has("%s_%d" % [t["sprite"], v]):
+				missing.append("%s_%d" % [t["sprite"], v])
+	check(missing.is_empty(), "sprites missing from the atlas: %s" % ", ".join(missing))

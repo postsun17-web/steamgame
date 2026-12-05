@@ -299,7 +299,7 @@ func _refresh_build() -> void:
 			elif err_seen == "":
 				err_seen = e
 			map.mark(t, e == "")
-		_plan_cost = _plan.size() * def.cost
+		_plan_cost = _plan.size() * w.cost_of(def)
 		_plan_ok = not _plan.is_empty() and w.can_afford(_plan_cost, def.wood * _plan.size(), def.stone * _plan.size())
 		if _plan.is_empty():
 			hint.emit(Lang.t(err_seen if err_seen != "" else def.name_key()), false)
@@ -310,7 +310,7 @@ func _refresh_build() -> void:
 		return
 	var o := build_origin(hover)
 	var err := w.can_place(def, o.x, o.y)
-	var affordable := w.can_afford(def.cost, def.wood, def.stone)
+	var affordable := w.can_afford(w.cost_of(def), def.wood, def.stone)
 	var ok := err == "" and affordable
 	for j in n:
 		for i in n:
@@ -325,14 +325,14 @@ func _refresh_build() -> void:
 		map.show_range(o.x, o.y, n, def.radius)
 	if err == "":
 		_plan.append(o)
-		_plan_cost = def.cost
+		_plan_cost = w.cost_of(def)
 	_plan_ok = ok
 	if err != "":
 		hint.emit(Lang.t(err), false)
 	elif not affordable:
 		hint.emit(Lang.t("err.no_funds"), false)
 	else:
-		var text := Lang.t("hint.cost", [def.name_key(), def.cost])
+		var text := Lang.t("hint.cost", [def.name_key(), w.cost_of(def)])
 		if def.needs_road and not _would_touch_road(o):
 			text += "\n" + Lang.t("hint.no_road_near")
 		hint.emit(text, true)

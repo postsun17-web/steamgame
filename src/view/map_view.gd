@@ -32,6 +32,7 @@ var _anim: float = 0.0
 var _overlay_dirty: bool = false
 var _range_cells: Array[Vector2i] = []
 var _status_dirty: bool = true
+var _select: Rect2i = Rect2i()     # footprint of the selected building (zero size = none)
 
 
 func _init() -> void:
@@ -209,7 +210,36 @@ func sprite_name(b: Building) -> String:
 		return "%s_%d" % [tr["sprite"], b.variant % int(tr["variants"])]
 	if d.farm != "":
 		return "%s_%d" % [d.sprite, clampi(b.stage, 0, 3)]
+	if d.effect == "canal":
+		return "canal_%d" % _canal_shape(b.x, b.y)
 	return "%s_%d" % [d.sprite, b.variant % maxi(1, d.variants)]
+
+
+func _carries_water(x: int, y: int) -> bool:
+	if not world.inb(x, y):
+		return false
+	if world.terrain[y * world.w + x] == Terrain.RIVER:
+		return true
+	var o := world.building_at(x, y)
+	return o != null and (o.def.effect == "canal" or o.def_id == "reservoir")
+
+
+## 0 = channel along x, 1 = along y, 2 = junction or bend.
+func _canal_shape(x: int, y: int) -> int:
+	var along_x := _carries_water(x - 1, y) or _carries_water(x + 1, y)
+	var along_y := _carries_water(x, y - 1) or _carries_water(x, y + 1)
+	if along_x and along_y:
+		return 2
+	return 1 if along_y else 0
+
+
+func _refresh_canals_near(b: Building) -> void:
+	var n := b.def.size
+	for j in range(b.y - 1, b.y + n + 1):
+		for i in range(b.x - 1, b.x + n + 1):
+			var o := world.building_at(i, j)
+			if o != null and o != b and o.def.effect == "canal":
+				_refresh_building(o)
 
 
 func _place_sprite(sp: Sprite2D, sp_name: String, x: int, y: int, n: int, flat: bool) -> void:
@@ -232,13 +262,15 @@ func _on_building_added(b: Building) -> void:
 	else:
 		sorted.add_child(sp)
 	_bsprites[b.id] = sp
-	if b.def.farm != "" and Assets.has_sprite("farmhut_0"):
+	if b.def.farm != "" and b.def.flat and Assets.has_sprite("farmhut_0"):
 		var hut := Sprite2D.new()
 		hut.centered = false
 		sorted.add_child(hut)
 		_place_sprite(hut, "farmhut_0", b.x, b.y, 1, false)
 		_bextra[b.id] = hut
 	_refresh_building(b)
+	if b.def.effect == "canal" or b.def_id == "reservoir":
+		_refresh_canals_near(b)
 	_overlay_dirty = true
 	_status_dirty = true
 
@@ -248,7 +280,13 @@ func _refresh_building(b: Building) -> void:
 	if sp == null:
 		return
 	_place_sprite(sp, sprite_name(b), b.x, b.y, b.def.size, b.def.flat)
-	sp.modulate = Color(0.72, 0.72, 0.78) if b.paused else Color.WHITE
+	if b.paused:
+		sp.modulate = Color(0.72, 0.72, 0.78)
+	elif b.def.effect == "canal" and b.stage == 0:
+		# A canal that reaches no water lies dry.
+		sp.modulate = Color(0.86, 0.74, 0.56)
+	else:
+		sp.modulate = Color.WHITE
 
 
 func _on_building_changed(b: Building) -> void:
@@ -263,6 +301,8 @@ func _on_building_removed(b: Building) -> void:
 	if _bextra.has(b.id):
 		(_bextra[b.id] as Node).queue_free()
 		_bextra.erase(b.id)
+	if b.def.effect == "canal" or b.def_id == "reservoir":
+		_refresh_canals_near(b)
 	_overlay_dirty = true
 	_status_dirty = true
 
@@ -401,6 +441,44 @@ func _paint_overlay() -> void:
 	for c in _range_cells:
 		if tint.get_cell_source_id(c) < 0:
 			tint.set_cell(c, 0, white, 8)
+	_fade_buildings()
+
+
+## While an overlay is shown the buildings turn see-through so the colours on the ground
+## can be read; the buildings an overlay is about (its service, its polluters) stay solid.
+func _fade_buildings() -> void:
+	var on := overlay != "none"
+	# The land is dimmed a little so the overlay colours stand out against the grass.
+	var land := Color(0.6, 0.62, 0.68) if on else Color.WHITE
+	ground.modulate = land
+	roads.modulate = land
+	flats.modulate = land
+	nature.modulate = land
+	for id in _bsprites:
+		var alpha_now := 1.0
+		if on:
+			var b: Building = world.buildings.get(id)
+			if b != null and not b.def.flat and not _overlay_source(b):
+				alpha_now = 0.4
+		(_bsprites[id] as Sprite2D).self_modulate.a = alpha_now
+		if _bextra.has(id):
+			(_bextra[id] as Sprite2D).self_modulate.a = alpha_now
+
+
+func _overlay_source(b: Building) -> bool:
+	var d := b.def
+	match overlay:
+		"water":
+			return d.radius_service == "water"
+		"food":
+			return d.service == "food"
+		"edu", "health", "religion", "safety", "fire":
+			return d.service == overlay
+		"pol":
+			return d.pollute > 0
+		"des":
+			return d.des >= 3 and not d.is_house()
+	return false
 
 
 func _overlay_alt(x: int, y: int) -> int:
@@ -413,7 +491,7 @@ func _overlay_alt(x: int, y: int) -> int:
 			var b := world.building_at(x, y)
 			if world.water_cov[i] > 0:
 				return 1
-			return 6 if b != null and b.def.is_house() else 0
+			return 6 if b != null and b.def.is_house() and not HousingSys.watered(world, b) else 0
 		"des":
 			if not Terrain.is_land(t):
 				return 0
@@ -448,22 +526,79 @@ func _overlay_alt(x: int, y: int) -> int:
 			if months >= 0.5:
 				return 4
 			return 6
+		"edu", "health", "religion", "safety":
+			# Houses by how long the service will last; its buildings in blue.
+			var b := world.building_at(x, y)
+			if b == null:
+				return 0
+			if b.def.service == overlay:
+				return 1
+			if not b.def.is_house() or b.pop <= 0:
+				return 0
+			var days := int(b.svc.get(overlay, 0))
+			if days <= 0:
+				return 6
+			return 2 if days > Balance.SERVICE_DAYS / 3 else 4
+		"fire":
+			var b := world.building_at(x, y)
+			if b == null:
+				return 0
+			if b.def.service == "fire":
+				return 1
+			if HazardSys.fire_rate(b) <= 0.0 or b.def.unique:
+				return 0
+			if b.fire_risk >= Balance.FIRE_WARN_RISK:
+				return 6
+			if b.fire_risk >= 30.0:
+				return 5
+			return 4 if b.fire_risk >= 12.0 else 2
+		"pol":
+			var p := world.pol[i]
+			if p <= 0:
+				return 0
+			if p >= 5:
+				return 6
+			return 5 if p >= 3 else 4
+		"labor":
+			# Workplaces by how many of their posts are filled.
+			var b := world.building_at(x, y)
+			if b == null or b.def.workers <= 0:
+				return 0
+			if b.paused or not b.has_road:
+				return 9
+			var ratio := b.staff_ratio()
+			if ratio >= 1.0:
+				return 2
+			return 4 if ratio >= 0.5 else 6
+		"growth":
+			# Houses that can still grow (green), are settled (yellow) or are slipping (red).
+			var b := world.building_at(x, y)
+			if b == null or not b.def.is_house() or b.pop <= 0:
+				return 0
+			if b.devolve_days > 0:
+				return 6
+			if b.tier >= HousingDB.MAX_TIER:
+				return 1
+			return 2 if b.missing.is_empty() else (4 if b.missing.size() <= 2 else 5)
 	return 0
 
 
 func clear_marks() -> void:
 	marks.clear()
 	ghost.visible = false
+	if _select.size.x != 0:
+		_select = Rect2i()
+		_status_dirty = true
 
 
 func mark(cell: Vector2i, ok: bool) -> void:
 	marks.set_cell(cell, 0, Assets.MARK_VALID if ok else Assets.MARK_INVALID)
 
 
+## Outlines the footprint of the selected building (drawn above it, so it stays visible).
 func mark_select(x: int, y: int, n: int) -> void:
-	for j in n:
-		for i in n:
-			marks.set_cell(Vector2i(x + i, y + j), 0, Assets.MARK_SELECT)
+	_select = Rect2i(x, y, n, n)
+	_status_dirty = true
 
 
 func show_ghost(sp_name: String, x: int, y: int, ok: bool) -> void:
@@ -485,6 +620,14 @@ class StatusMarks:
 	func _draw() -> void:
 		if view == null or view.world == null:
 			return
+		var sel := view._select
+		if sel.size.x > 0:
+			var ring := PackedVector2Array([
+				Iso.top(sel.position.x, sel.position.y), Iso.top(sel.end.x, sel.position.y),
+				Iso.top(sel.end.x, sel.end.y), Iso.top(sel.position.x, sel.end.y),
+				Iso.top(sel.position.x, sel.position.y)])
+			draw_polyline(ring, Color(0.1, 0.08, 0.06, 0.85), 4.0)
+			draw_polyline(ring, Color(1.0, 0.86, 0.4), 2.0)
 		for b: Building in view.world.buildings.values():
 			var d := b.def
 			var col := Color(0, 0, 0, 0)
@@ -492,6 +635,10 @@ class StatusMarks:
 				col = Color(0.95, 0.3, 0.25)
 			elif b.paused:
 				col = Color(0.6, 0.6, 0.66)
+			elif b.closed:
+				col = Color(0.75, 0.5, 0.9)
+			elif b.fire_risk >= Balance.FIRE_WARN_RISK:
+				col = Color(1.0, 0.5, 0.15)
 			elif d.workers > 0 and b.staff == 0 and not d.is_house():
 				col = Color(1.0, 0.8, 0.25)
 			if col.a == 0.0:

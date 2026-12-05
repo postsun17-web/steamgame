@@ -40,6 +40,13 @@ var _windows: Array[Dialog] = []
 var _window_refresh: Dictionary = {}
 var _tick: float = 0.0
 var _slow: float = 0.0
+var _bubble: PanelContainer
+var _bubble_label: Label
+var _bubble_wk: Walker
+var _bubble_left: float = -4.0
+
+const BUBBLE_SECONDS := 4.5
+const BUBBLE_GAP := 6.0
 
 
 func _init(g: Game) -> void:
@@ -174,6 +181,9 @@ func _build_right() -> void:
 	var fin := UI.button(Lang.t("hud.finance"), open_finance)
 	fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(fin)
+	var lab := UI.button(Lang.t("hud.labor"), open_labor)
+	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row2.add_child(lab)
 	_overlay_btn = OptionButton.new()
 	_overlay_btn.focus_mode = Control.FOCUS_NONE
 	_overlay_btn.tooltip_text = Lang.t("hud.overlay")
@@ -285,6 +295,15 @@ func _build_floating() -> void:
 	_toast_label = UI.label("", 16, UI.GOLD)
 	_toast.add_child(_toast_label)
 
+	_bubble = UI.panel("tip", 4)
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.visible = false
+	root.add_child(_bubble)
+	root.move_child(_bubble, 0)
+	_bubble_label = UI.label("", 13)
+	_bubble.add_child(_bubble_label)
+	_bubble_wk = null
+
 
 # =======================================================================================
 # Build menu
@@ -312,7 +331,7 @@ func _toggle_cat(cat: String) -> void:
 				sp = "house1_0"
 			elif d.farm != "":
 				sp = d.sprite + "_2"
-			_add_item(Lang.t(d.name_key()), d.cost, Assets.sprite(sp), game.tools.set_build.bind(d.id), describe_def(d))
+			_add_item(Lang.t(d.name_key()), world().cost_of(d), Assets.sprite(sp), game.tools.set_build.bind(d.id), describe_def(d))
 	_sub.visible = true
 	_sub.reset_size()
 
@@ -357,7 +376,7 @@ func _on_tool_changed() -> void:
 ## One paragraph describing a building type: cost, workers, upkeep and where it can go.
 func describe_def(d: BuildingDef) -> String:
 	var parts: Array[String] = []
-	var cost := Lang.t("unit.coins", [d.cost])
+	var cost := Lang.t("unit.coins", [world().cost_of(d)])
 	if d.wood > 0:
 		cost += " · " + Lang.t("info.wood_n", [d.wood])
 	if d.stone > 0:
@@ -367,6 +386,10 @@ func describe_def(d: BuildingDef) -> String:
 		parts.append(Lang.t("info.workers_need", [d.workers]))
 	if d.upkeep > 0:
 		parts.append(Lang.t("info.upkeep", [d.upkeep]))
+	if d.consume != "":
+		parts.append(Lang.t("info.uses", [Goods.name_key(d.consume), d.consume_n]))
+	if d.supply != "":
+		parts.append(Lang.t("info.supply", [Goods.name_key(d.supply), d.supply_n]))
 	var s := Lang.t(d.desc_key()) + "\n" + "  ·  ".join(parts)
 	if d.place != "land":
 		s += "\n" + Lang.t("place." + d.place)
@@ -395,6 +418,7 @@ func _process(delta: float) -> void:
 				(_window_refresh[d] as Callable).call()
 			else:
 				_window_refresh.erase(d)
+	_update_bubble(delta)
 	# Notices fade out after a while.
 	for n in _notices.get_children():
 		var left: float = n.get_meta("ttl", 0.0) - delta
@@ -563,9 +587,14 @@ func _fill_building(b: Building) -> void:
 		if b.pop > 0:
 			var months := float(b.stored_food()) / maxf(1.0, b.pop * Balance.FOOD_PER_PERSON_MONTH)
 			_line(Lang.t("info.larder", [b.stored_food(), "%.1f" % months]), UI.RED if months < 0.3 else UI.PAPER)
-			if w.water_cov[b.y * w.w + b.x] <= 0:
+			if not HousingSys.watered(w, b):
 				_line(Lang.t("info.no_water"), UI.YELLOW)
-			_line(Lang.t("info.house_tax", ["%.1f" % (b.pop * HousingDB.tax(b.tier) * w.tax_rate / float(Balance.BASE_TAX_RATE))]), UI.DIM, 13)
+			if b.tier >= 3:
+				_line(Lang.t("info.house_goods", [b.stored("cloth"), b.stored("pottery")]), UI.DIM, 13)
+			var tax := b.pop * HousingDB.tax(b.tier) * w.tax_rate / float(Balance.BASE_TAX_RATE)
+			if b.svc.has("tax"):
+				tax *= 1.0 + Balance.TAX_OFFICE_BONUS
+			_line(Lang.t("info.house_tax", ["%.1f" % tax]), UI.DIM, 13)
 		else:
 			_line(Lang.t("info.empty_lot"), UI.DIM)
 		if b.tier >= HousingDB.MAX_TIER:
@@ -573,22 +602,55 @@ func _fill_building(b: Building) -> void:
 		elif not b.missing.is_empty():
 			var names: Array[String] = []
 			for m in b.missing:
-				names.append(Lang.t("need." + m))
+				if m == "des":
+					names.append(Lang.t("need.des_n", [HousingDB.des_need(b.tier + 1), HousingSys.land_value(w, b)]))
+				else:
+					names.append(Lang.t("need." + m))
 			_line(Lang.t("info.missing", [", ".join(names)]), UI.YELLOW)
+		if b.fire_risk >= 30.0:
+			_line(Lang.t("info.fire_risk", [int(b.fire_risk)]), UI.RED if b.fire_risk >= Balance.FIRE_WARN_RISK else UI.YELLOW, 13)
 	else:
 		if d.workers > 0:
 			_line(Lang.t("info.workers", [b.staff, d.workers]), UI.YELLOW if b.staff < d.workers else UI.PAPER)
 		if d.farm != "":
 			_line(Lang.t("info.crop", [int(b.grow * 100.0), int(w.soil_quality(b) * 100.0)]))
 			var months: Array[String] = []
-			if d.farm == "paddy":
-				months.append(Lang.t("date.m%d" % Balance.PADDY_HARVEST_MONTH))
-			else:
+			if d.farm == "field":
 				for m in Balance.FIELD_HARVEST_MONTHS:
 					months.append(Lang.t("date.m%d" % m))
+			else:
+				months.append(Lang.t("date.m%d" % Balance.PADDY_HARVEST_MONTH))
 			_line(Lang.t("info.harvest_in", [", ".join(months)]), UI.DIM, 13)
+			if w.irrigated(b):
+				_line(Lang.t("info.irrigated"), UI.GREEN, 13)
 		elif d.produce != "" and d.cycle_days > 0:
 			_line(Lang.t("info.producing", [Goods.name_key(d.produce), int(b.prog * 100.0)]))
+			if d.consume != "":
+				_line(Lang.t("info.input", [Goods.name_key(d.consume), b.in_stock, d.consume_n]),
+					UI.YELLOW if b.in_stock < d.consume_n else UI.PAPER)
+		if d.supply != "":
+			_line(Lang.t("info.closed" if b.closed else "info.supplied", [Goods.name_key(d.supply), d.supply_n]),
+				UI.RED if b.closed else UI.DIM, 13)
+		if d.effect == "canal":
+			_line(Lang.t("info.canal_flow" if b.stage > 0 else "info.canal_dry"), UI.GREEN if b.stage > 0 else UI.YELLOW)
+		if d.radius_service == "roads":
+			_line(Lang.t("info.road_radius", [d.radius]), UI.DIM, 13)
+		if d.effect == "festival":
+			var why := w.festival_block()
+			if why == "festival.cooldown":
+				_line(Lang.t(why, [w.festival_cd]), UI.DIM, 13)
+			elif why != "":
+				_line(Lang.t(why), UI.YELLOW, 13)
+			var fb := UI.button(Lang.t("festival.hold", [Balance.FESTIVAL_COST, Balance.FESTIVAL_FOOD]), func() -> void:
+				if w.hold_festival():
+					Sfx.play("notice_good")
+				else:
+					Sfx.play("error")
+				_refresh_selection())
+			fb.disabled = why != ""
+			_sel_body.add_child(fb)
+		if b.fire_risk >= 30.0:
+			_line(Lang.t("info.fire_risk", [int(b.fire_risk)]), UI.RED if b.fire_risk >= Balance.FIRE_WARN_RISK else UI.YELLOW, 13)
 		if b.out_stock > 0:
 			_line(Lang.t("info.waiting", [Goods.name_key(d.produce), b.out_stock]))
 		if d.is_storage():
@@ -654,7 +716,7 @@ func _fill_walker(wk: Walker) -> void:
 		Walker.Kind.PORTER:
 			act = "act.carry" if wk.state == Walker.State.OUT else "act.return"
 		Walker.Kind.BUYER:
-			act = "act.buy" if wk.state == Walker.State.OUT else "act.buy_back"
+			act = ("act.buy" if wk.state == Walker.State.OUT else "act.buy_back") if wk.good == "" else ("act.fetch" if wk.state == Walker.State.OUT else "act.fetch_back")
 	var act_args: Array = []
 	if wk.kind == Walker.Kind.PORTER:
 		act_args = [Goods.name_key(wk.good), wk.amount, dest.def.name_key() if dest != null else "b.warehouse"]
@@ -668,7 +730,7 @@ func _fill_walker(wk: Walker) -> void:
 		if house.hungry_days > 3:
 			mood -= 25.0
 			complaints.append(Lang.t("gripe.food"))
-		if w.water_cov[house.y * w.w + house.x] <= 0:
+		if not HousingSys.watered(w, house):
 			mood -= 8.0
 			complaints.append(Lang.t("gripe.water"))
 		for m in house.missing:
@@ -746,15 +808,17 @@ func _kv(grid: GridContainer, key: String, value: String, color: Color = UI.PAPE
 
 func open_stats() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("stats.title"), Vector2(380, 0), false)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 4)
-	d.body.add_child(grid)
+	var d := Dialog.new(Lang.t("stats.title"), Vector2(640, 0), false)
+	# Two columns so the window stays within a 720p screen: people on the left, stock on the right.
+	var cols := UI.hbox(18)
+	d.body.add_child(cols)
+	var grid := _stat_grid(cols)
+	cols.add_child(VSeparator.new())
+	var goods := _stat_grid(cols)
 	_open_window(d, func() -> void:
 		var w := world()
 		UI.clear(grid)
+		UI.clear(goods)
 		_kv(grid, Lang.t("stats.pop"), "%s / %s" % [Lang.num(w.pop), Lang.num(w.housing_cap)])
 		var tiers := {}
 		for b: Building in w.buildings.values():
@@ -769,6 +833,16 @@ func open_stats() -> void:
 		var idle := maxi(0, w.workforce - w.employed)
 		_kv(grid, Lang.t("stats.unemployed"), Lang.num(idle), UI.YELLOW if w.workforce > 0 and idle * 100 / maxi(1, w.workforce) > 15 else UI.PAPER)
 		_kv(grid, Lang.t("stats.mood"), str(int(w.sentiment)))
+		var cov := FinanceSys.coverage(w)
+		for s: String in MenuData.STAT_SERVICES:
+			if cov.has(s) or s == "water":
+				_kv(grid, "  " + Lang.t("svc." + s), "%d%%" % int(float(cov.get(s, 0.0)) * 100.0))
+		goods.add_child(UI.label(Lang.t("stats.stock"), 14, UI.GOLD))
+		goods.add_child(Control.new())
+		if w.tools > 0:
+			_kv(goods, "  " + Lang.t("good.tools"), Lang.num(w.tools))
+		if w.materials > 0:
+			_kv(goods, "  " + Lang.t("good.materials"), Lang.num(w.materials))
 		for g in Goods.ALL:
 			var n := w.stock(g)
 			if Goods.is_food(g):
@@ -777,18 +851,58 @@ func open_stats() -> void:
 					if b.def.store_food > 0:
 						n += b.stored(g)
 			if n > 0:
-				_kv(grid, Lang.t(Goods.name_key(g)), Lang.num(n)))
+				_kv(goods, "  " + Lang.t(Goods.name_key(g)), Lang.num(n)))
+
+
+func _stat_grid(parent: Node) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	grid.add_theme_constant_override("h_separation", 24)
+	grid.add_theme_constant_override("v_separation", 4)
+	parent.add_child(grid)
+	return grid
+
+
+func _step_row(parent: Node, caption: String, value: Label, change: Callable, refresh: Callable) -> void:
+	var row := UI.hbox(8)
+	parent.add_child(row)
+	var name_l := UI.label(caption, 15)
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(name_l)
+	var minus := UI.button("−", func() -> void:
+		change.call(-1)
+		refresh.call())
+	minus.custom_minimum_size = Vector2(32, 26)
+	row.add_child(minus)
+	value.custom_minimum_size.x = 64
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(value)
+	var plus := UI.button("+", func() -> void:
+		change.call(1)
+		refresh.call())
+	plus.custom_minimum_size = Vector2(32, 26)
+	row.add_child(plus)
+
+
+func _signed(v: int) -> String:
+	return ("+" if v > 0 else "") + Lang.num(v)
 
 
 func open_finance() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("fin.title"), Vector2(420, 0), false)
+	var d := Dialog.new(Lang.t("fin.title"), Vector2(440, 0), false)
 	var tax_l := UI.label("", 15)
 	var wage_l := UI.label("", 15)
-	var rows: Array = [
-		[Lang.t("fin.tax_rate"), tax_l, func(dv: int) -> void: world().tax_rate = clampi(world().tax_rate + dv, Balance.TAX_MIN, Balance.TAX_MAX)],
-		[Lang.t("fin.wage"), wage_l, func(dv: int) -> void: world().wage = clampi(world().wage + dv, 4, 30)],
-	]
+	var loan_l := UI.label("", 14)
+	var borrow := UI.button(Lang.t("fin.borrow", [Balance.LOAN_UNIT]), func() -> void: pass)
+	var repay := UI.button(Lang.t("fin.repay", [Balance.LOAN_UNIT]), func() -> void: pass)
+	var period := OptionButton.new()
+	period.focus_mode = Control.FOCUS_NONE
+	period.add_item(Lang.t("fin.last_month"), 0)
+	period.add_item(Lang.t("fin.this_month"), 1)
+	period.add_item(Lang.t("fin.last_year"), 2)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 24)
@@ -797,39 +911,174 @@ func open_finance() -> void:
 		var w := world()
 		tax_l.text = "%d%%" % w.tax_rate
 		wage_l.text = Lang.t("unit.coins", [w.wage])
+		loan_l.text = Lang.t("fin.loan", [w.loan, int(Balance.LOAN_INTEREST_YEAR * 100.0)])
+		loan_l.add_theme_color_override("font_color", UI.YELLOW if w.loan > 0 else UI.DIM)
+		borrow.disabled = not w.can_borrow()
+		repay.disabled = w.loan <= 0 or w.money < Balance.LOAN_UNIT
 		UI.clear(grid)
 		_kv(grid, Lang.t("fin.treasury"), Lang.t("unit.coins", [w.money]), UI.RED if w.money < 0 else UI.GOLD)
-		grid.add_child(UI.heading(Lang.t("fin.last_month"), 14))
-		grid.add_child(UI.gap(1))
-		var total := 0
-		for cat in ["tax", "wage", "upkeep", "build", "interest"]:
-			var v := int(w.last_ledger.get(cat, 0))
-			total += v
+		var book: Dictionary = w.last_ledger
+		if period.selected == 1:
+			book = w.ledger
+		elif period.selected == 2:
+			book = FinanceSys.report(w, 12)
+		var income := 0
+		var spending := 0
+		for cat in MenuData.LEDGER:
+			var v := int(book.get(cat, 0))
+			if v > 0:
+				income += v
+			else:
+				spending += v
 			if v != 0 or cat == "tax" or cat == "wage" or cat == "upkeep":
-				_kv(grid, Lang.t("fin.cat." + cat), ("+" if v > 0 else "") + Lang.num(v), UI.GREEN if v > 0 else (UI.RED if v < 0 else UI.PAPER))
-		_kv(grid, Lang.t("fin.balance"), ("+" if total > 0 else "") + Lang.num(total), UI.GREEN if total >= 0 else UI.RED)
-	for r in rows:
-		var row := UI.hbox(8)
-		d.body.add_child(row)
-		var name_l := UI.label(r[0], 15)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name_l)
-		var change: Callable = r[2]
-		var minus := UI.button("−", func() -> void:
-			change.call(-1)
-			refresh.call())
-		minus.custom_minimum_size = Vector2(32, 26)
-		row.add_child(minus)
-		var val: Label = r[1]
-		val.custom_minimum_size.x = 64
-		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		row.add_child(val)
-		var plus := UI.button("+", func() -> void:
-			change.call(1)
-			refresh.call())
-		plus.custom_minimum_size = Vector2(32, 26)
-		row.add_child(plus)
-	d.body.add_child(UI.text(Lang.t("fin.hint"), 400, 13, UI.DIM))
+				_kv(grid, Lang.t("fin.cat." + cat), _signed(v), UI.GREEN if v > 0 else (UI.RED if v < 0 else UI.PAPER))
+		_kv(grid, Lang.t("fin.income"), _signed(income), UI.GREEN)
+		_kv(grid, Lang.t("fin.spending"), _signed(spending), UI.RED if spending < 0 else UI.PAPER)
+		var total := income + spending
+		_kv(grid, Lang.t("fin.balance"), _signed(total), UI.GREEN if total >= 0 else UI.RED)
+	_step_row(d.body, Lang.t("fin.tax_rate"), tax_l, func(dv: int) -> void:
+		world().tax_rate = clampi(world().tax_rate + dv, Balance.TAX_MIN, Balance.TAX_MAX), refresh)
+	_step_row(d.body, Lang.t("fin.wage"), wage_l, func(dv: int) -> void:
+		world().wage = clampi(world().wage + dv, 4, 30), refresh)
+	d.body.add_child(UI.text(Lang.t("fin.hint"), 420, 13, UI.DIM))
 	d.body.add_child(HSeparator.new())
+	d.body.add_child(loan_l)
+	var loan_row := UI.hbox(8)
+	d.body.add_child(loan_row)
+	borrow.pressed.connect(func() -> void:
+		if world().take_loan():
+			Sfx.play("coin")
+		refresh.call())
+	repay.pressed.connect(func() -> void:
+		if world().repay_loan():
+			Sfx.play("coin")
+		refresh.call())
+	loan_row.add_child(borrow)
+	loan_row.add_child(repay)
+	d.body.add_child(HSeparator.new())
+	period.item_selected.connect(func(_i: int) -> void:
+		Sfx.play("click")
+		refresh.call())
+	d.body.add_child(period)
 	d.body.add_child(grid)
 	_open_window(d, refresh)
+
+
+## Which trades get workers first when hands are short.
+func open_labor() -> void:
+	close_top_window()
+	var d := Dialog.new(Lang.t("labor.title"), Vector2(420, 0), false)
+	d.body.add_child(UI.text(Lang.t("labor.hint"), 400, 13, UI.DIM))
+	var summary := UI.label("", 14)
+	d.body.add_child(summary)
+	var list := UI.vbox(4)
+	d.body.add_child(list)
+	var shown: Array = [[]]
+	var refresh := func() -> void:
+		var w := world()
+		summary.text = Lang.t("labor.summary", [w.employed, w.workforce, w.jobs])
+		var staff := {}
+		var need := {}
+		for b: Building in w.buildings.values():
+			if b.def.workers > 0:
+				staff[b.def.cat] = int(staff.get(b.def.cat, 0)) + b.staff
+				need[b.def.cat] = int(need.get(b.def.cat, 0)) + b.def.workers
+		var order: Array = []
+		for cat in w.labor_priority:
+			if need.has(cat):
+				order.append(cat)
+		var sig: Array = [order, staff, need]
+		if str(sig) == str(shown[0]):
+			return
+		shown[0] = sig
+		UI.clear(list)
+		for i in order.size():
+			var cat: String = order[i]
+			var row := UI.hbox(8)
+			list.add_child(row)
+			row.add_child(UI.label("%d." % (i + 1), 14, UI.DIM))
+			var name_l := UI.label(Lang.t("cat." + cat), 15)
+			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name_l)
+			var full: bool = int(staff[cat]) >= int(need[cat])
+			var cnt := UI.label("%d / %d" % [staff[cat], need[cat]], 14, UI.PAPER if full else UI.YELLOW)
+			cnt.custom_minimum_size.x = 70
+			cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(cnt)
+			var up := UI.button("▲", move_labor.bind(cat, -1))
+			up.custom_minimum_size = Vector2(32, 26)
+			up.disabled = i == 0
+			row.add_child(up)
+			var down := UI.button("▼", move_labor.bind(cat, 1))
+			down.custom_minimum_size = Vector2(32, 26)
+			down.disabled = i == order.size() - 1
+			row.add_child(down)
+		if order.is_empty():
+			list.add_child(UI.label(Lang.t("labor.none"), 14, UI.DIM))
+	_open_window(d, refresh)
+
+
+## Moves a category one place up (-1) or down (+1) among the categories that have jobs.
+func move_labor(cat: String, dir: int) -> void:
+	var w := world()
+	var used := {}
+	for b: Building in w.buildings.values():
+		if b.def.workers > 0:
+			used[b.def.cat] = true
+	var lp := w.labor_priority
+	var i := lp.find(cat)
+	var j := i + dir
+	while j >= 0 and j < lp.size() and not used.has(lp[j]):
+		j += dir
+	if i < 0 or j < 0 or j >= lp.size():
+		return
+	lp[i] = lp[j]
+	lp[j] = cat
+	w.labor_dirty = true
+	EconomySys.assign_labor(w)
+	for d in _window_refresh.keys():
+		if is_instance_valid(d):
+			(_window_refresh[d] as Callable).call()
+
+
+# =======================================================================================
+# Speech bubbles
+# =======================================================================================
+
+## What a townsperson says out loud: their household's most pressing want, else small talk.
+func bubble_line(wk: Walker) -> String:
+	var home: Building = world().buildings.get(wk.home)
+	if home != null and home.def.is_house():
+		if home.hungry_days > 3 and Lang.has("say.need.food"):
+			return Lang.t("say.need.food")
+		for m in home.missing:
+			if Lang.has("say.need." + m):
+				return Lang.t("say.need." + m)
+	return say_line(wk)
+
+
+func _update_bubble(delta: float) -> void:
+	_bubble_left -= delta
+	if _bubble_left <= 0.0:
+		_bubble.visible = false
+		_bubble_wk = null
+		if _bubble_left < -BUBBLE_GAP and game.speed() > 0 and not game.modal:
+			_bubble_left = 0.0
+			var pool: Array[Walker] = []
+			var view := game.cam.view_rect().grow(-40.0)
+			for wk in world().walkers:
+				if wk.kind == Walker.Kind.STROLLER and view.has_point(game.map.walker_pos(wk)):
+					pool.append(wk)
+			if not pool.is_empty():
+				_bubble_wk = pool[randi() % pool.size()]
+				_bubble_label.text = bubble_line(_bubble_wk)
+				_bubble_left = BUBBLE_SECONDS
+				_bubble.visible = true
+				_bubble.reset_size()
+	if _bubble_wk != null:
+		if _bubble_wk.dead:
+			_bubble_left = 0.0
+			return
+		var p := root.to_ui(game.cam.map_to_screen(game.map.walker_pos(_bubble_wk) - Vector2(0, 30)))
+		_bubble.position = (p - Vector2(_bubble.size.x * 0.5, _bubble.size.y)).round()
+		_bubble.modulate.a = clampf(_bubble_left / 0.5, 0.0, 1.0)

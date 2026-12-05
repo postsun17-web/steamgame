@@ -13,7 +13,13 @@ static func tick(w: World) -> void:
 		if wk.dead:
 			any_dead = true
 			continue
-		wk.prog += wk.speed
+		var k := wk.y * w.w + wk.x
+		var sp := wk.speed
+		if w.fast[k] != 0:
+			sp *= Balance.ROAD_OFFICE_SPEED
+		if w.road[k] == Terrain.ROAD_PAVED:
+			sp *= Balance.PAVED_SPEED
+		wk.prog += sp
 		if wk.prog >= 1.0:
 			wk.prog -= 1.0
 			wk.px = wk.x
@@ -107,8 +113,74 @@ static func _roam_next(w: World, wk: Walker) -> void:
 			wk.ny = wk.y
 		return
 	var pick := options[w.rng.randi() % options.size()]
+	if wk.kind == Walker.Kind.ROAMER:
+		pick = _roamer_choice(w, wk, options, pick)
 	wk.nx = pick.x
 	wk.ny = pick.y
+
+
+## Service walkers favour streets that lead to the buildings they serve, so they do not
+## wander out along an empty country road while the neighbourhood waits. The choice stays
+## random among the streets that do lead somewhere.
+static func _roamer_choice(w: World, wk: Walker, options: Array[Vector2i], fallback: Vector2i) -> Vector2i:
+	var near := w.near_any if wk.svc == "fire" else w.near_house
+	if near.size() != w.w * w.h:
+		return fallback
+	if options.size() == 1 and near[options[0].y * w.w + options[0].x] != 0:
+		return fallback
+	var here := Vector2i(wk.x, wk.y)
+	var scores: Array[int] = []
+	var total := 0
+	for o in options:
+		var s := _street_score(w, near, o, here)
+		scores.append(s)
+		total += s
+	if total <= 0:
+		# Nothing ahead: turn round if the way back still leads to someone.
+		var back := Vector2i(wk.px, wk.py)
+		if back != here and w.road_at(back.x, back.y) != 0 and _street_score(w, near, back, here) > 0:
+			return back
+		return fallback
+	var roll := w.rng.randi() % total
+	for i in options.size():
+		roll -= scores[i]
+		if roll < 0:
+			return options[i]
+	return fallback
+
+
+## How many served buildings lie along the roads within a short walk of `from`,
+## without passing through `blocked`.
+static func _street_score(w: World, near: PackedByteArray, from: Vector2i, blocked: Vector2i) -> int:
+	w.scan_stamp += 1
+	var stamp := w.scan_stamp
+	var mark := w.scan_mark
+	var width := w.w
+	mark[blocked.y * width + blocked.x] = stamp
+	mark[from.y * width + from.x] = stamp
+	var frontier := PackedInt32Array([from.y * width + from.x])
+	var score := 0
+	for depth in Balance.ROAM_LOOKAHEAD:
+		var next := PackedInt32Array()
+		for k in frontier:
+			score += near[k]
+			var x := k % width
+			var y := k / width
+			for d in DIRS:
+				var tx := x + d.x
+				var ty := y + d.y
+				if w.road_at(tx, ty) == 0:
+					continue
+				var nk := ty * width + tx
+				if mark[nk] == stamp:
+					continue
+				mark[nk] = stamp
+				next.append(nk)
+		if next.is_empty():
+			break
+		frontier = next
+	w.scan_mark = mark
+	return score
 
 
 static func _head_home(w: World, wk: Walker) -> void:
@@ -186,7 +258,7 @@ static func _porter_arrived(w: World, wk: Walker) -> void:
 			wk.amount -= st.add(wk.good, wk.amount)
 		if wk.amount > 0:
 			# Storage filled up meanwhile: look for another one from here.
-			var other := nearest_storage(w, Vector2i(wk.x, wk.y), wk.good, true, wk.dest)
+			var other := nearest_storage(w, Vector2i(wk.x, wk.y), [wk.good], true, wk.dest)
 			if other != null and _set_path(w, wk, other.access):
 				wk.dest = other.id
 				return
@@ -200,29 +272,36 @@ static func _porter_arrived(w: World, wk: Walker) -> void:
 
 
 static func _buyer_arrived(w: World, wk: Walker) -> void:
-	var market := w.buildings.get(wk.home) as Building
+	var shop := w.buildings.get(wk.home) as Building
 	if wk.state == Walker.State.OUT:
 		var st := w.buildings.get(wk.dest) as Building
-		if st != null and market != null:
-			var want := mini(Balance.VENDOR_BUY, market.def.store_food - market.stored_food())
-			var total := st.stored_food()
-			if total > 0 and want > 0:
-				for g in Goods.FOODS:
-					var share := int(ceil(float(want) * st.stored(g) / float(total)))
-					var got := st.take(g, share)
-					if got > 0:
-						wk.cargo[g] = int(wk.cargo.get(g, 0)) + got
+		if st != null and shop != null:
+			if shop.def.consume != "":
+				# Workshop hand fetching raw material.
+				var need := shop.def.consume_n * Balance.INPUT_BATCHES - shop.in_stock
+				wk.amount = st.take(shop.def.consume, maxi(0, need))
+			else:
+				var want := mini(Balance.VENDOR_BUY, shop.shelf_cap() - shop.shelf())
+				var total := 0
+				for g: String in shop.def.sells:
+					total += st.stored(g)
+				if total > 0 and want > 0:
+					for g: String in shop.def.sells:
+						var share := int(ceil(float(want) * st.stored(g) / float(total)))
+						var got := st.take(g, share)
+						if got > 0:
+							wk.cargo[g] = int(wk.cargo.get(g, 0)) + got
 		wk.state = Walker.State.BACK
-		if market == null or not _set_path(w, wk, market.access):
+		if shop == null or not _set_path(w, wk, shop.access):
 			kill(w, wk)
 	else:
-		if market != null:
+		if shop != null:
+			shop.in_stock += wk.amount
 			for g in wk.cargo:
-				market.store[g] = market.stored(g) + int(wk.cargo[g])
+				shop.store[g] = shop.stored(g) + int(wk.cargo[g])
 		kill(w, wk)
 
 
-## Applies the roamer's service to every house within reach of its tile.
 static func _serve(w: World, wk: Walker) -> void:
 	var r := Balance.SERVICE_REACH
 	var home := w.buildings.get(wk.home) as Building
@@ -236,16 +315,28 @@ static func _serve(w: World, wk: Walker) -> void:
 				continue
 			last = id
 			var b := w.buildings.get(id) as Building
-			if b == null or not b.def.is_house() or b.pop <= 0:
+			if b == null:
 				continue
-			if wk.svc == "food":
-				b.svc["market"] = Balance.SERVICE_DAYS
-				if home != null:
-					_sell_food(home, b)
-			else:
-				b.svc[wk.svc] = Balance.SERVICE_DAYS
+			if wk.svc == "fire":
+				# Firemen look after every building they pass.
+				b.fire_risk = 0.0
+				continue
+			if not b.def.is_house() or b.pop <= 0:
+				continue
+			match wk.svc:
+				"food":
+					b.svc["market"] = Balance.SERVICE_DAYS
+					if home != null:
+						_sell_food(home, b)
+				"goods":
+					b.svc["goods"] = Balance.SERVICE_DAYS
+					if home != null:
+						_sell_goods(w, home, b)
+				_:
+					b.svc[wk.svc] = Balance.SERVICE_DAYS
 
 
+## Cloth for tiled houses and better, pottery for manors; the city earns on each sale.
 static func _sell_food(market: Building, house: Building) -> void:
 	var need := int(ceil(house.pop * Balance.FOOD_PER_PERSON_MONTH * Balance.HOUSE_FOOD_MONTHS)) - house.stored_food()
 	if need <= 0:
@@ -342,6 +433,7 @@ static func spawn_porter(w: World, b: Building, storage: Building, amount: int) 
 static func spawn_buyer(w: World, market: Building, storage: Building) -> Walker:
 	var wk := _new_at(w, Walker.Kind.BUYER, Roles.PORTER, market.access, market.id)
 	wk.dest = storage.id
+	wk.good = market.def.consume
 	wk.speed = Balance.PORTER_SPEED
 	if not _set_path(w, wk, storage.access):
 		return null
@@ -349,25 +441,24 @@ static func spawn_buyer(w: World, market: Building, storage: Building) -> Walker
 	return w.add_walker(wk)
 
 
-## Nearest connected storage that can take (`want_space`) or supply the good.
-## For food supply pass good = "" to accept any food.
-static func nearest_storage(w: World, from: Vector2i, good: String, want_space: bool, skip_id: int = 0) -> Building:
+static func nearest_storage(w: World, from: Vector2i, goods: Array, want_space: bool, skip_id: int = 0) -> Building:
 	var best: Building = null
 	var best_d := 1 << 30
 	for b: Building in w.buildings.values():
-		if b.id == skip_id or not b.def.is_storage() or b.def.service == "food":
+		if b.id == skip_id or not b.def.is_depot():
 			continue
 		if b.access.x < 0 or b.paused:
 			continue
-		if want_space:
-			if b.free_space(good) <= 0:
-				continue
-		else:
-			if good == "":
-				if b.stored_food() <= 0:
-					continue
-			elif b.stored(good) <= 0:
-				continue
+		var ok := false
+		for g: String in goods:
+			if want_space:
+				ok = b.free_space(g) > 0
+			else:
+				ok = b.stored(g) > 0
+			if ok:
+				break
+		if not ok:
+			continue
 		if not w.connected(from, b.access):
 			continue
 		var d := absi(b.access.x - from.x) + absi(b.access.y - from.y)
@@ -378,3 +469,21 @@ static func nearest_storage(w: World, from: Vector2i, good: String, want_space: 
 			best_d = d
 			best = b
 	return best
+
+
+static func _sell_goods(w: World, shop: Building, house: Building) -> void:
+	if house.tier < 3:
+		return
+	var wants := {"cloth": Balance.CLOTH_PER_PERSON_MONTH}
+	if house.tier >= HousingDB.BIG_TIER:
+		wants["pottery"] = Balance.POTTERY_PER_PERSON_MONTH
+	for g: String in wants:
+		var need := int(ceil(house.pop * float(wants[g]) * Balance.HOUSE_GOODS_MONTHS)) - house.stored(g)
+		if need <= 0:
+			continue
+		var got := shop.take(g, need)
+		if got > 0:
+			house.store[g] = house.stored(g) + got
+			w.earn(int(roundf(got * int(Goods.PRICE[g]) * Balance.SHOP_MARGIN)), "commerce")
+
+
