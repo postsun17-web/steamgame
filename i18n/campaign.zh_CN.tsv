@@ -1,0 +1,124 @@
+key	zh_CN
+# ---- Campaign screens ----
+title.campaign	战役
+mode.campaign	战役
+camp.title	战役
+camp.pick	请选择任务。各舞台的第一个任务一开始便已开放，后续任务须在达成前一个任务后解锁。
+camp.locked	达成前一个任务后解锁。
+camp.won	已达成
+camp.won_in	已达成 · {0}年{1}个月
+camp.open	可挑战
+camp.start	开始任务
+camp.goals	目标
+camp.terms	条件
+camp.term.map	地形：{0}
+camp.term.money	初始资金：{0}两
+camp.term.years	期限：{0}年
+camp.term.threat.0	外患：无
+camp.term.threat.1	外患：罕见
+camp.term.threat.2	外患：频繁
+camp.term.threat.3	外患：极为频繁
+camp.progress	任务目标 {0}/{1}
+camp.left	剩余时间 {0}年{1}个月
+camp.count	{0} / {1}
+camp.brief.ok	这就开始
+camp.result.won	任务达成
+camp.result.won_text	“{0}”的目标已全部达成，历时{1}年{2}个月。
+camp.result.lost	任务失败
+camp.result.lost_text	未能在期限内达成“{0}”的目标。
+camp.next	下一个任务
+camp.keep	继续治理
+camp.retry	重新挑战
+camp.to_list	任务列表
+camp.all_done	此舞台的任务已全部达成。
+hud.mission	任务
+chron.mission_won	达成任务“{0}”。
+chron.mission_lost	任务“{0}”失败。
+# ---- Goals ----
+goal.pop	人口达到{0}人
+goal.tier	{1}以上的住宅 {0}座
+goal.build	{1} {0}处
+goal.stock	储备{1} {0}
+goal.money	资金达到{0}两
+goal.sentiment	民心达到{0}以上
+goal.festival	举办庆典{0}次
+goal.tools	拥有农具{0}件
+goal.repel	击退来犯{0}次
+goal.troops	士兵 {0}名
+goal.wall	城墙、城门、望楼共{0}格
+goal.trade	海外贸易收入累计{0}两
+goal.ships	贸易船 {0}艘
+goal.favor	朝廷信任达到{0}以上
+# ---- Missions ----
+mission.korea_silla_1	清海设镇
+mission.korea_silla_1.brief	今奉命在南方海上的小岛设镇。请招徕百姓、兴建村落，并设巡防所，做好守护海路的准备。
+mission.korea_silla_2	海路上的市集
+mission.korea_silla_2.brief	清海镇声名远播，商人纷至沓来。请建起瓦房林立的街巷，并储备陶瓷。海寇将来犯一次，切莫疏于防备。
+mission.korea_silla_3	海上王之城
+mission.korea_silla_3.brief	此地正处于连接唐与日本的海路中枢。请将其发展为大宅院与寺院兼备的城市，以贸易积累财富，并击退接连不断的侵袭。
+mission.china_tang_1	运河津渡
+mission.china_tang_1.brief	在运河与大江交汇之处新开一座渡口。开垦水田，填满两座谷仓，扬州的生计便有了着落。
+mission.china_tang_2	扬州灯火
+mission.china_tang_2.brief	请打造入夜后依然灯火不熄的街市。兴建酒楼与戏台，体察民心，人自然会聚拢而来。
+mission.china_tang_3	天下粮仓
+mission.china_tang_3.brief	扬州的稻米与丝绸，足以衣食天下。请填满粮仓，在宅院林立的城市里，凭海路贸易积累巨富。
+mission.japan_heian_1	鸿胪馆的来客
+mission.japan_heian_1.brief	兴建一座港口村落，迎接渡海而来的客人。茅草屋成排的街巷，加上一座寺院，作为第一步已然足够。
+mission.japan_heian_2	大宰府的仓廪
+mission.japan_heian_2.brief	守卫西方门户需要物资。请储足木材与铁，并改善民生，让百姓住得上瓦房。
+mission.japan_heian_3	渡海之船
+mission.japan_heian_3.brief	遣使出海，须备好船只与文墨。请兴建藏书阁、储备纸张，并让两艘贸易船下水，以赢得朝廷的信任。
+mission.korea_goryeo_1	礼成江口
+mission.korea_goryeo_1.brief	在通往都城的江口开设渡口。请兴建两处市集，供养茅草屋成排的街巷。
+mission.korea_goryeo_2	窑火
+mission.korea_goryeo_2.brief	求购翡色青瓷的商人排起了长队。请点燃窑火，备足陶瓷，并建成瓦房林立的街巷。
+mission.korea_goryeo_3	碧澜渡的繁荣
+mission.korea_goryeo_3.brief	这里已成为连远方西域的船只也来落锚的大渡口。请以贸易积累财富，同时筑起城墙，抵御北方劫掠者与海寇的侵袭。
+mission.china_song_1	市舶司初设之年
+mission.china_song_1.brief	南方海港即将设立市舶司。请建好征税所与仓库，为迎接船只做好准备。
+mission.china_song_2	窑炉与织机
+mission.china_song_2.brief	销往南海的货物尚且不足。请备足陶瓷与布匹，让第一艘贸易船下水。
+mission.china_song_3	刺桐城的灯火
+mission.china_song_3.brief	这里已成为四海商贾云集的港口。请在宅院与戏台林立的大城里，凭贸易积累巨额财富。
+mission.japan_kamakura_1	渡海而来的街巷
+mission.japan_kamakura_1.brief	渡海而来的商人已在博多落脚。请开设两间商铺，建起民宅成排的街巷。
+mission.japan_kamakura_2	禅寺钟声
+mission.japan_kamakura_2.brief	新的教法已渡海传来。请兴建两座寺院与一处学问所，凝聚人心。
+mission.japan_kamakura_3	海滨石垒
+mission.japan_kamakura_3.brief	传闻将有大舰队渡海而来。请沿海筑起壁垒，操练士兵，将三次侵袭尽数挡下。
+mission.korea_joseon1_1	浦口初开
+mission.korea_joseon1_1.brief	向渡海而来的商人开放浦口。请建起茅草屋成排的街巷，并设两处巡防所以维持秩序。
+mission.korea_joseon1_2	棉布之路
+mission.korea_joseon1_2.brief	这是棉布可当钱使的年月。请多织布匹、充实库存，并建成瓦房林立的城邑。
+mission.korea_joseon1_3	浦口设防
+mission.korea_joseon1_3.brief	浦口越是兴旺，觊觎之徒也越多。请兴建学堂以安抚城邑，并操练士兵，击退两次侵袭。
+mission.china_ming_1	宁波之春
+mission.china_ming_1.brief	请在浙江肥沃的原野上拓垦水田。以四处水田收获的稻米填满粮仓，港口便有了根基。
+mission.china_ming_2	贡船停泊之港
+mission.china_ming_2.brief	既是迎接贡船的港口，便须备齐物资。请储备陶瓷与纸张，并回应朝廷的要求，赢得信任。
+mission.china_ming_3	御海之城
+mission.china_ming_3.brief	觊觎沿海的贼寇逐年增多。请筑起城墙，挡下三次侵袭，守护这座宅院林立的城市。
+mission.japan_muromachi_1	环濠之町
+mission.japan_muromachi_1.brief	自守之町，必先开渠。请开凿长长的水渠，建起民宅成排的街巷。
+mission.japan_muromachi_2	铁与火之街
+mission.japan_muromachi_2.brief	铁匠铺的锤声，便是堺的名号。请储备铁、打造农具，并筑起壁垒环护全町。
+mission.japan_muromachi_3	商人之城
+mission.japan_muromachi_3.brief	商人自治之城，正值鼎盛。请让三艘贸易船下水，并以雄厚的财富与庆典扬名四方。
+mission.korea_joseon2_1	东莱赶集日
+mission.korea_joseon2_1.brief	五日一集，人头攒动。请兴建市集与商铺各两处，振兴城邑的生计。
+mission.korea_joseon2_2	人参与白银
+mission.korea_joseon2_2.brief	与海对岸的买卖让城邑日渐富足。请以贸易聚财，并拓展瓦房林立的街巷。
+mission.korea_joseon2_3	边陲大邑
+mission.korea_joseon2_3.brief	请将此地发展为镇守国家南方门户的大邑。须建有宅院、藏书阁与戏台，并让民心保持高昂。
+mission.china_qing_1	珠江码头
+mission.china_qing_1.brief	请在江口排开码头与仓库。有了三座仓库与两处渔村，港口便初具规模。
+mission.china_qing_2	公行货栈
+mission.china_qing_2.brief	远方诸国的船只为茶叶与陶瓷而来。请兴建大仓库、储备陶瓷，并让两艘贸易船下水。
+mission.china_qing_3	十三行的繁荣
+mission.china_qing_3.brief	普天下的白银，都流入这唯一开放的口岸。请建起最宏大的城市，凭贸易积累巨额财富。
+mission.japan_edo_1	岛上之港
+mission.japan_edo_1.brief	狭小的土地上，屋顶鳞次栉比。请增建住宅，但须设两处防火所，谨防火灾。
+mission.japan_edo_2	唐人町
+mission.japan_edo_2.brief	请为渡海而来的商人营建一片落脚的街区。有了寺院、居酒屋与商铺，街巷便会热闹起来。
+mission.japan_edo_3	出岛之秤
+mission.japan_edo_3.brief	此地执掌着全国唯一的对外窗口。请运出陶瓷，以贸易积累财富，并同时守住朝廷的信任与民心。

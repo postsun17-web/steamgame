@@ -188,4 +188,5 @@ static func start_opts(id: String, city: String) -> Dictionary:
 	return {
 		"setting": m["setting"], "mode": "campaign", "difficulty": 1, "mission": id,
 		"map_kind": m["map"], "seed": m["seed"], "size": m["size"], "money": m["money"], "city": city,
+		"threat": m.get("threat", 1),
 	}

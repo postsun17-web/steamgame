@@ -81,6 +81,8 @@ func _run() -> void:
 			await _city()
 		"stages":
 			await _stages()
+		"battle":
+			await _battle()
 		"campaign":
 			await _campaign()
 		"input":
@@ -749,3 +751,117 @@ func _campaign() -> void:
 	await shot("7_lost")
 	main.call("_close_dialogs")
 	print("campaign checks failed: %d" % _fails)
+
+
+func _battle() -> void:
+	await _start("harbor", 4242)
+	var g: Game = main.game
+	var w := g.world
+	w.money = 50000
+	w.threat = 2
+	w.raid_cd = 999
+	var s := w.start
+	# A wall round the village, with gates where the roads cross it.
+	var r := 12
+	for j in range(-r, r + 1):
+		for i in range(-r, r + 1):
+			if maxi(absi(i), absi(j)) != r:
+				continue
+			var x := s.x + i
+			var y := s.y + j
+			if w.road_at(x, y) != 0:
+				w.place("gate", x, y, true)
+			else:
+				w.place("wall", x, y, true)
+	_check(_count("gate") >= 1 and _count("wall") > 30, "wall and gates are built (%d, %d)" % [_count("wall"), _count("gate")])
+	Scenario._place_near(w, "barracks", s, 11)
+	Scenario._place_near(w, "armory", s, 11)
+	var camps: Array[Building] = []
+	for i in 3:
+		var c := Scenario._place_near(w, "camp", s, 11)
+		if c != null:
+			camps.append(c)
+	if camps.size() >= 2:
+		camps[1].unit = "archer"
+	Scenario._place_near(w, "tower", s + Vector2i(r - 1, 2), 3, false)
+	Scenario._place_near(w, "tower", s + Vector2i(-r + 1, -2), 3, false)
+	Scenario._place_near(w, "beacon", s + Vector2i(3, -r + 2), 3, false)
+	w.labor_priority.erase("defense")
+	w.labor_priority.insert(0, "defense")
+	w.weapons = 60
+	fast_forward(120)
+	_check(w.troops() >= 24, "companies are raised (%d men)" % w.troops())
+	g.cam.set_zoom_index(1)
+	g.cam.focus_tile(s)
+	await frames(6)
+	await shot("1_defences")
+	g.hud.call("_toggle_cat", "defense")
+	await shot("2_menu")
+	g.hud.call("_close_sub")
+	if not camps.is_empty():
+		g.select_building(camps[0])
+		await shot("3_camp")
+	var sq := MilitarySys.squad_of(w, camps[0]) if not camps.is_empty() else null
+	_check(sq != null, "the first camp has a company")
+	if sq == null:
+		return
+	# Click the company, then right-click a spot to send it there.
+	g.cam.focus_tile(sq.tile())
+	await frames(45)
+	g.clear_selection()
+	_click(_tile_screen(sq.tile()) + Vector2(0, -6))
+	await frames(3)
+	_check(g.selected_squad == sq, "a click selects the company")
+	var to := sq.tile() + Vector2i(3, 2)
+	for k in 6:
+		if w.building_at(to.x, to.y) == null:
+			break
+		to += Vector2i(1, 0)
+	_click(_tile_screen(to), MOUSE_BUTTON_RIGHT)
+	await frames(3)
+	_check(sq.post == to and sq.state == Squad.State.MOVE, "a right-click sends it to stand there (%s -> %s)" % [str(sq.post), str(to)])
+	await shot("4_company")
+	fast_forward(4)
+	g.hud.open_army()
+	await shot("5_army_window")
+	g.hud.close_top_window()
+	g.clear_selection()
+	# The raid.
+	_check(MilitarySys.schedule_raid(w, "", 30, 1), "a raid is planned")
+	fast_forward(31)
+	_check(MilitarySys.raid_active(w), "the raiders land")
+	for q in w.squads:
+		if q.side == 0:
+			q.stance = Squad.Stance.ATTACK
+		elif q.side == 1:
+			g.cam.focus_tile(q.tile())
+	await frames(4)
+	await shot("6_landing")
+	var days := 0
+	var fighting: Squad = null
+	while fighting == null and days < 200 and MilitarySys.raid_active(w):
+		fast_forward(1)
+		days += 1
+		for q in w.squads:
+			if q.side == 0 and q.state == Squad.State.FIGHT:
+				fighting = q
+	if fighting != null:
+		g.cam.set_zoom_index(2)
+		g.cam.focus_tile(fighting.tile())
+		for k in 3:
+			fast_forward(1)
+			await frames(1)
+		await shot("7_fight")
+	g.hud.open_army()
+	await shot("8_army_during")
+	g.hud.close_top_window()
+	days = 0
+	while MilitarySys.raid_active(w) and days < 400:
+		fast_forward(1)
+		days += 1
+	_check(w.raid.is_empty(), "the raid ends (%d days)" % days)
+	g.cam.set_zoom_index(1)
+	g.cam.focus_tile(s)
+	await frames(10)
+	await shot("9_after")
+	print("battle: repelled %d, troops left %d, walls %d" % [w.raids_repelled, w.troops(), w.wall_count()])

@@ -45,6 +45,8 @@ var des_range: int = 0
 var pollute: int = 0            # smoke and dust, fading over pollute_range
 var pollute_range: int = 0
 var fire: int = 0               # fire risk growth per month
+var hp: int = 0                 # what raiders must batter down (0 = by footprint)
+var garrison: int = 0           # soldiers a camp quarters
 
 
 func name_key() -> String:
@@ -70,3 +72,8 @@ func is_house() -> bool:
 
 func is_vendor() -> bool:
 	return not sells.is_empty()
+
+
+## Walls, gates and towers: what a raid has to break through.
+func is_defence() -> bool:
+	return effect == "wall" or effect == "gate" or effect == "tower"

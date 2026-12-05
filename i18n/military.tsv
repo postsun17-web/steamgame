@@ -1,0 +1,103 @@
+key	ko	en
+# ---- Defence buildings ----
+cat.defense	방어	Defence
+b.wall	성벽	City Wall
+b.wall.desc	돌로 쌓은 성벽입니다. 침입자는 성벽을 부수느라 오래 지체합니다. 끌어서 길게 쌓으세요.	A stone wall. Raiders lose a long time breaking through. Drag to build a run of it.
+b.gate	성문	Gate
+b.gate.desc	길 위에 세우는 문입니다. 백성과 아군은 지나다니고, 침입자는 부숴야 들어옵니다.	Stands on a road. Townsfolk and your soldiers pass; raiders must break it down.
+b.tower	망루	Watchtower
+b.tower.desc	병사가 올라 다가오는 적에게 활을 쏩니다. 일꾼이 있어야 쏩니다.	Its crew shoots at raiders who come near. Needs workers to shoot.
+b.beacon	봉수대	Beacon
+b.beacon.desc	먼 곳의 침입 소식을 불과 연기로 전합니다. 침입을 여섯 달 먼저 알게 됩니다.	Passes word of raiders by fire and smoke: the city hears of a raid six months ahead.
+b.beacon@china	봉화대	Beacon Tower
+b.beacon@japan	봉화터	Signal Fire
+b.barracks	병영	Barracks
+b.barracks.desc	새 병사를 훈련합니다. 병영이 있어야 진영에 병사가 모입니다.	Trains recruits. Camps fill only while a barracks is at work.
+b.armory	무기 공방	Armoury
+b.armory.desc	철로 창과 활을 만듭니다. 병사 한 명을 무장하는 데 무기 하나가 듭니다.	Turns iron into spears and bows. Arming one soldier takes one set of arms.
+b.camp	진영	Camp
+b.camp.desc	부대 하나가 머무는 곳입니다. 눌러서 병종을 고릅니다.	Quarters one company. Select it to choose what kind.
+b.camp@china	군영	Camp
+b.camp@japan	진야	Camp
+place.road	길 위에 세웁니다. 길은 그대로 지나갑니다.	Built on a road; the road still runs through it.
+err.need_road	길 위에만 세울 수 있습니다	Must be built on a road
+# ---- Units ----
+unit.spear	창병	Spearmen
+unit.archer	궁병	Archers
+unit.gunner	조총병	Matchlock Gunners
+unit.gunner@korea_joseon1	총통군	Hand-gunners
+unit.gunner@china	화총수	Gunners
+unit.gunner@japan	철포병	Teppo Gunners
+unit.pirate	해적	Pirates
+unit.nomad	북방 약탈대	Northern Raiders
+unit.rebel	반란군	Rebels
+unit.spear.desc	가까이에서 싸우는 든든한 보병입니다.	Sturdy foot soldiers who fight hand to hand.
+unit.archer.desc	멀리서 활을 쏩니다. 붙어 싸우면 약합니다.	Shoot from afar; weak when caught at close quarters.
+unit.gunner.desc	화약 무기를 씁니다. 한 발이 강하지만 느립니다.	Use powder weapons: a heavy blow, but slow.
+role.gunner	총병	Gunner
+role.rebel	반란군	Rebel
+role.nomad	약탈자	Raider
+raid.pirate	해적	pirates
+raid.horse	북방 약탈대	northern raiders
+raid.rebel	반란군	rebels
+# ---- Raids ----
+notice.raid_warning	침입 소식: {0}, 약 {1}개월 뒤	Word of a raid: {0}, in about {1} months
+notice.raid_landed	침입! {0} {1}명이 나타났습니다	Raid! {1} {0} have appeared
+notice.raid_repelled	침입을 물리쳤습니다: {0}	Raid beaten off: {0}
+notice.raid_looted	약탈당했습니다: {0}, 잃은 돈 {1}	Looted by {0}: {1} coins lost
+notice.razed	침입자가 부쉈습니다: {0}	Torn down by raiders: {0}
+notice.torched	침입자가 불을 질렀습니다: {0}	Set alight by raiders: {0}
+notice.cant_reach	부대가 그곳으로 갈 수 없습니다	The company cannot reach that spot
+chron.raid_warning	침입 소식이 전해지다: {0}	Word of a raid: {0}
+chron.raid	침입: {0} {1}명	Raid: {1} {0}
+chron.raid_repelled	침입을 물리치다: {0}	Raid beaten off: {0}
+chron.raid_looted	약탈당하다: {0}, 잃은 돈 {1}	Looted by {0}: {1} coins
+fin.cat.army	군비	Army
+fin.cat.trade	교역	Trade
+fin.cat.event	사건	Events
+new.threat	외침	Raiders
+threat.0	없음	None
+threat.1	드묾	Rare
+threat.2	잦음	Frequent
+threat.3	매우 잦음	Relentless
+# ---- Army window and company panel ----
+hud.army	군사	Army
+army.title	군사	Defence
+army.troops	병력	Soldiers
+army.weapons	무기	Arms
+army.walls	성벽·성문·망루	Walls, gates, towers
+army.threat	외침	Raiders
+army.repelled	물리친 침입	Raids beaten off
+army.no_barracks	병영이 없어 병사를 기를 수 없습니다.	No barracks at work: no recruits can be trained.
+army.no_weapons	무기가 없습니다. 무기 공방에 철을 대 주세요.	No arms in store. Keep an armoury supplied with iron.
+army.no_camp	진영을 지으면 부대가 머뭅니다.	Build a camp to quarter a company.
+army.raid_none	알려진 침입 소식이 없습니다.	No word of raiders.
+army.raid_unknown	침입이 준비되고 있는지 알 길이 없습니다. 봉수대가 있으면 일찍 알 수 있습니다.	No way to know if a raid is gathering. A beacon gives early warning.
+army.raid_coming	{0}: 약 {1}개월 뒤 도착	{0}: about {1} months away
+army.raid_active	{0} {1}명이 침입해 있습니다	{1} {0} are at large
+army.show	보기	Show
+army.companies	부대	Companies
+army.empty	머무는 부대가 없습니다.	No company is quartered yet.
+squad.count	{0}/{1}명	{0}/{1} men
+squad.stance	태세	Stance
+stance.0	방어	Defend
+stance.1	고수	Hold
+stance.2	추격	Pursue
+stance.0.desc	가까이 온 적을 맞아 싸우고 자리로 돌아옵니다.	Meets enemies that come near, then returns to its post.
+stance.1.desc	자리를 지키며 닿는 적만 칩니다.	Stands its ground and strikes only what it can reach.
+stance.2.desc	어디에 있든 적을 찾아가 싸웁니다.	Seeks out the enemy wherever he is.
+squad.move	설 자리 정하기	Set Post
+squad.move.hint	부대가 설 곳을 누르세요. 오른쪽 버튼으로 취소합니다.	Click where the company should stand. Right-click cancels.
+squad.return	진영으로	Back to Camp
+squad.state.0	대기	Standing by
+squad.state.1	이동 중	Marching
+squad.state.2	교전 중	Fighting
+squad.state.3	약탈 중	Looting
+squad.state.4	달아나는 중	Fleeing
+squad.hint	오른쪽 버튼으로 설 곳을 정합니다.	Right-click the map to move it.
+garrison.unit	병종	Company
+garrison.count	{0}/{1}명 머무는 중	{0}/{1} men quartered
+garrison.need	병영이 일하고 무기가 있어야 병사가 모입니다.	Recruits come only while a barracks is at work and arms are in store.
+garrison.select	부대 보기	Show Company
+tower.idle	일꾼이 없어 쏘지 못합니다.	No crew: it cannot shoot.
+good.weapons	무기	Arms

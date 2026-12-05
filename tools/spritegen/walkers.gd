@@ -49,6 +49,9 @@ func looks() -> Array[Dictionary]:
 	a[Roles.RAIDER] = {"top": "#4a4a57", "bottom": "#3a3a44", "hat": "band", "band": "#a8472f", "item": "sword"}
 	a[Roles.CHILD] = {"top": "#e3c96a", "bottom": "#d5ccb6", "hat": "none", "small": true}
 	a[Roles.PERFORMER] = {"top": "#d9b24a", "bottom": "#b8553f", "hat": "band", "band": "#2f7f86", "sash": "#3f6fa8", "item": "scroll"}
+	a[Roles.GUNNER] = {"top": "#4f5f78", "bottom": "#4f4a44", "hat": "helmet", "item": "gun", "sash": "#d9b24a"}
+	a[Roles.REBEL] = {"top": "#a08f6c", "bottom": "#8c8068", "hat": "band", "band": "#efe9da", "item": "pike"}
+	a[Roles.NOMAD] = {"top": "#7a5a3c", "bottom": "#5a4a3a", "hat": "fur", "item": "bow", "sash": "#2f2a26"}
 	var nation: String = st.get("nation", "korea")
 	if NATION_LOOKS.has(nation):
 		var over: Dictionary = NATION_LOOKS[nation]
@@ -268,6 +271,11 @@ func _hat(hat: String, hy: int, back: bool, r: Dictionary) -> void:
 			_p(9, hy - 3, Color("#b8402e"))
 			_p(7, hy + 1, IRON.darkened(0.2))
 			_p(12, hy + 1, IRON.darkened(0.3))
+		"fur":
+			_r(7, hy - 2, 12, hy, Color("#6a4a30"), true)
+			_r(8, hy - 3, 11, hy - 3, Color("#8a6a48"), true)
+			_p(7, hy + 1, Color("#6a4a30"))
+			_p(12, hy + 1, Color("#5a3d28"))
 		"turban":
 			_r(8, hy - 2, 11, hy, Color("#efe9da"), true)
 			_p(7, hy - 1, Color("#efe9da"))
@@ -317,6 +325,15 @@ func _item(item: String, back: bool, bob: int, frame: int) -> void:
 			_p(m.call(17), 13 + bob, WOOD)
 			_p(m.call(17), 14 + bob, WOOD)
 			_p(m.call(16), 16 + bob, WOOD)
+		"gun":
+			for i in 12:
+				_p(m.call(14 + i / 6), 17 + bob - i, WOOD.darkened(0.15) if i < 4 else IRON.darkened(0.25))
+			_p(m.call(16), 5 + bob, IRON.lightened(0.2))
+		"pike":
+			for y in range(3 + bob, 23):
+				_p(m.call(15), y, Color("#9fae6a"))
+			_p(m.call(15), 2 + bob, Color("#c9d28a"))
+			_p(m.call(15), 1 + bob, Color("#c9d28a"))
 		"sword":
 			for i in 6:
 				_p(m.call(14 + i / 2), 15 + bob - i, IRON.lightened(0.25))

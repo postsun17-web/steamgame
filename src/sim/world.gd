@@ -14,6 +14,10 @@ signal day_passed
 signal month_passed
 signal year_passed
 signal mission_ended(won: bool)
+signal squad_removed(s: Squad)
+signal fx(kind: String, a: Vector2, b: Vector2)
+signal raid_started
+signal raid_ended(repelled: bool)
 
 const SAVE_VERSION := 1
 
@@ -63,7 +67,7 @@ var money: int = Balance.START_MONEY
 var tax_rate: int = Balance.BASE_TAX_RATE
 var wage: int = Balance.WAGE_DEFAULT
 var sentiment: float = Balance.START_SENTIMENT
-var labor_priority: Array[String] = ["food", "commerce", "public", "port", "industry", "culture", "housing"]
+var labor_priority: Array[String] = ["food", "commerce", "public", "defense", "port", "industry", "culture", "housing"]
 var tools: int = 0                   # farm tools made by smithies
 var materials: int = 0               # building materials made by carpenters
 var loan: int = 0                    # principal owed
@@ -79,6 +83,18 @@ var mission_state: String = ""       # "" running | "won" | "lost"
 var raids_repelled: int = 0
 var trade_total: int = 0             # coins earned from overseas trade since the founding
 var favor: float = 50.0              # standing with the court, 0..100
+
+# ---- Defence ---------------------------------------------------------------------------
+var squads: Array[Squad] = []
+var next_sid: int = 1
+var weapons: int = 0                 # arms made by the armouries
+var threat: int = 1                  # 0 peace .. 3 constant raids
+var raid: Dictionary = {}            # the raid that is coming or under way
+var raid_cd: int = 0                 # months until the next raid is planned
+var raid_count: int = 0
+var mil_dirty: bool = true           # the soldiers' path grids need a rebuild
+var land_astar := AStarGrid2D.new()
+var raid_astar := AStarGrid2D.new()
 
 # Cached statistics, refreshed daily.
 var pop: int = 0
@@ -321,6 +337,14 @@ func can_place(def: BuildingDef, x: int, y: int) -> String:
 	var n := def.size
 	if not inb(x, y) or not inb(x + n - 1, y + n - 1):
 		return "err.out_of_map"
+	if def.place == "road":
+		# Gates stand on a road that keeps running under them.
+		var k0 := y * w + x
+		if bmap[k0] != 0:
+			return "err.occupied"
+		if road[k0] != Terrain.ROAD_DIRT and road[k0] != Terrain.ROAD_PAVED:
+			return "err.need_road"
+		return ""
 	if def.unique:
 		for b: Building in buildings.values():
 			if b.def_id == def.id:
@@ -416,6 +440,9 @@ func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool
 	b.y = y
 	b.built_tick = tick
 	b.variant = rng.randi() % maxi(1, def.variants)
+	if def.effect == "camp":
+		b.unit = "spear"
+	mil_dirty = true
 	buildings[b.id] = b
 	for j in def.size:
 		for i in def.size:
@@ -527,12 +554,12 @@ func hold_festival() -> bool:
 
 ## Soldiers under arms.
 func troops() -> int:
-	return 0
+	return MilitarySys.troops(self)
 
 
 ## Sections of wall, gates and towers standing.
 func wall_count() -> int:
-	return 0
+	return MilitarySys.wall_count(self)
 
 
 ## Trade ships owned.
@@ -556,6 +583,11 @@ func remove_building(b: Building, refund: float = Balance.REFUND_RATIO) -> void:
 		for i in b.def.size:
 			bmap[(b.y + j) * w + b.x + i] = 0
 	buildings.erase(b.id)
+	mil_dirty = true
+	if b.def.effect == "camp":
+		var sq := MilitarySys.squad_of(self, b)
+		if sq != null:
+			MilitarySys.disband(self, sq, true)
 	if refund > 0.0 and not sandbox:
 		earn(int(b.def.cost * refund), "build")
 	layout_dirty = true
@@ -624,6 +656,7 @@ func remove_road(x: int, y: int) -> void:
 
 func _road_changed(x: int, y: int) -> void:
 	road_version += 1
+	mil_dirty = true
 	labor_dirty = true
 	for d in AtlasLayout.DIRS:
 		tile_changed.emit(x + d.x, y + d.y)
@@ -677,6 +710,7 @@ func clear_forest(x: int, y: int, free: bool = false) -> bool:
 			return false
 		spend(Balance.CLEAR_COST, "build")
 	terrain[idx(x, y)] = Terrain.GRASS
+	mil_dirty = true
 	nat[idx(x, y)] = 0
 	tile_changed.emit(x, y)
 	return true
@@ -874,6 +908,7 @@ func season() -> int:
 func step() -> void:
 	tick += 1
 	WalkerSys.tick(self)
+	MilitarySys.tick(self)
 	if tick % Balance.TICKS_PER_DAY == 0:
 		_new_day()
 
@@ -885,6 +920,7 @@ func _new_day() -> void:
 	EconomySys.daily(self)
 	HousingSys.daily(self)
 	PopulationSys.daily(self)
+	MilitarySys.daily(self)
 	day_passed.emit()
 	if day > Balance.DAYS_PER_MONTH:
 		day = 1
@@ -898,6 +934,7 @@ func _new_day() -> void:
 		HousingSys.monthly(self)
 		HazardSys.monthly(self)
 		PopulationSys.monthly(self)
+		MilitarySys.monthly(self)
 		FinanceSys.monthly(self)
 		months += 1
 		MissionSys.monthly(self)
@@ -942,6 +979,10 @@ func to_dict() -> Dictionary:
 	for wk in walkers:
 		if not wk.dead:
 			wl.append(wk.to_dict())
+	var sl: Array = []
+	for s in squads:
+		if not s.dead:
+			sl.append(s.to_dict())
 	return {
 		"version": SAVE_VERSION,
 		"setting": setting_id, "mode": mode, "difficulty": difficulty, "city": city_name,
@@ -956,6 +997,8 @@ func to_dict() -> Dictionary:
 		"tools": tools, "materials": materials, "loan": loan, "festival_cd": festival_cd,
 		"festivals": festivals, "months": months, "mission": mission, "mission_state": mission_state,
 		"raids_repelled": raids_repelled, "trade_total": trade_total, "favor": favor,
+		"squads": sl, "next_sid": next_sid, "weapons": weapons, "threat": threat, "raid": raid,
+		"raid_cd": raid_cd, "raid_count": raid_count,
 		"ledger": ledger, "last_ledger": last_ledger, "history": history, "chronicle": chronicle,
 	}
 
@@ -1019,6 +1062,8 @@ static func from_dict(d: Dictionary) -> World:
 		lp.append(str(s))
 	if lp.size() > 0:
 		wd.labor_priority = lp
+		if not wd.labor_priority.has("defense"):
+			wd.labor_priority.append("defense")
 	wd.pop = d.get("pop", 0)
 	wd.tools = d.get("tools", 0)
 	wd.materials = d.get("materials", 0)
@@ -1031,6 +1076,14 @@ static func from_dict(d: Dictionary) -> World:
 	wd.raids_repelled = d.get("raids_repelled", 0)
 	wd.trade_total = d.get("trade_total", 0)
 	wd.favor = d.get("favor", 50.0)
+	for sd: Dictionary in d.get("squads", []):
+		wd.squads.append(Squad.from_dict(sd))
+	wd.next_sid = d.get("next_sid", 1)
+	wd.weapons = d.get("weapons", 0)
+	wd.threat = d.get("threat", 1)
+	wd.raid = d.get("raid", {})
+	wd.raid_cd = d.get("raid_cd", 24)
+	wd.raid_count = d.get("raid_count", 0)
 	wd.ledger = d.get("ledger", {})
 	wd.last_ledger = d.get("last_ledger", {})
 	var hist: Array[Dictionary] = []
@@ -1045,3 +1098,8 @@ static func from_dict(d: Dictionary) -> World:
 	wd.labor_dirty = true
 	wd.recompute_layout()
 	return wd
+
+
+## Share (0.25 = +25%) an appointed official adds to the work of a post.
+func bonus(_post: String) -> float:
+	return 0.0

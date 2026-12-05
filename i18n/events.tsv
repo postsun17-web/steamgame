@@ -1,0 +1,708 @@
+key	ko	en
+# ==== Choice events: general (any nation, any stage) ====
+# ---- Harvest and farming ----
+ev.bumper_harvest	풍년	A Bumper Harvest
+ev.bumper_harvest.text	올해는 비와 볕이 고루 들어 이삭이 고개를 들지 못할 만큼 여물었습니다. 곳간이 모자랄 지경이라며 농부들이 거둔 쌀을 어찌할지 묻습니다.	Rain and sun came in just the right measure, and the ears hang heavy on the stalk. The farmers ask what is to be done with more rice than the barns can hold.
+ev.bumper_harvest.c0	모두 곳간에 들인다	Store every grain
+ev.bumper_harvest.c0.o0	볏섬이 곳간 처마까지 쌓였습니다. 올겨울은 걱정이 없겠습니다.	The sacks are stacked to the rafters. There will be no worry this winter.
+ev.bumper_harvest.c1	풍년 잔치를 연다	Hold a harvest feast
+ev.bumper_harvest.c1.o0	햅쌀로 떡을 치고 술을 빚어 온 고을이 사흘을 즐겼습니다. 남은 쌀은 곳간에 들였습니다.	New rice went into cakes and wine, and the whole town made merry for three days. What was left went into the barns.
+ev.bumper_harvest.c2	남는 쌀을 상인에게 판다	Sell the surplus
+ev.bumper_harvest.c2.o0	소문을 들은 상인들이 달려와 좋은 값에 쌀을 실어 갔습니다.	Merchants came hurrying at the news and carried the rice off at a good price.
+ev.locust_swarm	메뚜기 떼	The Locusts
+ev.locust_swarm.text	하늘이 어둑해질 만큼 큰 메뚜기 떼가 들판에 내려앉고 있습니다. 서두르지 않으면 올해 농사를 통째로 잃을 판입니다.	A swarm of locusts thick enough to dim the sky is settling on the fields. Unless something is done at once, the year's crop will be gone.
+ev.locust_swarm.c0	온 고을이 나서서 쫓는다	Turn out the whole town
+ev.locust_swarm.c0.o0	징을 치고 장대를 휘두르며 종일 뛰어다닌 끝에 메뚜기 떼가 물러갔습니다. 하루 일손을 멈춘 값은 치렀지만 논은 거의 지켰습니다.	After a day of beating gongs and waving poles the swarm moved on. The day's work was lost, but most of the paddies were saved.
+ev.locust_swarm.c0.o1	쫓아도 쫓아도 끝이 없었습니다. 지친 백성들 앞에 줄기만 남은 논이 펼쳐졌습니다.	However many were driven off, more came. The weary townsfolk were left looking at fields of bare stalks.
+ev.locust_swarm.c1	연기를 피워 몰아낸다	Smoke them out
+ev.locust_swarm.c1.o0	논둑마다 젖은 나무를 태워 매운 연기를 올리자 메뚜기 떼가 다른 곳으로 날아갔습니다.	Damp wood was set smouldering along every bank, and the swarm rose from the bitter smoke and flew elsewhere.
+ev.new_seed	낯선 볍씨	A Stranger's Seed
+ev.new_seed.text	먼 남쪽을 다녀온 나그네가 볍씨 자루를 내보입니다. 일찍 여물고 가뭄에도 잘 견디는 씨라며, 값을 쳐주면 넘기겠다고 합니다.	A traveller back from the far south shows a sack of rice seed. It ripens early and stands a dry spell, he says, and he will part with it for a price.
+ev.new_seed.c0	넉넉히 사들여 논마다 심는다	Buy plenty and sow it widely
+ev.new_seed.c0.o0	나그네의 말은 참말이었습니다. 다른 논보다 한 달이나 먼저 이삭이 팼고 소출도 넉넉했습니다.	The traveller spoke the truth. The ears formed a month before any other field's, and the yield was generous.
+ev.new_seed.c0.o1	볍씨는 이곳 흙과 물에 맞지 않았습니다. 거둔 것은 들인 값에 한참 못 미쳤습니다.	The seed did not take to this soil and water. What was reaped fell far short of what was paid.
+ev.new_seed.c1	한 줌만 얻어 시험 삼아 심는다	Beg a handful and try it
+ev.new_seed.c1.o0	귀퉁이 논에 심은 한 줌이 제법 실하게 여물었습니다.	The handful sown in a corner paddy ripened well enough.
+ev.new_seed.c1.o1	싹은 텄지만 이삭이 제대로 여물지 않았습니다. 잃은 것도 얻은 것도 없습니다.	It sprouted, but the ears never filled. Nothing lost, nothing gained.
+ev.drought	가뭄	Drought
+ev.drought.text	달포가 넘도록 비가 오지 않아 논바닥이 거북 등처럼 갈라졌습니다. 농부들이 하늘만 쳐다보며 관아의 처분을 기다립니다.	No rain has fallen for more than a month, and the paddies are cracked like a tortoise's shell. The farmers watch the sky and wait for word from the office.
+ev.drought.c0	남은 물을 차례로 나누어 댄다	Share out what water is left
+ev.drought.c0.o0	물꼬 차례를 두고 다툼이 잦았습니다. 논을 다 살리지는 못했지만 큰 흉작은 면했습니다.	There were quarrels over whose turn it was at the sluice. Not every field was saved, but the worst was avoided.
+ev.drought.c1	품을 사서 우물을 더 판다	Hire men to dig more wells
+ev.drought.c1.o0	새로 판 우물에서 물을 길어 논을 적셨습니다. 백성들은 관아가 손 놓고 있지 않았다며 고마워합니다.	Water from the new wells kept the paddies alive. People are grateful that the office did not sit idle.
+ev.drought.c2	기우제를 올린다	Hold a rite for rain
+ev.drought.c2.o0	제를 올리고 사흘 뒤 비가 쏟아졌습니다. 우연이든 정성이든, 백성들은 빗속에서 춤을 추었습니다.	Three days after the rite the rain came down in sheets. Chance or devotion, the people danced in it all the same.
+ev.drought.c2.o1	제를 올렸지만 하늘은 끝내 맑기만 했습니다. 그사이 논은 더 말라 버렸습니다.	The rite was held, but the sky stayed stubbornly clear, and the fields dried further in the meantime.
+ev.wild_boars	멧돼지	Wild Boars
+ev.wild_boars.text	밤마다 멧돼지 떼가 산에서 내려와 논밭을 파헤칩니다. 아침이면 쑥대밭이 된 밭을 보고 농부들이 한숨을 쉽니다.	Every night wild boar come down from the hills and root up the fields. Each morning the farmers sigh over the wreckage.
+ev.wild_boars.c0	사냥패를 꾸린다	Get up a hunt
+ev.wild_boars.c0.o0	사냥은 성공이었습니다. 고을 사람들이 오랜만에 고기 맛을 보았습니다.	The hunt went well, and the town tasted meat for the first time in a long while.
+ev.wild_boars.c0.o1	멧돼지는 몰이꾼을 따돌리고 그날 밤 논을 더 크게 망쳐 놓았습니다.	The boars gave the beaters the slip and did worse damage to the paddies that very night.
+ev.wild_boars.c1	밭 둘레에 목책을 친다	Fence the fields
+ev.wild_boars.c1.o0	튼튼한 목책 덕에 멧돼지는 더 내려오지 못했습니다. 농부들이 발을 뻗고 잠을 잡니다.	The stout fence kept the boars out, and the farmers sleep soundly again.
+ev.wild_boars.c2	밤마다 번을 서게 한다	Set a night watch
+ev.wild_boars.c2.o0	횃불을 들고 번을 서 큰 피해는 막았습니다. 그래도 귀퉁이 논 몇 뙈기는 내주고 말았습니다.	Men with torches kept the worst of it off, though a few outlying plots were lost all the same.
+# ---- Fishing and the sea ----
+ev.great_shoal	물 반 고기 반	The Great Shoal
+ev.great_shoal.text	앞바다가 은빛으로 끓어오릅니다. 수십 년 만에 보는 큰 고기 떼가 만 안으로 몰려들었다고 어부들이 소리칩니다.	The bay is boiling silver. The fishermen shout that a shoal such as no one has seen in decades has run into the shallows.
+ev.great_shoal.c0	배란 배는 모두 띄운다	Launch every boat there is
+ev.great_shoal.c0.o0	그물이 찢어질 듯 고기가 올라왔습니다. 창고마다 생선이 그득합니다.	The nets came up fit to burst, and every store is full of fish.
+ev.great_shoal.c0.o1	배들이 뒤엉켜 그물이 여럿 찢어졌습니다. 그래도 여느 날보다는 넉넉히 잡았습니다.	Boats fouled one another and several nets were torn; still, the catch was better than most days.
+ev.great_shoal.c1	소금에 절여 내륙 상인에게 넘긴다	Salt it down for the inland traders
+ev.great_shoal.c1.o0	절인 생선은 산골 장터에서 귀한 대접을 받습니다. 상인들이 값을 넉넉히 치르고 실어 갔습니다.	Salt fish is prized in the hill markets, and the traders paid well for every barrel.
+ev.great_shoal.c2	집집마다 나누어 준다	Share it out, house by house
+ev.great_shoal.c2.o0	저녁마다 고을에 생선 굽는 냄새가 가득했습니다. 백성들의 얼굴이 환합니다.	The smell of grilling fish hung over the town each evening, and every face was bright.
+ev.whale_ashore	뭍에 오른 고래	The Stranded Whale
+ev.whale_ashore.text	썰물에 큰 고래 한 마리가 모래톱에 얹혔습니다. 늙은 어부들은 바다의 손님이니 돌려보내야 한다 하고, 젊은이들은 벌써 칼을 갈고 있습니다.	The ebb has left a great whale on the sandbar. The old fishermen say a guest of the sea must be sent home; the young ones are already whetting their knives.
+ev.whale_ashore.c0	고기와 기름을 거둔다	Take the meat and oil
+ev.whale_ashore.c0.o0	고기는 창고를 채웠고 기름은 좋은 값에 팔렸습니다. 늙은 어부들은 말없이 고개를 돌렸습니다.	The meat filled the stores and the oil sold well. The old fishermen turned away without a word.
+ev.whale_ashore.c1	밀물을 기다려 바다로 돌려보낸다	Float it off on the tide
+ev.whale_ashore.c1.o0	온 고을이 밤새 물을 끼얹고 밧줄을 당겼습니다. 밀물에 고래가 꼬리를 치며 떠나자 바닷가에 환호가 터졌습니다.	The whole town spent the night dousing the beast and hauling on ropes. When the flood came and it swam free with a slap of its tail, the beach rang with cheers.
+ev.whale_ashore.c1.o1	밀물이 들었지만 고래는 끝내 움직이지 못했습니다. 그래도 애쓴 마음만은 고을에 남았습니다.	The tide came in, but the whale never stirred. The town at least remembers that it tried.
+ev.storm_at_sea	돌아오지 않은 배	The Boats That Did Not Return
+ev.storm_at_sea.text	갑자기 바람이 뒤집히더니 폭풍이 몰아쳤습니다. 아침에 나간 고깃배 여러 척이 아직 돌아오지 않아 포구에 식구들이 모여 있습니다.	The wind swung round without warning and a gale came down. Several boats that went out this morning are still at sea, and the families have gathered on the quay.
+ev.storm_at_sea.c0	구조선을 띄운다	Send out rescue boats
+ev.storm_at_sea.c0.o0	구조선이 뒤집힌 배에 매달린 어부들을 모두 건져 왔습니다. 포구는 울음과 웃음으로 뒤범벅이 되었습니다.	The rescue boats brought back every man, some plucked from upturned hulls. The quay was all tears and laughter.
+ev.storm_at_sea.c0.o1	구조에 나선 배마저 파도에 휩쓸렸습니다. 끝내 돌아오지 못한 이들이 있어 고을이 깊은 슬픔에 잠겼습니다.	The rescuers were themselves overwhelmed by the seas. Some never came home, and the town is deep in mourning.
+ev.storm_at_sea.c1	곶에 불을 피우고 기다린다	Light fires on the headland and wait
+ev.storm_at_sea.c1.o0	밤새 타오른 불빛을 보고 배들이 하나둘 포구를 찾아 들어왔습니다.	One by one the boats found their way in by the light of the fires that burned all night.
+ev.storm_at_sea.c1.o1	불빛은 빗발에 가려 멀리 닿지 못했습니다. 몇 척은 끝내 돌아오지 않았습니다.	The rain hid the fires from any distance, and several boats were never seen again.
+ev.drifting_cargo	떠밀려 온 짐	Cargo on the Tide
+ev.drifting_cargo.text	폭풍이 지나간 아침, 어느 상단의 표식이 찍힌 궤짝과 항아리가 바닷가에 줄줄이 떠밀려 왔습니다. 임자가 누구인지는 아무도 모릅니다.	The morning after the storm, chests and jars bearing some merchant house's mark lie strewn along the shore. No one knows whose they are.
+ev.drifting_cargo.c0	관아 창고에 거두어 둔다	Take it into the office stores
+ev.drifting_cargo.c0.o0	궤짝에서는 멀쩡한 직물과 도자기가 나왔습니다. 찾으러 오는 이는 없었습니다.	The chests held sound cloth and pottery, and no one ever came asking for them.
+ev.drifting_cargo.c0.o1	물건은 창고에 들였지만, 뒤늦게 나타난 임자가 조정에 억울함을 호소했습니다.	The goods went into the stores; but the owner turned up later and carried his grievance to the court.
+ev.drifting_cargo.c1	임자를 수소문한다	Seek out the owner
+ev.drifting_cargo.c1.o0	이웃 항구에 묵던 임자가 달려와 거듭 절을 했습니다. 사례를 넉넉히 내놓았고, 고을의 이름도 높아졌습니다.	The owner, found at a neighbouring port, came running and bowed again and again. He paid a handsome reward, and the town's name stands higher for it.
+ev.drifting_cargo.c1.o1	끝내 임자는 나타나지 않았습니다. 그사이 짐은 절반이 상해, 성한 직물만 창고에 들였습니다.	No owner ever appeared. Half the cargo had spoiled in the waiting; the sound cloth went into the stores.
+ev.drifting_cargo.c2	주운 사람이 갖게 한다	Let the finders keep it
+ev.drifting_cargo.c2.o0	바닷가 사람들에게는 뜻밖의 횡재였습니다. 며칠 동안 고을에 웃음이 넘쳤습니다.	It was a windfall for the shore folk, and the town was merry for days.
+# ---- Weather and seasons ----
+ev.typhoon	큰바람	The Great Wind
+ev.typhoon.text	남쪽 하늘이 누렇게 뜨고 물새가 뭍으로 날아듭니다. 늙은 뱃사람들은 내일이면 큰바람이 닥칠 것이라고 입을 모읍니다.	The southern sky has turned a sickly yellow and the seabirds are flying inland. The old sailors agree: a great wind will be on us by tomorrow.
+ev.typhoon.c0	모두 집 안에 머물게 한다	Order everyone indoors
+ev.typhoon.c0.o0	사람은 다치지 않았지만 지붕이 날아가고 창고에 물이 들었습니다.	No one was hurt, but roofs were torn away and water got into the stores.
+ev.typhoon.c0.o1	밤새 몰아친 바람에 배가 부서지고 창고가 잠겼습니다. 날이 밝자 백성들은 망연히 고을을 바라보았습니다.	The wind raged all night, smashing boats and flooding the storehouses. At dawn the people stood staring at what was left.
+ev.typhoon.c1	미리 지붕과 배를 단단히 묶는다	Lash down roofs and boats beforehand
+ev.typhoon.c1.o0	지붕은 새끼줄로 동이고 배는 뭍으로 끌어 올렸습니다. 큰바람이 지나갔지만 고을은 멀쩡했습니다.	Roofs were roped down and boats hauled up the beach. The wind passed over and left the town whole.
+ev.typhoon.c1.o1	채비를 했는데도 바람은 그보다 거셌습니다. 그나마 피해가 적었던 것을 다행으로 여겨야겠습니다.	For all the preparation the wind was stronger still; it is a mercy the damage was no worse.
+ev.harsh_winter	모진 추위	The Bitter Cold
+ev.harsh_winter.text	강이 바닥까지 얼어붙을 만큼 추위가 매섭습니다. 땔감이 떨어진 집이 늘어, 백성들이 관아 문 앞에 모여들었습니다.	The cold is fierce enough to freeze the river to its bed. More and more homes are out of fuel, and people have gathered at the office gate.
+ev.harsh_winter.c0	창고의 목재를 땔감으로 푼다	Open the timber stores for fuel
+ev.harsh_winter.c0.o0	집집마다 굴뚝에서 다시 연기가 올랐습니다. 백성들은 이 은혜를 잊지 않겠다고 합니다.	Smoke rose from every chimney again, and the people say they will not forget it.
+ev.harsh_winter.c1	땔감 살 돈을 나누어 준다	Hand out money for fuel
+ev.harsh_winter.c1.o0	돈을 받아 든 백성들이 나무꾼을 찾아 나섰습니다. 값이 좀 올랐지만 추위는 넘길 수 있게 되었습니다.	Coins in hand, people went looking for woodcutters. Prices rose a little, but the cold could be borne.
+ev.harsh_winter.c2	집집이 알아서 견디게 한다	Leave each house to manage
+ev.harsh_winter.c2.o0	이웃끼리 한 방에 모여 추위를 견뎠습니다. 관아를 원망하는 소리가 낮게 깔렸습니다.	Neighbours crowded into one room to keep warm, and there was low talk against the office.
+ev.harsh_winter.c2.o1	추위를 견디다 못한 몇 집이 짐을 싸서 따뜻한 남쪽 고을로 떠났습니다. 남은 이들의 원망이 큽니다.	Several households gave up, packed, and left for warmer towns to the south. Those who stayed are bitter.
+ev.mild_winter	따뜻한 겨울	A Mild Winter
+ev.mild_winter.text	올겨울은 눈도 적고 바람도 순합니다. 일손이 남는 이 철을 어떻게 쓸지 정해 주십시오.	There has been little snow this winter and the winds are gentle. How shall the idle season be spent?
+ev.mild_winter.c0	길과 지붕을 손본다	Mend the roads and roofs
+ev.mild_winter.c0.o0	미뤄 둔 수리를 말끔히 끝냈고, 쓰고 남은 자재가 창고에 쌓였습니다.	The repairs long put off are done, and the leftover materials are stacked in the stores.
+ev.mild_winter.c1	백성을 푹 쉬게 한다	Let the people rest
+ev.mild_winter.c1.o0	화롯가에서 옛이야기가 오가는 느긋한 겨울이었습니다. 봄을 맞는 얼굴들이 밝습니다.	It was a slow winter of stories round the brazier, and people meet the spring with bright faces.
+ev.mild_winter.c2	산에 올라 나무를 해 두게 한다	Send them up the hills for timber
+ev.mild_winter.c2.o0	창고에 목재가 그득히 쌓였습니다. 쉬지 못한 일꾼들은 조금 투덜거립니다.	The stores are piled high with timber, though the men who went without their rest grumble a little.
+ev.dike_cracks	금 간 둑	Cracks in the Dyke
+ev.dike_cracks.text	가을걷이 뒤 둑을 살피던 농부들이 여러 군데에서 금을 찾아냈습니다. 큰물이 지면 버티지 못할 것이라고 합니다.	Walking the dyke after harvest, the farmers have found it cracked in several places. It will not stand a flood, they say.
+ev.dike_cracks.c0	돌과 흙으로 제대로 고친다	Repair it properly with stone and earth
+ev.dike_cracks.c0.o0	둑은 전보다 더 튼튼해졌습니다. 아랫마을 사람들이 마음을 놓습니다.	The dyke is stronger than before, and the low quarter breathes easier.
+ev.dike_cracks.c1	말뚝과 목재로 급히 덧댄다	Shore it up with stakes and timber
+ev.dike_cracks.c1.o0	덧댄 자리가 단단히 자리를 잡았습니다. 당분간은 걱정이 없겠습니다.	The patches have bedded in firmly. There should be no trouble for a good while.
+ev.dike_cracks.c1.o1	겨울 얼음에 덧댄 자리가 다시 벌어졌다고 합니다. 큰물이 지지 않기만을 바랄 뿐입니다.	The winter ice has opened the patches again, they report. One can only hope there is no flood.
+ev.dike_cracks.c2	다음으로 미룬다	Put it off
+ev.dike_cracks.c2.o0	돈과 품은 아꼈습니다. 그러나 둑의 금은 그대로 남아 있습니다.	Coin and labour were saved. The cracks, however, are still there.
+ev.dike_breaks	터진 둑	The Dyke Gives Way
+ev.dike_breaks.text	장맛비에 불어난 물이 금 간 둑을 밀어내고 있습니다. 벌써 한 곳이 터져 흙탕물이 논으로 쏟아집니다.	Swollen by the summer rains, the river is pushing through the cracked dyke. One stretch has already gone, and brown water is pouring into the paddies.
+ev.dike_breaks.c0	모두 나서서 터진 곳을 막는다	All hands to the breach
+ev.dike_breaks.c0.o0	흙섬과 돌을 날라 밤새 물과 싸운 끝에 둑을 막았습니다. 잃은 논은 많지 않고, 힘을 모은 백성들은 뿌듯해합니다.	After a night of fighting the water with sacks of earth and stone, the breach was closed. Few fields were lost, and the people are proud of what they did together.
+ev.dike_breaks.c0.o1	막는 족족 다시 터졌습니다. 논은 물에 잠겼고, 둑을 새로 쌓는 데 적지 않은 돈이 들었습니다.	As fast as it was stopped it broke again. The paddies went under, and rebuilding the dyke cost no small sum.
+ev.dike_breaks.c1	아랫마을을 비우고 물길을 터 준다	Clear the low quarter and let the water through
+ev.dike_breaks.c1.o0	사람은 모두 무사했습니다. 아랫마을 논은 물에 잠겼고, 농사를 잃은 이들의 한숨이 깊습니다.	Everyone got out safely. The low paddies were drowned, and those who lost their crop are heavy-hearted.
+# ---- Trade and merchants ----
+ev.lost_merchant	빈손의 상인	The Merchant with Nothing
+ev.lost_merchant.text	암초에 배와 짐을 모두 잃은 상인이 누더기 차림으로 관아를 찾아왔습니다. 고향에 돌아갈 노자만 빌려주면 반드시 은혜를 갚겠다고 합니다.	A merchant who lost ship and cargo on the rocks has come to the office in rags. Lend him only his passage home, he says, and he will surely repay the kindness.
+ev.lost_merchant.c0	노자를 빌려주고 묵어 가게 한다	Lodge him and lend him his passage
+ev.lost_merchant.c0.o0	상인은 눈물을 글썽이며 몇 번이고 절을 하고 떠났습니다. 백성들은 잘한 일이라고 말합니다.	The merchant bowed again and again with tears in his eyes before he left. The townsfolk say it was well done.
+ev.lost_merchant.c1	창고 일을 시켜 노자를 벌게 한다	Let him earn it in the storehouses
+ev.lost_merchant.c1.o0	셈이 밝은 사람이었습니다. 한 철 동안 장부를 바로잡아 주고는 제 힘으로 번 노자를 들고 떠났습니다.	He had a head for figures. He put the ledgers in order for a season and left with the passage he had earned.
+ev.lost_merchant.c1.o1	그는 며칠 일하다가 밤사이 말없이 사라졌습니다. 야박했다고 수군거리는 이들이 있습니다.	He worked a few days and then slipped away in the night. Some murmur that the town was mean with him.
+ev.lost_merchant.c2	밥 한 끼 먹여 보낸다	Give him a meal and send him on
+ev.lost_merchant.c2.o0	상인은 밥을 달게 먹고 고개 숙여 인사한 뒤 길을 떠났습니다.	He ate gratefully, bowed, and went on his way.
+ev.merchant_returns	돌아온 상인	The Merchant Returns
+ev.merchant_returns.text	낯익은 얼굴이 큰 배를 이끌고 포구에 들어왔습니다. 지난날 노자를 빌려 갔던 그 상인입니다. 은혜를 갚으러 왔다며 무엇이든 말해 달라고 합니다.	A familiar face has brought a fine ship into harbour: the merchant you once lent his passage home. He has come to repay the debt, he says, and you have only to name how.
+ev.merchant_returns.c0	선물을 고맙게 받는다	Accept his gifts with thanks
+ev.merchant_returns.c0.o0	상인은 비단과 차를 관아 마당에 그득히 풀어 놓았습니다.	He had silk and tea unloaded until they filled the office yard.
+ev.merchant_returns.c1	해마다 이 포구에 들러 달라고 한다	Ask him to call here every year
+ev.merchant_returns.c1.o0	그의 배가 드나들기 시작하자 다른 상선도 뒤따라 왔습니다. 포구가 눈에 띄게 북적입니다.	Where his ships called, others followed. The harbour is visibly busier.
+ev.merchant_returns.c1.o1	그는 약속을 지켰지만 뱃길이 멀어 자주 오지는 못했습니다. 그래도 올 때마다 고을에 돈이 돕니다.	He kept his word, though the passage is long and he comes seldom. Each visit still leaves coin in the town.
+ev.merchant_returns.c2	솜씨 좋은 일꾼들을 데려와 달라고 한다	Ask him to bring skilled hands
+ev.merchant_returns.c2.o0	다음 배에 장인과 그 식구들이 연장을 들고 타고 왔습니다. 고을에 새 이웃이 늘었습니다.	His next ship brought craftsmen and their families, tools in hand. The town has new neighbours.
+ev.merchant_fair	장꾼들의 청	The Pedlars' Request
+ev.merchant_fair.text	여러 고을을 도는 큰 상단이 닿았습니다. 열흘 동안 장터에 좌판을 펴게 해 달라고 청합니다.	A large company of travelling traders has arrived, asking leave to set out their stalls in the market for ten days.
+ev.merchant_fair.c0	자릿세를 받고 허락한다	Allow it, for a stall fee
+ev.merchant_fair.c0.o0	장터가 열흘 내내 북적였고 자릿세도 쏠쏠하게 걷혔습니다.	The market was thronged for all ten days, and the fees made a tidy sum.
+ev.merchant_fair.c1	자릿세 없이 반긴다	Welcome them free of charge
+ev.merchant_fair.c1.o0	인심 좋은 고을이라는 소문이 났습니다. 장이 끝난 뒤에도 눌러앉은 이들이 있습니다.	Word has gone round that this is an open-handed town, and some of the traders stayed on after the fair.
+ev.merchant_fair.c2	좋은 물건을 관아에서 먼저 사들인다	Buy the best of their wares first
+ev.merchant_fair.c2.o0	먼 곳의 향신료와 비단을 좋은 값에 창고에 들였습니다.	Spices and silk from far away went into the stores at a fair price.
+ev.grain_hoarders	치솟는 쌀값	The Price of Rice
+ev.grain_hoarders.text	햇곡식이 나기 전이라 쌀값이 날마다 오릅니다. 몇몇 쌀장수가 쌀을 쌓아 두고 값이 더 오르기만 기다린다는 말이 돕니다.	With the new crop still months off, rice costs more every day. Word is that certain grain dealers are sitting on their stock and waiting for the price to climb.
+ev.grain_hoarders.c0	쌀값을 관아에서 정한다	Fix the price by decree
+ev.grain_hoarders.c0.o0	쌀값이 잡혔습니다. 장세는 줄었지만 백성들은 한숨을 돌렸습니다.	The price held. Market dues fell away, but the people breathed again.
+ev.grain_hoarders.c0.o1	값은 정했지만 장터에서 쌀이 자취를 감췄습니다. 뒷골목에서는 여전히 비싼 값에 거래됩니다.	The price was fixed, and rice promptly vanished from the stalls. It still changes hands dearly in the back lanes.
+ev.grain_hoarders.c1	관아의 쌀을 풀어 값을 누른다	Release rice from the stores
+ev.grain_hoarders.c1.o0	관아의 쌀이 장에 나오자 쌓아 두었던 쌀도 슬그머니 풀려 나왔습니다. 백성들이 크게 기뻐합니다.	Once the office's rice reached the market, the hoarded stock crept out after it. The people are delighted.
+ev.grain_hoarders.c2	장터의 일은 장터에 맡긴다	Leave the market to itself
+ev.grain_hoarders.c2.o0	쌀값은 햇곡식이 날 때까지 내리지 않았습니다. 장세는 넉넉히 걷혔지만 백성들의 원망이 큽니다.	The price stayed high until the new crop came in. Market dues were plentiful; so was the resentment.
+ev.grain_hoarders.c2.o1	이웃 고을에서 쌀이 들어오면서 값이 저절로 내렸습니다. 그사이 고생한 백성들은 서운해합니다.	Rice came in from neighbouring towns and the price fell of itself, though people remember the hard weeks in between.
+ev.false_measures	속이는 저울	False Measures
+ev.false_measures.text	장터에서 눈금을 속인 저울과 밑을 돋운 됫박이 여럿 나왔습니다. 속은 백성들은 성이 났고, 정직한 상인들은 덩달아 의심받을까 걱정합니다.	Rigged scales and false-bottomed measures have turned up in the market. Cheated buyers are angry, and honest traders fear being tarred with the same brush.
+ev.false_measures.c0	장터의 저울과 되를 모두 검사한다	Inspect every scale and measure
+ev.false_measures.c0.o0	속임수를 쓰던 상인들이 줄줄이 드러났습니다. 벌금이 걷혔고, 백성들은 장터를 다시 믿게 되었습니다.	One cheat after another was found out. Fines were collected, and people trust the market again.
+ev.false_measures.c0.o1	소문이 먼저 돌아 속이던 저울은 이미 치워진 뒤였습니다. 그래도 장터는 한결 조심스러워졌습니다.	Word had run ahead and the false scales were already gone. The market is warier now, at least.
+ev.false_measures.c1	걸린 상인을 엄히 벌한다	Punish those caught, and severely
+ev.false_measures.c1.o0	본보기로 무거운 벌금을 물렸습니다. 속임수는 줄었지만 장터 분위기가 얼어붙었습니다.	Heavy fines were made an example of. The cheating stopped, but the market has gone very quiet.
+ev.false_measures.c2	상인들이 스스로 바로잡게 한다	Let the traders put their own house in order
+ev.false_measures.c2.o0	상인들이 스스로 규약을 세우고 서로를 살폈습니다. 장터가 전보다 반듯해졌습니다.	The traders drew up their own rules and kept an eye on one another. The market is straighter than it was.
+ev.false_measures.c2.o1	흐지부지 넘어가자 속임수는 더 대담해졌습니다. 백성들은 관아가 무엇을 했느냐고 묻습니다.	The matter was let drop, and the cheating grew bolder. People ask what the office was doing.
+# ---- Craftsmen and workshops ----
+ev.master_potter	이름난 도공	The Master Potter
+ev.master_potter.text	여러 가마를 떠돌며 이름을 얻은 도공이 고을에 들렀습니다. 이곳 흙이 마음에 든다며 가마터를 둘러보고 있습니다.	A potter who has made his name at kilns across the land is passing through. He likes the local clay, he says, and has been looking over the kiln yard.
+ev.master_potter.c0	가마와 녹을 주어 붙잡는다	Offer him a kiln and a stipend
+ev.master_potter.c0.o0	도공은 식구들을 불러 고을에 자리를 잡았습니다. 그의 가마에서 나온 그릇이 창고에 쌓입니다.	He sent for his family and settled. Ware from his kiln is piling up in the stores.
+ev.master_potter.c1	한 철만 머물며 가르쳐 달라고 한다	Ask him to stay a season and teach
+ev.master_potter.c1.o0	그는 유약 다루는 법을 아낌없이 일러 주고 떠났습니다. 고을 도공들의 솜씨가 눈에 띄게 늘었습니다.	He taught his glazes freely and went on his way. The town's potters are visibly the better for it.
+ev.master_potter.c1.o1	며칠 머물던 그는 급한 기별을 받고 떠났습니다. 시험 삼아 구운 그릇 몇 점만 남았습니다.	After a few days he was called away by urgent news. Only a handful of trial pieces remain.
+ev.master_potter.c2	조정에 바칠 그릇을 주문한다	Commission a piece for the court
+ev.master_potter.c2.o0	그가 빚은 병은 도읍까지 무사히 닿았습니다. 조정에서 고을의 이름을 다시 보았다고 합니다.	The vase he made reached the capital safely, and the court, it is said, has taken fresh note of the town.
+ev.workshop_fire	대장간의 불	Fire at the Forge
+ev.workshop_fire.text	대장간에서 튄 불똥이 지붕에 옮겨붙었습니다. 바람까지 일어 옆 건물로 번질 기세입니다.	A spark from the forge has caught in the roof, and with the wind getting up it threatens to spread next door.
+ev.workshop_fire.c0	옆 헛간을 헐어 불길을 끊는다	Pull down the sheds alongside
+ev.workshop_fire.c0.o0	헛간 몇 채를 헐어 불길을 끊었습니다. 아까운 자재를 잃었고 헛간 주인들은 볼멘소리를 합니다.	A few sheds were torn down and the fire had nowhere to go. Good materials were lost, and their owners are not pleased.
+ev.workshop_fire.c1	물동이를 날라 끈다	Form a bucket line
+ev.workshop_fire.c1.o0	온 동네가 줄지어 물을 날라 불을 잡았습니다. 힘을 모은 백성들의 얼굴에 뿌듯함이 어렸습니다.	The whole neighbourhood passed buckets hand to hand and the fire was beaten. There was pride in every sooty face.
+ev.workshop_fire.c1.o1	물로는 불길을 따라잡지 못했습니다. 건물이 잿더미가 된 뒤에야 불이 사그라졌습니다.	Water could not keep pace with the flames. The fire died only when the building was ash.
+ev.smiths_demand	장인들의 청	The Craftsmen's Petition
+ev.smiths_demand.text	대장장이와 장인들이 물가가 올라 살기 어렵다며 품삯을 올려 달라고 합니다. 답을 듣기 전에는 풀무질을 하지 않겠다고 합니다.	The smiths and craftsmen say prices have risen past their pay and ask for more. Until they have an answer, the bellows stay still.
+ev.smiths_demand.c0	품삯을 올려 준다	Raise their pay
+ev.smiths_demand.c0.o0	대장간에 다시 망치 소리가 울립니다. 신이 난 장인들이 농기구를 넉넉히 벼려 냈습니다.	The hammers ring again, and the craftsmen have turned out farm tools with a will.
+ev.smiths_demand.c1	품삯은 두고 쌀을 얹어 준다	Keep the wage but add a rice allowance
+ev.smiths_demand.c1.o0	장인들은 쌀자루를 메고 흡족하게 일터로 돌아갔습니다.	The craftsmen shouldered their sacks of rice and went back to work content.
+ev.smiths_demand.c2	지금 품삯으로 버틴다	Hold to the present wage
+ev.smiths_demand.c2.o0	며칠 뒤 장인들은 투덜거리며 일터로 돌아왔습니다. 마음까지 돌아온 것 같지는 않습니다.	After a few days they came back to work, grumbling. Their hearts did not come with them.
+ev.smiths_demand.c2.o1	솜씨 좋은 장인 몇이 식구를 데리고 다른 고을로 떠났습니다. 그들이 벼리던 농기구도 그만큼 줄었습니다.	Several of the best men took their families to another town, and there are that many fewer tools from the forge.
+# ---- Religion and festivals ----
+ev.bell_casting	종을 짓는 시주	Alms for a Bell
+ev.bell_casting.text	사찰의 승려들이 큰 종을 지으려 합니다. 쇠붙이와 돈이 모자란다며 관아에도 시주를 청해 왔습니다.	The monks of the temple mean to cast a great bell. They are short of metal and money, and have come to the office for alms.
+ev.bell_casting.c0	돈을 시주한다	Give money
+ev.bell_casting.c0.o0	승려들이 깊이 합장했습니다. 종은 겨울이 오면 다 지어질 것이라고 합니다.	The monks bowed low. The bell will be finished by winter, they say.
+ev.bell_casting.c1	쇠붙이를 시주한다	Give metal
+ev.bell_casting.c1.o0	관아의 쇠가 쇳물 가마에 들어갔습니다. 종은 겨울이 오면 다 지어질 것이라고 합니다.	The office's iron went into the furnace. The bell will be finished by winter, they say.
+ev.bell_casting.c2	형편이 어렵다며 사양한다	Plead hard times
+ev.bell_casting.c2.o0	승려들은 말없이 물러갔습니다. 신도들 사이에 서운하다는 말이 돕니다.	The monks withdrew without a word. Among the faithful there is talk of disappointment.
+ev.bell_ceremony	첫 종소리	The First Tolling
+ev.bell_ceremony.text	시주로 지은 종이 마침내 종루에 걸렸습니다. 승려들이 첫 종을 어떻게 울리면 좋을지 묻습니다.	The bell cast with your alms hangs at last in its tower. The monks ask how its first tolling should be marked.
+ev.bell_ceremony.c0	성대한 법회를 연다	Hold a grand ceremony
+ev.bell_ceremony.c0.o0	깊고 맑은 종소리가 바다 건너까지 퍼졌습니다. 온 고을이 모여들었고, 소문은 도읍에까지 닿았습니다.	The deep, clear note carried out across the water. The whole town came to hear it, and word of it reached the capital.
+ev.bell_ceremony.c1	조용히 첫 종을 울린다	Ring it quietly
+ev.bell_ceremony.c1.o0	새벽안개 속에 첫 종소리가 고을을 깨웠습니다. 백성들은 저마다 두 손을 모았습니다.	The first stroke woke the town through the dawn mist, and people pressed their palms together where they stood.
+ev.bell_ceremony.c2	먼 고을의 참배객도 부른다	Invite pilgrims from far and wide
+ev.bell_ceremony.c2.o0	종소리를 들으러 온 참배객으로 객방과 장터가 가득 찼습니다.	Pilgrims come to hear the bell filled every lodging and the market besides.
+ev.bell_ceremony.c2.o1	사람이 너무 몰려 소란이 일었습니다. 뒤치다꺼리에 돈이 들었지만 종소리만은 모두의 마음에 남았습니다.	Too many came, and there was disorder. Clearing up cost money; the sound of the bell, at least, stayed with everyone.
+ev.pilgrims	순례자들	The Pilgrims
+ev.pilgrims.text	이름난 사찰들을 찾아다니는 순례자 한 무리가 고을에 닿았습니다. 며칠 묵으며 이곳 사찰에 참배하고 싶어 합니다.	A band of pilgrims making the round of famous temples has reached the town. They wish to stay some days and pay their respects at the temple here.
+ev.pilgrims.c0	먹이고 재워 준다	Feed and lodge them
+ev.pilgrims.c0.o0	순례자들은 고을의 인심을 가는 곳마다 전하겠다고 했습니다. 그 가운데에는 도읍의 높은 집안 사람도 있었습니다.	The pilgrims promised to speak of the town's kindness wherever they went. One of them, it turned out, came of a great house in the capital.
+ev.pilgrims.c1	장터에서 사 쓰게 한다	Let them buy what they need in the market
+ev.pilgrims.c1.o0	순례자들이 양식과 짚신을 사 가는 바람에 장터가 며칠 흥청거렸습니다.	The pilgrims bought provisions and sandals, and the market did brisk business for days.
+ev.pilgrims.c2	글 아는 이들에게 머물러 달라고 청한다	Ask the learned among them to stay
+ev.pilgrims.c2.o0	글과 셈에 밝은 몇 사람이 고을이 마음에 든다며 눌러앉았습니다.	A few who knew their letters and figures took a liking to the place and settled.
+ev.pilgrims.c2.o1	순례자들은 정중히 사양하고 길을 떠났습니다.	The pilgrims declined politely and went on their way.
+# ---- Learning and culture ----
+ev.talented_child	글방 창밖의 아이	The Child at the Schoolroom Window
+ev.talented_child.text	어부의 아이가 글방 창밖에서 글 읽는 소리를 듣고는 책 한 권을 통째로 외웠습니다. 스승은 그물이나 깁게 두기에는 아까운 재주라고 합니다.	A fisherman's child, listening under the schoolroom window, has learnt a whole book by ear. The teacher says such a gift is wasted on mending nets.
+ev.talented_child.c0	도읍으로 유학을 보낸다	Send the child to study in the capital
+ev.talented_child.c0.o0	아이는 새 옷을 입고 봇짐을 메고 도읍으로 떠났습니다. 온 동네가 나와 배웅했습니다.	In new clothes and with a bundle on one shoulder, the child set off for the capital. The whole street turned out to wave goodbye.
+ev.talented_child.c1	관아 서기 밑에서 일을 배우게 한다	Apprentice the child to the office clerks
+ev.talented_child.c1.o0	아이는 금세 장부를 익혀 서기들의 일손을 덜었습니다. 부모는 관아를 향해 절을 합니다.	The child took to the ledgers at once and has lightened the clerks' work. The parents bow towards the office.
+ev.talented_child.c1.o1	아이는 장부가 따분하다며 사흘 만에 바다로 돌아가 버렸습니다. 서기들만 머쓱해졌습니다.	The child found ledgers dull and was back at the boats within three days, leaving the clerks looking foolish.
+ev.talented_child.c2	부모의 뜻에 맡긴다	Leave it to the parents
+ev.talented_child.c2.o0	아이는 아버지를 따라 다시 배에 올랐습니다. 가끔 글방 창밖에 서 있는 모습이 보입니다.	The child went back to sea with the father. Now and then a small figure is still seen under the schoolroom window.
+ev.scholar_returns	도읍에서 온 소식	News from the Capital
+ev.scholar_returns.text	도읍으로 유학 보낸 아이에게서 소식이 왔습니다. 스승들이 혀를 내두를 만큼 학문이 깊어져 조정에서 일해 보라는 권유를 받았다며, 은인의 뜻을 묻습니다.	Word has come from the child you sent to study in the capital. The teachers there are astonished, a post at court has been offered, and the young scholar asks what their benefactor would wish.
+ev.scholar_returns.c0	조정에서 뜻을 펴게 한다	Let the scholar make a career at court
+ev.scholar_returns.c0.o0	젊은 관리는 가는 곳마다 고향 고을을 자랑한다고 합니다. 조정이 이 고을을 보는 눈이 달라졌습니다.	The young official, they say, speaks proudly of home at every turn, and the court looks on the town with new eyes.
+ev.scholar_returns.c1	돌아와 고을 아이들을 가르쳐 달라고 한다	Ask the scholar to come home and teach
+ev.scholar_returns.c1.o0	어부의 아이가 스승이 되어 돌아왔습니다. 글방에는 배우려는 아이들이 넘치고, 이 소문에 이사 오는 집도 있습니다.	The fisherman's child has come home a teacher. The schoolroom overflows, and families are moving to the town on the strength of it.
+ev.mocking_verses	장터의 풍자시	Verses on the Market Gate
+ev.mocking_verses.text	누군가 밤사이 장터 어귀에 관아를 비꼬는 시를 써 붙였습니다. 솜씨가 제법이라 백성들이 돌려 읽으며 킥킥거립니다.	Someone has posted verses on the market gate in the night, poking fun at the office. They are rather good, and people are passing them round with a snigger.
+ev.mocking_verses.c0	웃어넘긴다	Laugh it off
+ev.mocking_verses.c0.o0	관아도 함께 웃었다는 말에 백성들의 마음이 누그러졌습니다. 시는 며칠 만에 잊혔습니다.	Hearing that the office had laughed too, people warmed to it. The verses were forgotten within days.
+ev.mocking_verses.c0.o1	백성들은 너그러운 관아를 좋게 보았습니다. 그러나 관아가 조롱을 받고도 가만있다는 말이 도읍까지 흘러들었습니다.	The people thought the better of an office that could take a joke; but word has reached the capital that it lets itself be mocked.
+ev.mocking_verses.c1	글쓴이를 찾아내 벌한다	Find the writer and punish them
+ev.mocking_verses.c1.o0	글쓴이는 한 달 동안 장터를 쓰는 벌을 받았습니다. 조정은 기강이 섰다 하나, 장터의 웃음소리는 뚝 끊겼습니다.	The writer was sentenced to sweep the market for a month. The court approves of firm order; the laughter in the market has stopped dead.
+ev.mocking_verses.c2	같은 자리에 답시를 써 붙인다	Post a verse in reply
+ev.mocking_verses.c2.o0	관아의 답시가 더 재치 있다는 평입니다. 장터에서는 다음 시를 기다리는 이들까지 생겼습니다.	The office's reply is judged the wittier of the two, and there are people in the market waiting for the next round.
+ev.mocking_verses.c2.o1	답시는 운도 맞지 않고 재미도 없었습니다. 이제 백성들은 두 편을 나란히 놓고 관아를 비웃습니다.	The reply neither scanned nor amused. Now people set the two side by side and laugh at the office.
+# ---- Crime and justice ----
+ev.granary_thief	곳간 도둑	The Granary Thief
+ev.granary_thief.text	곡물창고에서 쌀을 훔치던 사내가 붙잡혔습니다. 굶는 자식들을 보다 못해 저지른 일이라며 바닥에 엎드려 빕니다.	A man has been caught stealing rice from the granary. He did it, he says, because he could no longer watch his children go hungry, and he begs on his knees.
+ev.granary_thief.c0	법대로 벌한다	Punish him as the law requires
+ev.granary_thief.c0.o0	법은 지켜졌고 조정에도 그리 보고되었습니다. 그러나 사내의 사정을 아는 이웃들은 고개를 저었습니다.	The law was upheld and so reported to the court. But neighbours who knew the man's plight shook their heads.
+ev.granary_thief.c1	쌀을 들려 돌려보낸다	Send him home with rice
+ev.granary_thief.c1.o0	사내는 쌀자루를 안고 울었습니다. 이 일은 고을에 두고두고 미담으로 남았습니다.	The man wept over the sack in his arms. The town tells the story still.
+ev.granary_thief.c1.o1	훔쳐도 쌀을 얻는다는 소문이 퍼졌습니다. 그 뒤로 곳간의 쌀이 조금씩 비기 시작했습니다.	Word spread that stealing earns you rice. Since then the granary has been a little lighter each week.
+ev.granary_thief.c2	길 닦는 일로 죗값을 치르게 한다	Have him work it off on the roads
+ev.granary_thief.c2.o0	사내는 한 달 동안 묵묵히 길을 닦았습니다. 고을에는 반듯한 길과 쓰고 남은 자재가 생겼습니다.	He worked on the roads for a month without complaint. The town has a good road out of it, and materials to spare.
+ev.road_bandits	고갯길의 도적	Bandits on the Hill Road
+ev.road_bandits.text	고갯길에 도적 떼가 자리를 잡고 장으로 오는 수레를 털고 있습니다. 상인들이 길 나서기를 꺼립니다.	A band of robbers has settled on the hill road and is plundering carts bound for market. The traders are afraid to travel.
+ev.road_bandits.c0	장정을 모아 토벌한다	Raise a posse and drive them out
+ev.road_bandits.c0.o0	도적들은 장정들의 함성에 놀라 흩어졌습니다. 소굴에서 되찾은 물건도 적지 않습니다.	The robbers scattered at the posse's first shout, and a good deal was recovered from their den.
+ev.road_bandits.c0.o1	도적들은 생각보다 사나웠습니다. 다친 이들이 나왔고, 겁을 먹은 몇 집은 고을을 떠났습니다.	The robbers were fiercer than expected. Men were hurt, and several frightened households have left the town.
+ev.road_bandits.c1	수레마다 호위를 붙인다	Hire guards for the carts
+ev.road_bandits.c1.o0	창 든 호위를 본 도적들은 다른 고갯길로 옮겨 갔습니다. 수레가 다시 오갑니다.	At the sight of spearmen the robbers moved to some other road. The carts are rolling again.
+ev.road_bandits.c2	잠잠해질 때까지 그 길을 피한다	Avoid the road until they move on
+ev.road_bandits.c2.o0	달포쯤 지나자 도적들은 털 것이 없어 떠났습니다. 그사이 장터는 한산했습니다.	After a month or so the robbers left for want of prey. The market was thin in the meantime.
+# ---- Health ----
+ev.fever_outbreak	돌림병	The Fever
+ev.fever_outbreak.text	아랫동네에서 열병을 앓는 이들이 하루가 다르게 늘고 있습니다. 병을 볼 의원이 없어 백성들이 겁에 질려 있습니다.	In the lower quarter more people fall sick with fever every day. With no physician to tend them, the town is frightened.
+ev.fever_outbreak.c0	앓는 동네의 길을 막는다	Close off the sick quarter
+ev.fever_outbreak.c0.o0	병은 더 번지지 않고 잦아들었습니다. 갇혀 지낸 이들의 서운함은 쉽게 가시지 않습니다.	The sickness spread no further and burned itself out. Those who were shut in will not soon forget it.
+ev.fever_outbreak.c0.o1	길을 막았지만 이미 늦었습니다. 병을 피해 고을을 떠난 집들이 있고, 갇혀 지낸 이들의 원망도 남았습니다.	The roads were closed, but too late. Some households have fled the town, and those who were shut in are resentful besides.
+ev.fever_outbreak.c1	먼 고을에서 약재를 사 온다	Send for medicine from afar
+ev.fever_outbreak.c1.o0	빠른 말이 약재를 싣고 돌아왔습니다. 앓던 이들이 하나둘 자리를 털고 일어났습니다.	A fast horse came back laden with medicine, and one by one the sick got up from their beds.
+ev.fever_outbreak.c1.o1	약재가 닿았을 때는 병이 이미 아랫동네를 한 차례 휩쓸고 간 뒤였습니다. 병을 피해 떠난 집들이 있습니다.	By the time the medicine arrived, the fever had already run through the lower quarter, and some households had fled.
+ev.fever_outbreak.c2	쉬게 하고 지켜본다	Let them rest, and watch
+ev.fever_outbreak.c2.o0	다행히 병은 가볍게 지나갔습니다.	By good fortune the fever passed off lightly.
+ev.fever_outbreak.c2.o1	병은 온 고을로 번졌습니다. 많은 이가 자리에 누웠고, 버티다 못해 고을을 등진 집도 여럿입니다.	The fever went through the whole town. Many took to their beds, and a good few households left for good.
+ev.foul_well	흐려진 우물	The Fouled Well
+ev.foul_well.text	동네 우물물이 흐려지고 냄새가 납니다. 그 물을 마신 아이들이 배앓이를 한다고 합니다.	The water in a neighbourhood well has turned cloudy and smells. Children who drank from it have stomach pains.
+ev.foul_well.c0	우물을 메우고 새로 판다	Fill it in and dig a new one
+ev.foul_well.c0.o0	새 우물에서 맑고 찬 물이 솟았습니다. 동네 사람들이 한시름 놓았습니다.	The new well runs clear and cold, and the neighbourhood is relieved.
+ev.foul_well.c1	바닥까지 퍼내고 다시 쓴다	Scour it out and use it again
+ev.foul_well.c1.o0	바닥에 쌓인 것을 걷어 내자 물이 다시 맑아졌습니다.	Once the muck at the bottom was cleared, the water ran clean again.
+ev.foul_well.c1.o1	물은 맑아 보였지만 배앓이는 그치지 않았습니다. 앓다 지친 집들이 동네를 떠났습니다.	The water looked clear, but the sickness went on. Worn out by it, some households moved away.
+ev.foul_well.c2	먼 냇물을 길어다 쓰게 한다	Have water carried from the stream
+ev.foul_well.c2.o0	탈이 나는 이는 없어졌습니다. 다만 날마다 물동이를 이고 먼 길을 오가는 이들의 불만이 큽니다.	No one else fell ill; but those who carry jars the long way every day are far from happy.
+# ---- Migrants and refugees ----
+ev.refugees	겨울의 유민	Wanderers in Winter
+ev.refugees.text	흉년으로 고향을 떠난 여러 식구가 눈길을 헤치고 고을 어귀에 닿았습니다. 아이들은 맨발이고 어른들은 말할 기운도 없습니다.	Families driven from home by a failed harvest have come through the snow to the edge of town. The children are barefoot, and the adults too spent to speak.
+ev.refugees.c0	쌀을 풀어 겨울을 나게 한다	Feed them through the winter
+ev.refugees.c0.o0	빈집과 헛간에 불이 들어왔습니다. 유민들은 봄이 오면 묵은 땅이라도 일구어 은혜를 갚겠다고 합니다.	Fires were lit in empty houses and barns. Come spring, the newcomers say, they will break waste ground and repay the kindness.
+ev.refugees.c1	머물게 하되 살길은 스스로 찾게 한다	Let them stay, but fend for themselves
+ev.refugees.c1.o0	유민들은 날품을 팔며 겨울을 났습니다. 먹을 것이 빠듯해져 고을 사람들의 눈길이 곱지만은 않습니다.	They got through the winter on day labour. With food tight, not every look they get is a kind one.
+ev.refugees.c1.o1	겨울을 넘기지 못하고 다시 길을 떠난 식구가 많습니다. 남은 이도, 지켜본 이도 마음이 무겁습니다.	Many families gave up before spring and took to the road again. Those who stayed, and those who watched, are heavy-hearted.
+ev.refugees.c2	하루치 양식을 주어 보낸다	Give them a day's food and send them on
+ev.refugees.c2.o0	유민들은 말없이 고개를 숙이고 다음 고을로 떠났습니다. 지켜보던 백성들이 혀를 찼습니다.	They bowed without a word and went on towards the next town. Those who watched clicked their tongues.
+ev.refugees_gratitude	유민들의 첫 수확	The Newcomers' First Harvest
+ev.refugees_gratitude.text	겨울에 거두어 준 유민들이 묵은 땅을 일구어 첫 가을걷이를 했습니다. 볏섬을 지고 관아를 찾아와 은혜를 갚겠다고 합니다.	The families you sheltered that winter have broken waste ground and brought in their first harvest. They have come to the office with sacks on their backs to repay what they owe.
+ev.refugees_gratitude.c0	볏섬을 고맙게 받는다	Accept the rice with thanks
+ev.refugees_gratitude.c0.o0	곳간에 쌀이 쌓였고, 고을 사람들은 새 이웃을 다시 보게 되었습니다.	The granary is fuller, and the town sees its new neighbours in a different light.
+ev.refugees_gratitude.c1	쌀은 두고 흩어진 일가를 불러오라 한다	Let them keep it, and send for their scattered kin
+ev.refugees_gratitude.c1.o0	소식을 들은 일가붙이들이 봇짐을 지고 찾아왔습니다. 묵은 땅이 논밭으로 바뀌어 갑니다.	Hearing the news, their relations arrived with bundles on their backs. Waste ground is turning into fields.
+ev.skilled_migrants	살기 좋다는 소문	A Good Name
+ev.skilled_migrants.text	이 고을이 살기 좋다는 소문을 듣고 다른 지방의 장인 식구들이 찾아왔습니다. 받아 주면 터를 잡고 살겠다고 합니다.	Hearing that life is good here, several families of craftsmen from another province have arrived. If they are welcome, they would like to settle.
+ev.skilled_migrants.c0	집터와 연장을 내어 준다	Grant them plots and tools
+ev.skilled_migrants.c0.o0	장인들은 곧 일터를 차리고 솜씨를 보였습니다. 그들이 벼린 농기구가 벌써 들에 나갑니다.	They set up shop at once and showed what they could do. Tools of their making are already out in the fields.
+ev.skilled_migrants.c1	반기되 따로 내어 주지는 않는다	Welcome them, without grants
+ev.skilled_migrants.c1.o0	장인들은 가진 것을 털어 스스로 자리를 잡았습니다.	The craftsmen spent what they had and made their own start.
+ev.skilled_migrants.c1.o1	장인들은 며칠 둘러보더니 대접이 더 나은 고을을 찾아 떠났습니다.	After a few days' looking round, they left in search of a town with a warmer welcome.
+# ---- Officials and taxes ----
+ev.court_inspector	조정의 감찰	The Court's Inspector
+ev.court_inspector.text	조정에서 보낸 감찰관이 예고 없이 닿았습니다. 고을의 장부와 창고를 낱낱이 살펴보겠다고 합니다.	An inspector from the court has arrived unannounced. He means to go through the town's ledgers and storehouses item by item.
+ev.court_inspector.c0	장부를 있는 그대로 보인다	Show him the books as they stand
+ev.court_inspector.c0.o0	감찰관은 흠잡을 데가 없다며 장부를 덮었습니다. 좋은 보고가 올라갈 것입니다.	He closed the ledgers and said he could find no fault. A good report will go up.
+ev.court_inspector.c0.o1	감찰관은 묵은 미납분을 찾아내 그 자리에서 거두어 갔습니다. 그래도 숨기지 않은 점은 높이 샀습니다.	He found old arrears and collected them on the spot, though he thought well of the town for hiding nothing.
+ev.court_inspector.c1	성대히 대접한다	Entertain him handsomely
+ev.court_inspector.c1.o0	감찰관은 흡족하게 며칠을 묵고 떠났습니다. 장부는 대강 넘겨 보았을 뿐입니다.	He stayed several comfortable days and left well pleased, having barely glanced at the books.
+ev.court_inspector.c1.o1	감찰관은 차려진 상을 물리며 낯빛을 굳혔습니다. 대접으로 눈을 가리려 했다고 보고할 듯합니다.	He pushed the dishes away, stony-faced. He seems likely to report an attempt to dazzle him.
+ev.dishonest_clerk	축난 세금	The Missing Tax
+ev.dishonest_clerk.text	세금 장부를 맞춰 보니 걷은 돈과 들어온 돈이 다릅니다. 셈이 빠르기로 이름난 서기가 몇 해째 조금씩 빼돌려 온 것입니다.	The tax ledgers do not tally: what was collected and what came in are not the same. A clerk famed for his quick reckoning has been skimming for years.
+ev.dishonest_clerk.c0	파직하고 널리 알린다	Dismiss him and make it public
+ev.dishonest_clerk.c0.o0	서기는 쫓겨났고 백성들은 속이 시원하다고 합니다. 빼돌린 돈은 이미 써 버려, 모자란 몫은 금고에서 메웠습니다.	The clerk is gone and the people are glad of it. The money was already spent, and the shortfall had to come from the treasury.
+ev.dishonest_clerk.c1	조용히 물어내게 하고 계속 쓴다	Make him repay quietly, and keep him on
+ev.dishonest_clerk.c1.o0	서기는 조금씩 갚아 나가며 전보다 더 꼼꼼히 일합니다.	He is paying it back little by little, and works more carefully than ever.
+ev.dishonest_clerk.c1.o1	서기는 돈을 갚고 있지만 소문이 새어 나갔습니다. 관아가 제 식구만 감싼다고 백성들이 수군댑니다.	He is repaying the money, but the story got out. People mutter that the office looks after its own.
+ev.dishonest_clerk.c2	조정에 보고해 처분을 맡긴다	Report it and leave judgement to the court
+ev.dishonest_clerk.c2.o0	조정은 숨기지 않고 보고한 것을 칭찬했습니다. 모자란 몫은 금고에서 메워 올려 보냈습니다.	The court commended the honest report. The shortfall was made up from the treasury and sent on.
+ev.storehouse_surplus	장부 밖의 재물	Off the Books
+ev.storehouse_surplus.text	해를 넘기기 전에 창고를 셈해 보니, 장부에 적힌 것보다 물건과 돈이 더 많습니다. 모처럼 남는 살림입니다.	Counting the stores before the year turns, the clerks find more goods and money than the ledgers show. For once there is something over.
+ev.storehouse_surplus.c0	고을 금고에 넣는다	Put it in the treasury
+ev.storehouse_surplus.c0.o0	남은 것을 금고에 넣었습니다. 새해 살림이 한결 넉넉해졌습니다.	The surplus went into the treasury, and the new year's budget looks easier.
+ev.storehouse_surplus.c1	일꾼들에게 상으로 나눈다	Share it among the workers
+ev.storehouse_surplus.c1.o0	창고지기와 짐꾼들이 뜻밖의 상을 받았습니다. 고을에 기분 좋은 연말이 찾아왔습니다.	Storekeepers and porters had an unexpected bonus, and the town is ending the year in good humour.
+ev.storehouse_surplus.c2	조정에 올려 보낸다	Send it up to the court
+ev.storehouse_surplus.c2.o0	조정은 정해진 것보다 많이 올린 고을을 눈여겨보았습니다.	The court took note of a town that sent up more than its due.
+# ---- The garrison and raiders ----
+ev.strange_sails	낯선 돛	Strange Sails
+ev.strange_sails.text	며칠째 낯선 배 몇 척이 먼바다를 맴돌며 포구를 살피고 있습니다. 해적의 척후가 아니냐는 말이 돕니다.	For some days a few unknown boats have been standing off the coast, watching the harbour. There is talk that they are scouts for the sea raiders.
+ev.strange_sails.c0	밤낮으로 파수를 세운다	Post a watch night and day
+ev.strange_sails.c0.o0	바닷가마다 횃불과 파수꾼이 섰습니다. 낯선 배는 며칠 뒤 사라졌고 백성들은 마음을 놓았습니다.	Torches and sentries lined the shore. After a few days the boats were gone, and the people rested easier.
+ev.strange_sails.c1	빠른 배를 내어 쫓는다	Send fast boats to chase them off
+ev.strange_sails.c1.o0	쫓아가자 낯선 배들은 허둥지둥 달아났습니다. 포구에서 지켜보던 백성들이 환호했습니다.	The strangers fled in disorder before the pursuit, to cheers from the crowd on the quay.
+ev.strange_sails.c1.o1	쫓던 배가 매복에 걸려 돌아오지 못했습니다. 고을의 사정을 알아챈 해적들이 채비를 서두른다고 합니다.	The pursuing boat ran into an ambush and did not return. The raiders now have the town's measure and are said to be making ready.
+ev.strange_sails.c2	고깃배려니 하고 넘긴다	Take them for fishing boats
+ev.strange_sails.c2.o0	낯선 배는 며칠 뒤 사라졌습니다. 정말 고깃배였는지는 알 길이 없습니다.	The boats were gone within days. Whether they really were fishermen, no one can say.
+ev.strange_sails.c2.o1	고깃배가 아니었습니다. 포구를 샅샅이 살피고 돌아간 해적들이 곧 들이닥칠 것이라고 합니다.	They were not fishermen. Having had a good look at the harbour, the raiders are expected before long.
+ev.captured_raider	사로잡힌 해적	The Captured Raider
+ev.captured_raider.text	순찰대가 부서진 배에 매달려 있던 젊은 해적을 건져 왔습니다. 배를 곯다 못해 바다로 나섰다며 목숨만 살려 달라고 빕니다.	The patrol has pulled a young raider from the wreck of his boat. Hunger drove him to sea, he says, and he begs for his life.
+ev.captured_raider.c0	방비 쌓는 일을 시킨다	Put him to work on the defences
+ev.captured_raider.c0.o0	사내는 묵묵히 돌을 나르고 흙을 다졌습니다. 방비에 쓸 자재가 그만큼 늘었습니다.	He hauled stone and rammed earth without complaint, and the defences are that much better supplied.
+ev.captured_raider.c1	타일러서 고향으로 돌려보낸다	Warn him and send him home
+ev.captured_raider.c1.o0	사내는 몇 번이나 뒤돌아 절하며 떠났습니다. 해적을 그냥 놓아주었다고 못마땅해하는 백성도 있습니다.	He left bowing over his shoulder again and again. Some in the town dislike seeing a raider walk free.
+ev.captured_raider.c2	조정으로 보내 처분을 맡긴다	Send him to the court for judgement
+ev.captured_raider.c2.o0	사내는 묶인 채 도읍으로 보내졌습니다. 조정은 고을의 방비가 든든하다고 여깁니다.	He was sent bound to the capital. The court thinks well of the town's vigilance.
+ev.raider_warning	풀어 준 이의 기별	Word from the Man You Freed
+ev.raider_warning.text	어부 하나가 지난날 풀어 준 그 사내의 말을 전해 왔습니다. 해적들이 섬 너머에 모여 이 고을을 노리고 있으니 대비하라는 것입니다.	A fisherman brings a message from the raider you once set free: the raiders are gathering beyond the islands with this town in mind, and you should be ready.
+ev.raider_warning.c0	믿고 방비를 서두른다	Believe it and arm in haste
+ev.raider_warning.c0.o0	무기를 새로 벼리고 장정을 뽑아 세웠습니다. 무슨 일이 닥쳐도 맞설 채비가 되었습니다.	New weapons were forged and men enrolled. Whatever comes, the town is ready to meet it.
+ev.raider_warning.c1	그와 동료들을 수비대로 받아들인다	Take him and his comrades into the garrison
+ev.raider_warning.c1.o0	바다를 떠나고 싶어 하던 사내들이 창을 들고 고을 편에 섰습니다. 백성들은 아직 미심쩍은 눈으로 바라봅니다.	Men who wanted to be done with the sea have taken up spears on the town's side. The townsfolk still eye them doubtfully.
+ev.raider_warning.c1.o1	받아들인 이들 가운데 몇은 창고 물건을 들고 밤사이 사라졌습니다. 남은 이들은 묵묵히 번을 섭니다.	A few of those taken in vanished one night with goods from the stores. The rest stand their watches without a word.
+ev.raider_warning.c2	함정일지 모르니 흘려듣는다	Suspect a trick and let it pass
+ev.raider_warning.c2.o0	해적은 오지 않았습니다. 헛소문이었는지, 마음을 바꾼 것인지는 알 수 없습니다.	No raiders came. Whether the tale was false or they thought better of it, there is no knowing.
+ev.raider_warning.c2.o1	기별은 참말이었습니다. 해적의 배가 벌써 가까운 섬까지 와 있다고 합니다.	The warning was true. The raiders' boats are reported already among the nearer islands.
+ev.garrison_grumbles	수비대의 불만	Grumbling in the Garrison
+ev.garrison_grumbles.text	수비대 병사들 사이에 불만이 쌓였습니다. 번은 잦은데 먹는 것은 변변찮다며, 몇몇은 창을 내려놓겠다는 말까지 합니다.	Discontent has been building among the soldiers. The watches are long and the rations poor, they say, and some talk of laying down their spears.
+ev.garrison_grumbles.c0	웃돈을 얹어 준다	Pay them a bounty
+ev.garrison_grumbles.c0.o0	병사들의 얼굴이 펴졌습니다. 소문을 듣고 수비대에 들겠다는 장정도 나왔습니다.	The soldiers' faces cleared, and the news has brought in new recruits.
+ev.garrison_grumbles.c1	쌀을 넉넉히 내려 준다	Send them rice in plenty
+ev.garrison_grumbles.c1.o0	든든히 먹은 병사들은 군말 없이 번을 섭니다. 고을 사람들도 마음을 놓았습니다.	Well fed, the soldiers stand their watches without complaint, and the town rests easier for it.
+ev.garrison_grumbles.c2	군율로 다스린다	Enforce discipline
+ev.garrison_grumbles.c2.o0	엄한 호령에 불평은 쑥 들어갔습니다. 적어도 겉으로는 그렇습니다.	Under stern orders the complaints stopped. On the surface, at least.
+ev.garrison_grumbles.c2.o1	밤사이 병사 여럿이 창을 버리고 달아났습니다. 고을 사람들은 수비대가 걱정스럽다고 말합니다.	Several soldiers threw down their spears and deserted in the night. The townsfolk say they are worried for the garrison.
+ev.veteran_drillmaster	늙은 무사	The Old Soldier
+ev.veteran_drillmaster.text	여러 싸움터를 거친 늙은 무사가 고을에 들렀습니다. 병영을 둘러보더니 병사들을 제대로 가르쳐 보고 싶다고 합니다.	An old soldier who has seen many battlefields is passing through. Having looked over the barracks, he says he would like to train the men properly.
+ev.veteran_drillmaster.c0	교관으로 삼는다	Hire him as drillmaster
+ev.veteran_drillmaster.c0.o0	그의 호령 아래 병사들이 달라졌습니다. 따르겠다는 장정이 늘었고 무기도 손질해 쓸 만해졌습니다.	Under his orders the soldiers are transformed. Recruits have come forward, and the weapons have been put in proper repair.
+ev.veteran_drillmaster.c1	장정들에게 창 쓰는 법을 가르치게 한다	Have him teach the townsmen the spear
+ev.veteran_drillmaster.c1.o0	장정들이 제법 창을 다루게 되었습니다. 제 손으로 고을을 지킨다는 자부심이 생겼습니다.	The townsmen handle a spear tolerably now, and take pride in guarding their own town.
+ev.veteran_drillmaster.c1.o1	바쁜 철에 조련에 불려 나온 장정들의 불평만 샀습니다. 무사는 고개를 저으며 떠났습니다.	Called out to drill in the busy season, the men only complained. The old soldier shook his head and moved on.
+# ---- Ships and voyages ----
+ev.voyage_backer	먼 뱃길의 밑천	A Stake in a Voyage
+ev.voyage_backer.text	이름난 선주가 먼 바다 건너의 항구까지 다녀올 채비를 하고 있습니다. 밑천을 보태면 돌아와서 이문을 나누겠다고 합니다.	A well-known shipmaster is fitting out for a voyage to ports far across the sea. Put up a stake, he says, and you shall share the profit on his return.
+ev.voyage_backer.c0	돈을 댄다	Put up money
+ev.voyage_backer.c0.o0	선주는 관아의 돈으로 짐을 채우고 순풍에 돛을 올렸습니다. 이제 기다릴 일만 남았습니다.	He filled his hold with the office's money and set sail on a fair wind. There is nothing to do now but wait.
+ev.voyage_backer.c1	도자기를 실어 보낸다	Send pottery as your stake
+ev.voyage_backer.c1.o0	고을의 도자기가 짚에 싸여 배에 실렸습니다. 이제 기다릴 일만 남았습니다.	The town's pottery was packed in straw and stowed aboard. There is nothing to do now but wait.
+ev.voyage_backer.c2	순풍을 빌어 줄 뿐이다	Wish him a fair wind, no more
+ev.voyage_backer.c2.o0	선주는 다른 고을에서 밑천을 구해 떠났습니다.	He found his backers in another town, and sailed.
+ev.venture_returns	돌아온 배	The Ship Comes Home
+ev.venture_returns.text	밑천을 대 주었던 배가 긴 뱃길을 마치고 포구에 들어왔습니다. 선주가 약속대로 몫을 나누겠다며 어떻게 받겠는지 묻습니다.	The ship you backed is home from her long voyage. True to his word, the shipmaster asks how you would like your share.
+ev.venture_returns.c0	몫을 돈으로 받는다	Take it in money
+ev.venture_returns.c0.o0	뱃길은 순조로웠고 물건은 좋은 값에 팔렸습니다. 관아의 몫이 묵직합니다.	The passage was easy and the cargo sold well. The office's share is a heavy one.
+ev.venture_returns.c0.o1	이문은 기대에 못 미쳤습니다. 그래도 밑천은 건지고 조금 남았습니다.	The profit fell short of hopes; still, the stake came home with a little over.
+ev.venture_returns.c0.o2	돌아오는 길에 폭풍을 만나 짐의 태반을 바다에 버렸다고 합니다. 선주는 고개를 들지 못한 채 얼마 안 되는 몫을 내밀었습니다.	A storm on the homeward leg forced most of the cargo overboard. Unable to meet your eye, the shipmaster hands over what little there is.
+ev.venture_returns.c1	몫을 물건으로 받는다	Take it in cargo
+ev.venture_returns.c1.o0	먼 나라의 향신료와 비단이 창고에 가득 들어왔습니다.	Spices and silk from distant lands have filled the stores.
+ev.venture_returns.c1.o1	돌아오는 길이 험해 좋은 물건은 거의 상했습니다. 성하게 남은 차만 창고에 들였습니다.	The homeward passage was rough and most of the best cargo spoiled. Only the tea came through sound, and went into the stores.
+ev.ship_overdue	소식 없는 배	No Word of the Ship
+ev.ship_overdue.text	돌아올 날이 한참 지났는데도 고을의 무역선 한 척이 소식이 없습니다. 선원의 식구들이 날마다 포구에 나와 수평선을 바라봅니다.	One of the town's trading ships is long overdue, and there is no word of her. The crew's families come down to the harbour every day to watch the horizon.
+ev.ship_overdue.c0	찾으러 배를 내보낸다	Send a boat to look for her
+ev.ship_overdue.c0.o0	돛대가 부러져 떠돌던 배를 찾아 끌고 돌아왔습니다. 포구가 눈물바다가 되었습니다.	She was found adrift with a broken mast and towed home. There was not a dry eye on the quay.
+ev.ship_overdue.c0.o1	배는 가까운 섬에서 찾았지만 크게 상해 있었습니다. 고치는 데 돈이 더 들었습니다.	She was found at a nearby island, badly knocked about. Repairs cost more money still.
+ev.ship_overdue.c1	기다린다	Wait
+ev.ship_overdue.c1.o0	며칠 뒤 배가 제 힘으로 포구에 들어왔습니다. 맞바람에 늦어졌을 뿐이라고 합니다.	A few days later she came in under her own sail. Headwinds, they said, nothing worse.
+ev.ship_overdue.c1.o1	배는 돌아왔지만, 폭풍 속에서 살아남으려고 짐을 모두 바다에 버렸다고 합니다. 애태우던 식구들은 관아가 야속하다고 합니다.	She came home; but to live through the storm, the crew had thrown the whole cargo overboard. The families who waited think hardly of the office.
+ev.new_hull	새 배의 도면	A New Hull
+ev.new_hull.text	조선소의 우두머리 목수가 새로 그린 배의 도면을 들고 왔습니다. 뱃머리를 높이고 바닥을 깊게 해 거친 바다에 강하다지만, 아직 아무도 지어 본 적이 없는 배입니다.	The master shipwright has brought drawings for a new kind of ship. With a higher bow and a deeper hull she should ride out rough seas, he says; but no one has ever built one.
+ev.new_hull.c0	시험 삼아 한 척 짓게 한다	Have one built as a trial
+ev.new_hull.c0.o0	새 배는 거센 물살을 가볍게 갈랐습니다. 이를 본 선주가 후한 값에 사 가며 더 지어 달라고 합니다.	The new ship cut through a heavy sea with ease. A shipowner who saw her paid a handsome price and has asked for more.
+ev.new_hull.c0.o1	새 배는 물에 뜨자마자 한쪽으로 기울었습니다. 헐어서 쓸 만한 재목만 건졌습니다.	The new ship heeled over the moment she was afloat. She was broken up, and only the sound timber was saved.
+ev.new_hull.c1	익숙한 배만 짓게 한다	Keep to the hulls they know
+ev.new_hull.c1.o0	목수는 도면을 말아 들고 물러갔습니다. 조선소는 여느 때처럼 돌아갑니다.	The shipwright rolled up his drawings and withdrew. The yard goes on as it always has.
+# ---- Court requests and envoys ----
+ev.court_levy	조정의 징발	The Court's Levy
+ev.court_levy.text	조정에서 사자가 내려왔습니다. 도읍의 곡식이 모자라니 고을마다 쌀을 올려 보내라는 명입니다.	A messenger has come down from the court. Grain is short in the capital, and every town is ordered to send up rice.
+ev.court_levy.c0	쌀을 모두 올려 보낸다	Send the rice in full
+ev.court_levy.c0.o0	쌀을 실은 수레가 도읍으로 떠났습니다. 조정은 기한을 지킨 고을을 기억할 것입니다.	The carts set off laden for the capital. The court will remember a town that met its date.
+ev.court_levy.c1	쌀 대신 돈으로 바친다	Pay in money instead
+ev.court_levy.c1.o0	조정은 돈을 받았습니다. 쌀만은 못해도 성의는 알아주는 눈치입니다.	The court accepted the money. It is not rice, but the goodwill seems to have been noted.
+ev.court_levy.c2	흉작을 핑계로 미룬다	Plead a poor harvest
+ev.court_levy.c2.o0	사자는 못마땅한 얼굴로 돌아갔지만, 조정에서 더 따져 묻지는 않았습니다.	The messenger left looking displeased, but the court did not press the matter.
+ev.court_levy.c2.o1	조정은 핑계를 믿지 않았습니다. 엄한 꾸지람이 담긴 글이 내려왔습니다.	The court did not believe the excuse, and a letter of sharp rebuke came down.
+ev.court_commission	조정의 주문	An Order from the Court
+ev.court_commission.text	조정이 큰 의례를 앞두고 있습니다. 항구 고을마다 좋은 직물을 바치라는 글이 내려왔습니다.	The court is preparing a great ceremony, and every harbour town has been written to for fine cloth.
+ev.court_commission.c0	곧바로 직물을 올려 보낸다	Send the cloth at once
+ev.court_commission.c0.o0	고을의 직물이 가장 먼저 도읍에 닿았습니다. 조정의 칭찬이 자자합니다.	The town's cloth was the first to reach the capital, and the court is full of its praises.
+ev.court_commission.c1	해가 가기 전에 바치겠다고 약속한다	Promise it before the year is out
+ev.court_commission.c1.o0	조정은 기다리겠다고 답했습니다. 겨울에는 반드시 약속한 직물을 마련해 두어야 합니다.	The court has agreed to wait. The cloth must be ready without fail by winter.
+ev.court_commission.c2	형편이 못 된다고 아뢴다	Say it is beyond the town's means
+ev.court_commission.c2.o0	조정의 답은 짧고 차가웠습니다.	The court's reply was short and cold.
+ev.court_collects	약속의 기한	The Promise Falls Due
+ev.court_collects.text	조정의 사자가 다시 내려왔습니다. 해가 가기 전에 바치기로 약속한 직물을 받으러 왔다고 합니다.	The court's messenger is back. He has come, he says, for the cloth that was promised before the year's end.
+ev.court_collects.c0	약속한 직물을 바친다	Hand over the cloth
+ev.court_collects.c0.o0	사자는 직물을 살펴보고 고개를 끄덕였습니다. 약속을 지킨 고을로 조정에 이름이 올랐습니다.	The messenger looked the cloth over and nodded. The town is down at court as one that keeps its word.
+ev.court_collects.c1	값을 쳐서 돈으로 바친다	Pay its worth in money
+ev.court_collects.c1.o0	사자는 돈을 받아 갔습니다. 약속한 것과는 다르지만 빈손으로 돌려보내지는 않았습니다.	The messenger took the money. It was not what was promised, but he did not leave empty-handed.
+ev.court_collects.c2	마련하지 못했다고 아뢴다	Admit that you have not got it
+ev.court_collects.c2.o0	사자는 한마디 말도 없이 돌아갔습니다. 약속을 어긴 고을이라는 말이 조정에 돌고 있습니다.	The messenger left without a word. At court the town is spoken of as one that breaks its promises.
+ev.court_reward	조정의 포상	The Court's Reward
+ev.court_reward.text	고을을 잘 다스렸다는 소문이 조정에 닿았습니다. 사자가 내려와 상을 내리겠다며 바라는 바를 묻습니다.	Report of the town's good governance has reached the court. A messenger has come to bestow a reward, and asks what you would wish.
+ev.court_reward.c0	하사품을 고맙게 받는다	Accept the court's gifts
+ev.court_reward.c0.o0	비단과 돈이 든 궤가 관아에 들어왔습니다. 백성들이 구경하러 모여들었습니다.	Chests of silk and money were carried into the office, and people gathered to stare.
+ev.court_reward.c1	올해 조세를 덜어 달라고 청한다	Ask for a year's tax relief
+ev.court_reward.c1.o0	조정은 청을 들어주었습니다. 올려 보내지 않아도 될 돈이 금고에 고스란히 남았습니다.	The court granted the request, and money that need not be sent up has stayed in the treasury.
+ev.court_reward.c2	도읍의 장인과 군사를 청한다	Ask for craftsmen and soldiers from the capital
+ev.court_reward.c2.o0	도읍에서 장인 식구들과 잘 조련된 군사들이 내려와 고을에 자리를 잡았습니다.	Craftsmen's families and well-drilled soldiers came down from the capital and have settled in the town.
+# ---- Everyday life ----
+ev.boundary_quarrel	담장 다툼	The Boundary Quarrel
+ev.boundary_quarrel.text	이웃한 두 집이 담장과 밭둑의 경계를 두고 다투다 관아까지 왔습니다. 서로 할아버지 때부터 제 땅이었다고 목청을 높입니다.	Two neighbours have brought their quarrel over a wall and a field bank all the way to the office. Each shouts that the land has been his since his grandfather's day.
+ev.boundary_quarrel.c0	땅을 다시 재어 가린다	Have the land measured afresh
+ev.boundary_quarrel.c0.o0	줄을 대어 재 보니 경계는 한가운데였습니다. 두 집은 머쓱해하며 함께 담을 고쳐 쌓았습니다.	The measuring line put the boundary exactly in the middle. Rather sheepishly, the two households rebuilt the wall together.
+ev.boundary_quarrel.c1	반씩 나누라고 판결한다	Rule that they split it
+ev.boundary_quarrel.c1.o0	두 집 모두 조금씩 서운했지만 판결을 받아들였습니다. 동네가 조용해졌습니다.	Neither was quite satisfied, but both accepted the ruling, and the street is quiet again.
+ev.boundary_quarrel.c1.o1	두 집 모두 제 땅을 빼앗겼다고 여깁니다. 이제는 서로가 아니라 관아를 원망합니다.	Both believe they have been robbed. They no longer blame each other; they blame the office.
+ev.boundary_quarrel.c2	마을 어른들에게 맡긴다	Leave it to the elders
+ev.boundary_quarrel.c2.o0	어른들이 며칠을 달래고 타일러 두 집을 화해시켰습니다.	After days of coaxing and scolding, the elders reconciled them.
+ev.boundary_quarrel.c2.o1	어른들의 말도 통하지 않았습니다. 분을 삭이지 못한 한 집이 세간을 싸서 고을을 떠났습니다.	Even the elders could not move them. One household, unable to swallow its anger, packed up and left the town.
+ev.wedding_feast	원수 집안의 혼례	A Wedding Between Rivals
+ev.wedding_feast.text	오랫동안 등을 돌리고 지내던 두 집안이 혼례로 맺어지게 되었습니다. 온 동네가 초대받았고, 양가에서 관아에도 자리를 빛내 달라고 청합니다.	Two families long at odds are to be joined by marriage. The whole neighbourhood is invited, and both houses ask the office to honour the day.
+ev.wedding_feast.c0	관아 마당을 내어 잔치를 돕는다	Lend the office yard for the feast
+ev.wedding_feast.c0.o0	관아 마당에 차일이 쳐지고 밤늦도록 풍악이 울렸습니다. 두 집안의 묵은 앙금도 술잔에 녹았습니다.	Awnings went up in the office yard and the music played late into the night. The old grudge dissolved in the wine.
+ev.wedding_feast.c1	직물을 예물로 보낸다	Send cloth as a wedding gift
+ev.wedding_feast.c1.o0	관아의 예물이 혼례상 한가운데 놓였습니다. 양가는 두고두고 이를 자랑했습니다.	The office's gift was given pride of place at the wedding table, and both families boasted of it long after.
+ev.wedding_feast.c2	덕담을 적어 보낸다	Send a few words of blessing
+ev.wedding_feast.c2.o0	관아의 덕담이 잔치 자리에서 큰 소리로 읽혔습니다. 신랑과 신부가 고개 숙여 고마워했습니다.	The office's blessing was read aloud at the feast, and bride and groom bowed their thanks.
+ev.old_coins	땅속의 항아리	The Jar in the Ground
+ev.old_coins.text	집터를 파던 일꾼들이 단단히 봉한 항아리를 찾아냈습니다. 열어 보니 옛 돈이 그득합니다.	Workmen digging a foundation have turned up a tightly sealed jar. Opened, it proves to be full of old coin.
+ev.old_coins.c0	고을 금고에 넣는다	Put it in the treasury
+ev.old_coins.c0.o0	항아리는 통째로 금고에 들어갔습니다. 빈손으로 돌아간 일꾼들의 입이 나왔습니다.	The jar went into the treasury whole, and the workmen went home empty-handed and sour.
+ev.old_coins.c1	찾은 일꾼들과 반씩 나눈다	Halve it with the finders
+ev.old_coins.c1.o0	일꾼들은 뜻밖의 횡재에 환호했습니다. 관아가 공평하다는 말이 고을에 돕니다.	The workmen whooped at their luck, and the town says the office deals fairly.
+ev.old_coins.c2	임자를 찾는 방을 붙인다	Post a notice seeking the owner
+ev.old_coins.c2.o0	늙은 과부가 할아버지가 묻어 둔 것이라며 옛 문서를 들고 왔습니다. 정직한 관아라는 칭송이 도읍까지 퍼졌습니다.	An old widow came forward with a faded deed: her grandfather had buried it. Praise of an honest office has travelled as far as the capital.
+ev.old_coins.c2.o1	기한이 지나도록 임자는 나타나지 않았습니다. 떳떳하게 금고에 넣었고, 백성들도 고개를 끄덕였습니다.	The time ran out and no owner came. It went into the treasury with a clear conscience, and the people nodded.
+# ==== Choice events: stage events (two for each stage) ====
+# ---- Unified Silla · Cheonghaejin ----
+ev.silla_sea_patrol	청해진의 순찰선	The Cheonghae Patrol
+ev.silla_sea_patrol.text	장보고 대사가 청해에 진을 열고 뱃길을 어지럽히는 해적을 쓸어내고 있습니다. 대사의 군관이 찾아와 이 고을도 힘을 보태 달라고 청합니다.	Jang Bogo has opened his garrison at Cheonghae and is sweeping the sea lanes clear of pirates. One of his officers has come to ask the town to do its part.
+ev.silla_sea_patrol.c0	군량을 실어 보낸다	Send provisions for the fleet
+ev.silla_sea_patrol.c0.o0	군량을 받은 순찰선이 뱃길을 든든히 지켰습니다. 마음 놓고 드나드는 상선이 늘어 포구에 돈이 돕니다.	Provisioned, the patrol ships kept the lanes safe. More merchantmen call without fear, and money moves in the harbour.
+ev.silla_sea_patrol.c1	포구를 순찰선의 기항지로 내준다	Offer the harbour as a station for the patrol
+ev.silla_sea_patrol.c1.o0	순찰선이 포구를 드나들자 고을이 든든해졌습니다. 대사는 군사 몇을 아예 이곳에 머물게 했습니다.	With patrol ships coming and going the town feels secure, and Jang Bogo has left a few of his men here for good.
+ev.silla_sea_patrol.c1.o1	수많은 뱃사람이 드나들며 고을의 생선을 거덜 냈습니다. 든든하기는 해도 백성들의 불평이 나옵니다.	Crew after crew passing through has eaten the town out of fish. It is reassuring to have them; people complain all the same.
+ev.silla_sea_patrol.c2	작은 고을이라 어렵다고 답한다	Plead the town's small means
+ev.silla_sea_patrol.c2.o0	군관은 알겠다고만 하고 돌아갔습니다. 대사의 귀에 좋게 들어가지는 않았을 것입니다.	The officer said only that he understood, and left. It will not have sounded well in Jang Bogo's ears.
+ev.silla_tang_quarter	신라방에서 온 상인	A Merchant from the Silla Quarter
+ev.silla_tang_quarter.text	당나라 바닷가의 신라방에서 장사하는 상인이 포구에 배를 대었습니다. 고을의 물건을 맡기면 그곳 저자에 내다 팔아 주겠다고 합니다.	A merchant who trades from the Silla quarter of a Tang port has put in. Entrust him with the town's goods, he says, and he will sell them in the markets there.
+ev.silla_tang_quarter.c0	도자기를 맡긴다	Consign pottery to him
+ev.silla_tang_quarter.c0.o0	고을의 그릇은 당나라 저자에서 날개 돋친 듯 팔렸습니다. 상인이 묵직한 돈궤를 싣고 돌아왔습니다.	The town's ware sold in the Tang markets as fast as it could be unpacked, and the merchant came back with a heavy strongbox.
+ev.silla_tang_quarter.c0.o1	뱃길에 그릇이 여럿 깨졌습니다. 상인은 남은 것을 판 돈을 정직하게 내놓았습니다.	A good many pieces were broken on the passage. The merchant honestly handed over what the rest had fetched.
+ev.silla_tang_quarter.c1	비단과 차를 사 오도록 돈을 맡긴다	Give him money to buy silk and tea
+ev.silla_tang_quarter.c1.o0	상인은 약속대로 당나라 비단과 차를 싣고 돌아왔습니다.	True to his word, he returned with Tang silk and tea.
+ev.silla_tang_quarter.c2	그곳 소식과 건너올 사람을 청한다	Ask for news, and for any who would come over
+ev.silla_tang_quarter.c2.o0	상인은 당나라 소식을 들려주고, 다음 배에 고향이 그리운 신라방 사람들을 태워 왔습니다.	He told the news of Tang, and on his next voyage brought folk from the quarter who were homesick for Silla.
+# ---- Tang · Yangzhou ----
+ev.tang_grain_barges	발 묶인 조운선	The Stranded Grain Fleet
+ev.tang_grain_barges.text	도읍으로 올라가는 조운선단이 운하의 물이 얕아져 양주에서 발이 묶였습니다. 전운사가 일손과 창고를 빌려 달라고 합니다.	The grain fleet bound for the capital is stuck at Yangzhou, the canal too low to float it. The transport commissioner asks for the loan of hands and storehouses.
+ev.tang_grain_barges.c0	일꾼을 내어 곡식을 작은 배로 옮긴다	Lend hands to shift the grain into lighter boats
+ev.tang_grain_barges.c0.o0	고을 사람들이 며칠을 매달려 곡식을 옮겨 실었습니다. 조운은 기한을 맞췄지만 제 일을 못 한 백성들은 지쳤습니다.	The townsfolk laboured for days shifting sacks. The grain reached the capital on time; the people, their own work undone, are worn out.
+ev.tang_grain_barges.c1	물이 찰 때까지 곡식을 맡아 둔다	Store the grain until the water rises
+ev.tang_grain_barges.c1.o0	물이 불자 선단은 무사히 떠났습니다. 전운사는 보관한 삯으로 곡식을 얼마간 남겨 두고 갔습니다.	When the water rose the fleet went safely on its way, and the commissioner left a portion of grain behind as the storage fee.
+ev.tang_grain_barges.c1.o1	맡아 둔 곡식 일부에 습기가 찼습니다. 전운사는 고을의 허술한 창고를 탓하는 글을 올렸습니다.	Damp got into part of the grain, and the commissioner has written to the capital blaming the town's poor storehouses.
+ev.tang_grain_barges.c2	일손이 모자란다고 사양한다	Say the town cannot spare the hands
+ev.tang_grain_barges.c2.o0	백성들은 제 일을 계속할 수 있었습니다. 전운사는 싸늘한 얼굴로 다른 고을에 손을 벌렸습니다.	The people got on with their own work. The commissioner, stony-faced, turned to other towns for help.
+ev.tang_foreign_shops	서역 상인의 가게	The Western Merchants' Shops
+ev.tang_foreign_shops.text	먼 서역에서 온 페르시아 상인들이 저자에 보석과 향료 가게를 내게 해 달라고 청합니다. 이곳 가게 주인들은 손님을 빼앗길까 술렁입니다.	Persian merchants from the far west ask leave to open shops for gems and spices in the market. The local shopkeepers are uneasy for their custom.
+ev.tang_foreign_shops.c0	세를 받고 가게 자리를 내준다	Grant them shops, for rent
+ev.tang_foreign_shops.c0.o0	낯선 향내가 저자에 퍼졌습니다. 세와 함께 귀한 향신료가 들어왔지만 이웃 가게들은 볼멘소리를 합니다.	Strange scents drift through the market. Rent and rare spices have come in with them, though the neighbouring shops are sulking.
+ev.tang_foreign_shops.c1	세 없이 맞아들여 더 많이 불러 모은다	Welcome them rent-free, to draw more
+ev.tang_foreign_shops.c1.o0	소문을 들은 서역 상인들이 식구까지 데리고 모여들었습니다. 저자 한쪽에 이국의 거리가 생겼습니다.	At the news, western merchants came with their households, and one side of the market has become a foreign street.
+ev.tang_foreign_shops.c1.o1	몇 집이 가게를 열었지만 기대만큼 모여들지는 않았습니다. 이웃 가게들의 불평만 남았습니다.	A few opened shops, but nothing like the hoped-for crowd came; only the neighbours' complaints remained.
+ev.tang_foreign_shops.c2	강가 객점에서만 장사하게 한다	Keep them to the riverside inns
+ev.tang_foreign_shops.c2.o0	이곳 가게 주인들이 가슴을 쓸어내렸습니다. 서역 상인들은 짐을 싸서 다른 저자를 찾아 떠났습니다.	The local shopkeepers breathed again. The westerners packed their bales and went to look for another market.
+# ---- Heian · Hakata ----
+ev.heian_embassy_ships	사절의 배	The Embassy Ships
+ev.heian_embassy_ships.text	당나라로 떠날 사절의 배가 포구에서 채비를 하고 있습니다. 다자이후에서 재목과 양식을 대라는 명이 내려왔습니다.	The ships that will carry the embassy to Tang are fitting out in the bay. Orders have come down from Dazaifu to supply timber and provisions.
+ev.heian_embassy_ships.c0	재목을 댄다	Supply timber
+ev.heian_embassy_ships.c0.o0	고을의 재목으로 돛대와 뱃전을 손본 배가 위풍당당하게 닻을 올렸습니다. 다자이후의 치하가 내려왔습니다.	With masts and bulwarks made good in the town's timber, the ships weighed anchor in fine style. Dazaifu has sent its commendation.
+ev.heian_embassy_ships.c1	양식을 댄다	Supply provisions
+ev.heian_embassy_ships.c1.o0	먼 뱃길에 먹을 쌀이 배마다 실렸습니다. 사절단은 고을의 정성을 잊지 않겠다고 했고, 배웅하는 백성들도 뿌듯해했습니다.	Rice for the long passage went aboard every ship. The envoys said they would not forget it, and the townsfolk who saw them off were proud.
+ev.heian_embassy_ships.c2	목수만 보낸다	Send carpenters only
+ev.heian_embassy_ships.c2.o0	고을 목수들의 솜씨는 좋은 평을 받았습니다. 다자이후도 그럭저럭 수긍했습니다.	The town's carpenters were well thought of, and Dazaifu was satisfied, more or less.
+ev.heian_embassy_ships.c2.o1	목수들이 고을의 자재까지 들고 가 쓰는 바람에 창고가 축났습니다. 다자이후의 반응은 미지근합니다.	The carpenters took the town's materials with them and used them up. Dazaifu's thanks were lukewarm.
+ev.heian_korokan	고로칸의 손님	Guests at the Korokan
+ev.heian_korokan.text	바다 건너온 상인들이 고로칸에 짐을 풀었습니다. 법도대로라면 조정의 관리가 먼저 물건을 고른 뒤에야 고을 사람들이 거래할 수 있습니다.	Merchants from across the sea have unpacked at the Korokan guesthouse. By rule, the court's officers must take their pick before anyone in the town may trade.
+ev.heian_korokan.c0	법도대로 관리를 기다린다	Wait for the court's buyers, as the rule says
+ev.heian_korokan.c0.o0	관리들이 고르고 남은 비단 몇 필이 고을 몫으로 돌아왔습니다. 법도를 지킨 일은 조정에 좋게 전해졌습니다.	What silk the officers left came to the town, and the court heard with approval that the rule was kept.
+ev.heian_korokan.c1	고을 상인들이 먼저 거래하도록 눈감아 준다	Look away while the town's merchants trade first
+ev.heian_korokan.c1.o0	고을 상인들은 좋은 물건을 먼저 차지해 큰 이문을 남겼습니다. 관리들은 눈치채지 못했습니다.	The town's merchants had the pick of the goods and did very well out of it. The officers noticed nothing.
+ev.heian_korokan.c1.o1	뒤늦게 닿은 관리들이 좋은 물건이 빠진 것을 알아챘습니다. 이문은 얼마간 남았지만 조정의 꾸지람이 내려왔습니다.	The officers arrived to find the best already gone. There was some profit; there was also a reprimand from the court.
+ev.heian_korokan.c2	손님을 위해 연회를 베푼다	Give the guests a banquet
+ev.heian_korokan.c2.o0	상인들은 대접에 감격해 귀한 차를 답례로 내놓았습니다. 잔치 구경에 고을도 즐거웠습니다.	Touched by their welcome, the merchants made a return gift of fine tea, and the town enjoyed the spectacle.
+# ---- Goryeo · Byeongnando ----
+ev.goryeo_celadon	비췻빛 청자	Kingfisher Celadon
+ev.goryeo_celadon.text	송나라 상인이 고을의 청자를 보고 비췻빛이 천하제일이라며 감탄합니다. 배 한 척을 채울 만큼 사 가고 싶다고 합니다.	A Song merchant has seen the town's celadon and declares its kingfisher glaze the finest under heaven. He would buy enough to fill a ship.
+ev.goryeo_celadon.c0	창고의 도자기를 내어 판다	Sell from the storehouse
+ev.goryeo_celadon.c0.o0	청자가 짚에 싸여 배에 실렸습니다. 상인은 부르는 값을 깎지도 않고 치렀습니다.	The celadon was packed in straw and carried aboard. The merchant paid the asking price without a murmur.
+ev.goryeo_celadon.c1	가장 좋은 것을 골라 조정에 바친다	Pick out the finest for the court
+ev.goryeo_celadon.c1.o0	송나라 상인도 탐낸 그릇이라는 말과 함께 청자가 도읍에 올라갔습니다. 조정이 크게 기뻐했습니다.	The pieces went up to the capital with word that even a Song merchant had coveted them. The court was delighted.
+ev.goryeo_celadon.c2	다음 가마를 기다려 달라고 한다	Ask him to wait for the next firing
+ev.goryeo_celadon.c2.o0	상인은 기다렸다가 새로 구운 청자를 사 갔습니다.	He waited, and bought the new ware as it came from the kiln.
+ev.goryeo_celadon.c2.o1	상인은 물때를 놓칠 수 없다며 떠났습니다.	He could not miss his tide, he said, and sailed.
+ev.goryeo_far_west_ship	먼 서쪽의 상선	A Ship from the Far West
+ev.goryeo_far_west_ship.text	먼 서쪽 대식국의 상인들이 향료와 진귀한 물건을 싣고 벽란도에 닻을 내렸습니다. 임금께 예물을 올리고 장사할 길을 열어 달라고 청합니다.	Arab merchants from the far western seas have anchored at Byeongnando with spices and rarities. They ask to present gifts to the king and to be allowed to trade.
+ev.goryeo_far_west_ship.c0	예를 갖춰 도읍까지 호송한다	Escort them to the capital with honours
+ev.goryeo_far_west_ship.c0.o0	상인들은 도읍에서 임금을 뵙고 크게 기뻐했습니다. 조정은 고을의 주선을 칭찬했고, 상인들은 향료로 답례했습니다.	The merchants were received by the king and came back overjoyed. The court praised the town's handling of it, and the merchants made a gift of spices.
+ev.goryeo_far_west_ship.c1	나루 저자에서 장사하게 한다	Open the ferry market to them
+ev.goryeo_far_west_ship.c1.o0	나루에 구경꾼과 장사치가 구름처럼 모였습니다. 향료가 돌고 장세가 넉넉히 걷혔습니다.	Sightseers and dealers gathered at the ferry like clouds. Spices changed hands and the market dues were ample.
+ev.goryeo_far_west_ship.c1.o1	말이 잘 통하지 않아 거래가 더뎠습니다. 상인들은 물건을 조금만 풀고 떠났습니다.	With no common tongue the dealing was slow, and the merchants sold only a little before they left.
+ev.goryeo_far_west_ship.c2	싣고 온 물건을 통째로 사들인다	Buy their whole cargo
+ev.goryeo_far_west_ship.c2.o0	향료와 이국의 보배가 관아 창고에 들어왔습니다. 상인들은 빈 배로 가볍게 돌아갔습니다.	Spices and foreign treasures went into the office stores, and the merchants sailed home light.
+# ---- Song · Quanzhou ----
+ev.song_trade_office	새로 선 시박사	The New Maritime Trade Office
+ev.song_trade_office.text	천주에 시박사가 새로 문을 열어, 드나드는 배마다 짐을 살피고 세를 거두기 시작했습니다. 선주들이 첫해만이라도 세를 낮추도록 말을 넣어 달라고 청합니다.	The Maritime Trade Office has newly opened in Quanzhou, inspecting every cargo and levying duty. The shipowners beg you to speak for a lighter rate, at least in the first year.
+ev.song_trade_office.c0	시박사의 뜻을 따른다	Stand with the Trade Office
+ev.song_trade_office.c0.o0	세는 정한 대로 걷혔고 고을에도 몫이 돌아왔습니다. 조정은 흡족해하지만 선주들은 등을 돌렸습니다.	The duty was collected as laid down and the town had its share. The court is content; the shipowners have turned their backs.
+ev.song_trade_office.c1	선주들 편에서 청원한다	Petition on the shipowners' behalf
+ev.song_trade_office.c1.o0	시박사는 첫해의 세를 낮추어 주었습니다. 소문을 들은 배와 사람들이 천주로 모여듭니다.	The Office lowered the first year's duty, and ships and people are making for Quanzhou at the news.
+ev.song_trade_office.c1.o1	청원은 받아들여지지 않았습니다. 선주들은 애써 준 것을 고마워했지만 조정의 눈총을 샀습니다.	The petition was refused. The shipowners were grateful for the attempt; the court was not.
+ev.song_trade_office.c2	짐 살필 창고를 지어 일을 덜어 준다	Build inspection sheds to ease the work
+ev.song_trade_office.c2.o0	새 창고 덕에 짐 검사가 한나절이면 끝납니다. 시박사도 선주들도 고을에 고마워합니다.	With the new sheds an inspection is over in half a day. Office and shipowners alike are grateful.
+ev.song_kaiyuan_pagoda	개원사의 탑	The Kaiyuan Temple Pagoda
+ev.song_kaiyuan_pagoda.text	개원사가 새 탑을 올리려 합니다. 먼 서쪽 바다에서 와 번방에 자리 잡은 큰 상인이 불사에 크게 보태겠다며, 대신 자기네 예배당 지을 터를 청합니다.	Kaiyuan Temple means to raise a new pagoda. A great merchant from the far western seas, long settled in the foreign quarter, offers a large gift towards it, and asks in return for a plot on which to build his own people's house of prayer.
+ev.song_kaiyuan_pagoda.c0	시주를 받고 터를 내준다	Accept the gift and grant the plot
+ev.song_kaiyuan_pagoda.c0.o0	탑이 올라가고 번방에는 예배당이 섰습니다. 먼 나라 상인들이 식구를 데리고 모여들어 고을이 더욱 북적입니다.	The pagoda rose, and so did the prayer hall in the foreign quarter. Merchants from distant lands are arriving with their families, and the town is busier than ever.
+ev.song_kaiyuan_pagoda.c0.o1	탑도 예배당도 섰고 번방은 더 커졌습니다. 다만 낯선 예배당을 못마땅해하는 이들의 수군거림이 한동안 이어졌습니다.	Pagoda and prayer hall both stand, and the foreign quarter has grown. For a while, though, there was muttering from those who disliked the unfamiliar hall.
+ev.song_kaiyuan_pagoda.c1	고을 돈으로 탑을 올린다	Raise the pagoda at the town's expense
+ev.song_kaiyuan_pagoda.c1.o0	고을의 힘으로 올린 탑이 바다에서도 보입니다. 백성들이 자랑스러워하고, 조정에도 이름이 알려졌습니다.	A pagoda raised by the town's own effort can be seen from the sea. The people are proud of it, and its fame has reached the court.
+ev.song_kaiyuan_pagoda.c2	성 밖의 터를 권한다	Offer him a plot outside the walls instead
+ev.song_kaiyuan_pagoda.c2.o0	상인은 성 밖의 터를 기꺼이 받았습니다. 탑도 올라가 백성들이 기뻐했고, 조정은 분별 있는 처사라고 평했습니다.	The merchant took the plot outside the walls willingly. The pagoda rose to the people's delight, and the court called it a judicious settlement.
+ev.song_kaiyuan_pagoda.c2.o1	조정은 분별 있는 처사라고 평했습니다. 그러나 서운해진 상인이 배 몇 척을 다른 항구로 옮겨 고을의 수입이 줄었습니다.	The court called the settlement judicious. But the merchant took it amiss, and several of his ships now call at another port, to the town's cost.
+# ---- Kamakura · Hakata ----
+ev.kamakura_zen_hall	선의 도량	A Hall for Zen
+ev.kamakura_zen_hall.text	송나라에서 돌아온 승려가 선을 닦을 절터를 청합니다. 하카타에 사는 송나라 선주가 불사를 돕겠다고 나섰고, 승려는 바다 건너에서 가져온 차 씨앗도 내보입니다.	A monk back from Song asks for land on which to build a hall for the practice of Zen. A Song shipmaster living in Hakata has offered to help with the work, and the monk shows, too, the tea seed he has brought across the sea.
+ev.kamakura_zen_hall.c0	절터와 재목을 내어 준다	Grant land and timber
+ev.kamakura_zen_hall.c0.o0	고을의 재목으로 선당이 섰습니다. 승려는 절 뒤뜰에 차나무를 심고 거둔 찻잎을 정청에 보내왔습니다.	The hall was built of the town's timber. The monk planted tea behind it and has sent the leaf he picked to the government hall.
+ev.kamakura_zen_hall.c1	터만 내주고 불사는 선주에게 맡긴다	Grant the land and leave the building to the shipmaster
+ev.kamakura_zen_hall.c1.o0	송나라 선주가 돈을 대어 번듯한 절이 섰습니다. 절 둘레에 송나라 상인들이 더 모여 살게 되었습니다.	Paid for by the shipmaster, a handsome temple rose, and more Song merchants have come to live round it.
+ev.kamakura_zen_hall.c1.o1	불사는 더디게 나아갔습니다. 작은 암자 하나가 섰을 뿐이지만 찾는 이들은 있습니다.	The building went slowly. Only a small hermitage stands there, though it has its visitors.
+ev.kamakura_zen_hall.c2	차 씨앗만 받아 심어 본다	Take only the tea seed and try planting it
+ev.kamakura_zen_hall.c2.o0	차나무는 이곳 흙에서도 잘 자랐습니다. 거둔 찻잎이 창고에 들어왔습니다.	The tea took well to this soil, and the leaf picked from it has gone into the stores.
+ev.kamakura_zen_hall.c2.o1	씨앗은 싹을 틔우지 못했습니다. 절터를 얻지 못한 승려는 다른 곳으로 떠났고, 아쉬워하는 이들이 있습니다.	The seed never sprouted. Denied his land, the monk went elsewhere, and there are those who regret it.
+ev.kamakura_stone_rampart	바닷가의 석축	The Stone Rampart
+ev.kamakura_stone_rampart.text	막부에서 명이 내려왔습니다. 바다 건너의 위협에 대비해 하카타만을 따라 돌로 방루를 쌓되, 고을마다 정해진 길이를 맡으라는 것입니다.	An order has come down from the shogunate. Against a threat from over the sea, a stone rampart is to be raised along Hakata Bay, and every district must build its allotted length.
+ev.kamakura_stone_rampart.c0	석재를 대어 맡은 몫을 다 쌓는다	Give the stone and build your full length
+ev.kamakura_stone_rampart.c0.o0	고을이 맡은 방루가 가장 먼저 다 쌓였습니다. 막부의 치하가 내려왔고 백성들도 든든해합니다.	The town's stretch of rampart was the first finished. The shogunate sent its commendation, and the people feel the safer for it.
+ev.kamakura_stone_rampart.c1	품삯을 주고 일꾼을 사서 쌓는다	Hire labourers to build it
+ev.kamakura_stone_rampart.c1.o0	품삯을 받은 일꾼들이 부지런히 돌을 날랐습니다. 방루는 기한 안에 섰고, 일거리를 얻은 백성들도 반겼습니다.	Paid hands carried stone with a will. The rampart was up in time, and the people were glad of the work.
+ev.kamakura_stone_rampart.c2	백성의 부역으로 천천히 쌓는다	Build it slowly with the people's labour
+ev.kamakura_stone_rampart.c2.o0	방루는 더디게나마 올라갔습니다. 제 일을 제쳐 두고 돌을 나른 백성들의 원망이 큽니다.	The rampart rose, if slowly. Those who left their own work to carry stone are bitter about it.
+# ---- Early Joseon · Busanpo ----
+ev.joseon1_trade_ships	약조를 넘긴 상선	More Ships than Agreed
+ev.joseon1_trade_ships.text	바다 건너 상선이 올해 약조한 척수보다 많이 포구에 들어왔습니다. 구리와 소목, 후추를 싣고 와 직물과 바꾸자고 합니다.	More trading ships have come across the strait this year than the agreement allows. They carry copper, sappanwood and pepper, and want cloth in exchange.
+ev.joseon1_trade_ships.c0	약조한 척수만 받는다	Admit only the agreed number
+ev.joseon1_trade_ships.c0.o0	남은 배들은 실망한 채 돛을 돌렸습니다. 조정은 약조를 지킨 일을 칭찬했지만 한몫 보려던 고을 상인들은 아쉬워합니다.	The rest turned their sails for home, disappointed. The court commends the keeping of the agreement; the town's merchants regret the lost business.
+ev.joseon1_trade_ships.c1	모두 받아 직물과 바꾼다	Admit them all and trade cloth
+ev.joseon1_trade_ships.c1.o0	포구가 며칠 동안 흥정 소리로 떠들썩했습니다. 쇠붙이와 후추가 창고에 넉넉히 쌓였습니다.	The harbour rang with bargaining for days, and metal and pepper are piled in the stores.
+ev.joseon1_trade_ships.c1.o1	거래는 잘 끝나 창고가 찼습니다. 그러나 약조를 넘겨 받아들였다는 말이 조정에 들어가 꾸지람을 들었습니다.	The trading went well and the stores are full; but word that the limit had been exceeded reached the court, and a reprimand followed.
+ev.joseon1_trade_ships.c2	양식을 주어 달래 보낸다	Give them provisions and send them home
+ev.joseon1_trade_ships.c2.o0	양식을 받은 뱃사람들은 고마워하며 돌아갔습니다. 약조도 인정도 지켰다는 말을 듣습니다.	The sailors took the provisions gratefully and went home. It is said the town kept both the agreement and its good name.
+ev.joseon1_naval_timber	수군의 병선	The Garrison's War Junks
+ev.joseon1_naval_timber.text	포구의 수군 만호가 낡은 병선을 고칠 재목을 청합니다. 철이 바뀌기 전에 손보지 않으면 바다에 띄울 수 없다고 합니다.	The commander of the harbour's naval garrison asks for timber to repair his ageing war junks. Unless it is done before the season turns, he says, they cannot put to sea.
+ev.joseon1_naval_timber.c0	재목을 넉넉히 보낸다	Send timber in plenty
+ev.joseon1_naval_timber.c0.o0	병선이 말끔히 고쳐졌습니다. 만호는 고마움의 뜻으로 수군 몇을 고을 방비에 붙여 주었고, 조정에도 좋게 보고했습니다.	The junks were made good as new. In thanks, the commander has detailed some of his men to the town's defence and reported well of it to the court.
+ev.joseon1_naval_timber.c1	돈을 보태 무기까지 갖추게 한다	Give money, for arms as well
+ev.joseon1_naval_timber.c1.o0	수군은 병선을 고치고 활과 창을 새로 갖췄습니다. 남은 무기는 고을에 나누어 주었고, 조정에도 좋게 보고되었습니다.	The garrison repaired its ships and laid in new bows and spears. The surplus arms came to the town, and the court heard well of it.
+ev.joseon1_naval_timber.c2	고을 살림이 먼저라고 답한다	Say the town's own needs come first
+ev.joseon1_naval_timber.c2.o0	만호는 다른 곳에서 재목을 구했습니다. 별말은 없었습니다.	The commander found his timber elsewhere, and said nothing more.
+ev.joseon1_naval_timber.c2.o1	만호는 고을이 수군을 돕지 않는다고 조정에 보고했습니다.	The commander reported to the court that the town would not help the fleet.
+# ---- Ming · Ningbo ----
+ev.ming_rival_missions	두 사절단	Two Missions at Once
+ev.ming_rival_missions.text	바다 건너에서 조공 사절단 둘이 한꺼번에 닿았습니다. 저마다 자기네 감합이 진짜라며 먼저 맞아 달라고 다툽니다.	Two tribute missions from across the sea have arrived together. Each insists that its tally is the true one and demands to be received first.
+ev.ming_rival_missions.c0	먼저 닿은 쪽부터 맞는다	Receive them in order of arrival
+ev.ming_rival_missions.c0.o0	뒤에 닿은 쪽이 투덜거렸지만 순서는 지켜졌습니다. 조정은 원칙대로 처리했다고 보았습니다.	The later arrivals grumbled, but the order held, and the court judged it properly done.
+ev.ming_rival_missions.c0.o1	뒤로 밀린 쪽이 거세게 항의해 거리에서 두 사절단 사이에 몸싸움이 벌어졌습니다. 고을이 소란해졌고 조정의 꾸지람도 내려왔습니다.	Those made to wait protested hotly, and the two parties came to blows in the street. The town was in uproar, and the court sent a reprimand.
+ev.ming_rival_missions.c1	양쪽을 멀찍이 떼어 묵게 하고 지킨다	Lodge them far apart, under guard
+ev.ming_rival_missions.c1.o0	두 사절단은 서로 얼굴을 볼 일이 없었습니다. 돈은 들었지만 고을은 조용했고 조정도 만족했습니다.	The two missions never set eyes on each other. It cost money, but the town stayed quiet and the court was satisfied.
+ev.ming_rival_missions.c2	조정에 묻고 답이 올 때까지 기다리게 한다	Refer it to the court and make both wait
+ev.ming_rival_missions.c2.o0	조정의 답이 올 때까지 두 사절단을 먹이느라 돈이 들었습니다. 신중한 처리라는 평은 얻었습니다.	Feeding both missions until the court's answer came was costly, though it earned a name for prudence.
+ev.ming_rival_missions.c2.o1	기다리다 지친 사절단들이 저자에서 소란을 피웠습니다. 조정은 고을이 스스로 결단하지 못했다고 나무랐습니다.	Tired of waiting, the missions made trouble in the market, and the court blamed the town for failing to decide for itself.
+ev.ming_sea_ban	해금령 아래의 어부들	Fishermen under the Sea Ban
+ev.ming_sea_ban.text	해금령으로 배를 띄우지 못하게 된 바닷가 백성들이 찾아왔습니다. 가까운 섬까지만이라도 고기잡이를 나가게 해 달라고 호소합니다.	Shore folk forbidden by the sea ban to launch their boats have come to plead: let them fish, if only as far as the nearer islands.
+ev.ming_sea_ban.c0	조용히 고기잡이를 허락한다	Quietly allow the fishing
+ev.ming_sea_ban.c0.o0	작은 배들이 다시 바다로 나갔습니다. 포구에 생선이 넘치고 백성들의 얼굴이 폈습니다.	The small boats went out again. The harbour is full of fish and the people's faces have cleared.
+ev.ming_sea_ban.c0.o1	바다는 백성을 넉넉히 먹였습니다. 그러나 금령을 어겼다는 말이 조정에 들어가고 말았습니다.	The sea fed the people well; but word that the ban had been broken found its way to the court.
+ev.ming_sea_ban.c1	금령을 엄히 지킨다	Enforce the ban to the letter
+ev.ming_sea_ban.c1.o0	배들은 뭍에 묶인 채 말라 갑니다. 조정은 흡족해하지만 바닷가의 한숨이 깊습니다.	The boats lie drying on the beach. The court is satisfied; along the shore the sighs are deep.
+ev.ming_sea_ban.c2	백성을 대신해 조정에 글을 올린다	Petition the court on their behalf
+ev.ming_sea_ban.c2.o0	조정은 가까운 바다의 고기잡이를 눈감아 주겠다고 답했습니다. 백성들은 제 일처럼 나서 준 것을 고마워합니다.	The court replied that inshore fishing would be overlooked. The people are grateful to have had their cause taken up as your own.
+ev.ming_sea_ban.c2.o1	조정은 금령에 예외가 없다고 답했습니다. 백성들은 애써 준 마음을 알아주었지만, 조정은 달가워하지 않습니다.	The court answered that the ban admits no exceptions. The people appreciated the effort; the court did not.
+# ---- Muromachi · Sakai ----
+ev.muromachi_arrow_money	군자금 요구	The Warlord's Demand
+ev.muromachi_arrow_money.text	가까이에 진을 친 무장이 고을을 건드리지 않는 값으로 군자금을 내라고 합니다. 회합중의 호상들은 낼지 말지를 두고 갈라졌습니다.	A warlord encamped nearby demands a war levy as the price of leaving the town alone. The leading merchants of the council are split on whether to pay.
+ev.muromachi_arrow_money.c0	군자금을 낸다	Pay the levy
+ev.muromachi_arrow_money.c0.o0	무장은 돈을 받고 진을 거두었습니다. 장사를 계속할 수 있게 된 백성들이 가슴을 쓸어내렸습니다.	The warlord took the money and struck his camp. The townsfolk, free to go on trading, breathed again.
+ev.muromachi_arrow_money.c1	해자를 깊이 파고 버틴다	Deepen the moat and refuse
+ev.muromachi_arrow_money.c1.o0	물이 가득 찬 해자와 굳게 닫힌 문을 본 무장은 군사를 돌렸습니다. 고을의 기개가 널리 알려졌습니다.	Faced with a brimming moat and barred gates, the warlord turned his men about. The town's spirit is talked of far and wide.
+ev.muromachi_arrow_money.c1.o1	무장의 군사들이 해자 밖의 창고를 털고 물러갔습니다. 고을 안은 무사했지만 잃은 것이 적지 않습니다.	The warlord's men plundered the storehouses outside the moat before withdrawing. The town within was unharmed, but the losses were not small.
+ev.muromachi_arrow_money.c2	다회를 열어 담판을 짓는다	Settle it over tea
+ev.muromachi_arrow_money.c2.o0	고을의 다인이 정성껏 달인 차 한 잔에 무장의 낯빛이 풀렸습니다. 그는 차 대접만 받고 조용히 물러갔습니다.	Over a bowl prepared with care by the town's tea master, the warlord's face relaxed. He took his tea and withdrew quietly.
+ev.muromachi_arrow_money.c2.o1	무장은 차를 마시고도 뜻을 굽히지 않았습니다. 결국 얼마간의 돈을 쥐여 주고서야 돌려보낼 수 있었습니다.	The warlord drank the tea and did not budge. In the end it took a sum of money to see him off.
+ev.muromachi_gunsmiths	철포 대장장이	The Gunsmiths
+ev.muromachi_gunsmiths.text	칼을 벼리던 대장장이들이 새로 전해진 철포 만드는 법을 익혔습니다. 쇠와 일터만 넉넉하면 여러 지방의 영주들이 후한 값에 사 갈 것이라고 합니다.	Smiths who once forged swords have mastered the newly arrived art of making matchlock guns. Given iron and room to work, they say, lords from every province will pay well for them.
+ev.muromachi_gunsmiths.c0	쇠를 대어 철포를 만들게 한다	Supply iron for guns
+ev.muromachi_gunsmiths.c0.o0	대장간마다 총열 벼리는 소리가 요란했습니다. 철포는 좋은 값에 팔려 나갔고, 고을의 무기고에도 몇 자루가 들어왔습니다.	Every forge rang with the hammering of barrels. The guns sold at a good price, and some found their way into the town's own armoury.
+ev.muromachi_gunsmiths.c1	돈을 들여 공방 거리를 열어 준다	Pay for a new workshop quarter
+ev.muromachi_gunsmiths.c1.o0	철포 공방이 줄지어 들어섰습니다. 주문이 밀려들고 일자리를 찾아 장인들이 모여듭니다.	A whole street of gun workshops has sprung up. Orders are pouring in and craftsmen are arriving in search of work.
+ev.muromachi_gunsmiths.c1.o1	공방 거리는 섰지만 주문은 기대만큼 들어오지 않았습니다. 들인 돈을 다 거두지는 못했습니다.	The quarter was built, but the orders fell short of hopes, and the outlay was not recovered in full.
+ev.muromachi_gunsmiths.c2	농기구 만드는 일에 힘쓰게 한다	Keep them at farm tools
+ev.muromachi_gunsmiths.c2.o0	대장장이들은 아쉬워하면서도 호미와 낫을 벼렸습니다. 들에 나갈 농기구가 넉넉해졌습니다.	The smiths were disappointed, but went back to hoes and sickles, and the fields are well supplied with tools.
+# ---- Late Joseon · Dongnae ----
+ev.joseon2_ginseng	개시의 인삼	Ginseng for the Market Day
+ev.joseon2_ginseng.text	북쪽에서 인삼 장수들이 내려왔습니다. 왜관 개시에서는 인삼에 은을 후하게 쳐주지만, 조정이 정한 양을 넘겨 팔 수는 없습니다.	Ginseng dealers have come down from the north. At the trading-house market, ginseng fetches silver handsomely; but no more may be sold than the court allows.
+ev.joseon2_ginseng.c0	정해진 양만 거래한다	Trade within the court's limit
+ev.joseon2_ginseng.c0.o0	정해진 양의 인삼이 은으로 바뀌었습니다. 조정은 법도를 지킨 거래를 좋게 보았습니다.	The permitted quantity of ginseng was turned into silver, and the court looked kindly on a trade kept within the rules.
+ev.joseon2_ginseng.c1	인삼을 넉넉히 사들여 개시에 낸다	Buy heavily and take it to market
+ev.joseon2_ginseng.c1.o0	개시에서 인삼은 순식간에 동이 났습니다. 은이 궤짝째 고을로 들어왔습니다.	At the market the ginseng was gone in moments, and silver came back to the town by the chest.
+ev.joseon2_ginseng.c1.o1	감시가 심해 절반도 팔지 못했습니다. 정한 양을 넘기려 했다는 말이 조정에 들어갔습니다.	The watch was strict and less than half was sold. Word that the limit was being stretched has reached the court.
+ev.joseon2_ginseng.c2	인삼을 고을에 약재로 풀게 한다	Have the ginseng sold in town as medicine
+ev.joseon2_ginseng.c2.o0	귀한 약재를 고을에서 구할 수 있게 되자 백성들이 반겼습니다. 병약하던 이들의 낯빛이 좋아졌습니다.	People were glad to find so precious a remedy on sale at home, and the sickly are looking better for it.
+ev.joseon2_waegwan_repair	왜관의 수리	Repairs at the Trading House
+ev.joseon2_waegwan_repair.text	큰바람에 초량 왜관의 지붕과 담이 크게 상했습니다. 관수가 재목과 목수를 보내 달라고 청해 왔습니다.	A gale has badly damaged the roofs and walls of the trading house at Choryang. Its master has asked for timber and carpenters.
+ev.joseon2_waegwan_repair.c0	재목과 목수를 보낸다	Send timber and carpenters
+ev.joseon2_waegwan_repair.c0.o0	왜관은 금세 제 모습을 찾았습니다. 관수가 사례를 보내왔고, 조정도 이웃의 어려움을 살핀 일을 칭찬했습니다.	The trading house was soon itself again. Its master sent a gift of thanks, and the court approved of a neighbour's trouble well attended to.
+ev.joseon2_waegwan_repair.c1	값을 받고 고쳐 준다	Do the work, at a price
+ev.joseon2_waegwan_repair.c1.o0	고을 목수들은 품삯을 톡톡히 받았습니다. 어려운 틈에 값을 올려 받았다는 말이 조정에 들어갔습니다.	The town's carpenters were well paid. The court has heard, though, that a price was put on a neighbour's misfortune.
+ev.joseon2_waegwan_repair.c2	조정의 뜻을 먼저 묻는다	Ask the court first
+ev.joseon2_waegwan_repair.c2.o0	조정은 곧 고쳐 주라는 답과 함께 신중함을 칭찬했습니다.	The court replied promptly that the work should be done, and commended the caution.
+ev.joseon2_waegwan_repair.c2.o1	답이 오기까지 달포가 걸렸습니다. 그사이 개시가 서지 못해 고을 상인들이 손해를 보았습니다.	The answer took a month and more. With no market held in the meantime, the town's merchants were out of pocket.
+# ---- Qing · Guangzhou ----
+ev.qing_tea_season	무역철의 차	Tea for the Trading Season
+ev.qing_tea_season.text	무역철이 열리자 서양 배들이 황포에 줄지어 닻을 내렸습니다. 공행 상인들이 실어 보낼 차가 모자란다며 고을 창고의 차를 넘겨 달라고 청합니다.	The trading season has opened and Western ships lie at anchor in a line off Whampoa. The Hong merchants are short of tea to load, and ask for the stock in the town's stores.
+ev.qing_tea_season.c0	창고의 차를 내어 판다	Sell tea from the stores
+ev.qing_tea_season.c0.o0	차 궤짝이 거룻배에 실려 황포로 내려갔습니다. 공행은 은으로 값을 넉넉히 치렀습니다.	Chests of tea went down to Whampoa by lighter, and the Hongs paid generously in silver.
+ev.qing_tea_season.c1	차 사들일 밑천을 공행에 빌려준다	Lend the Hongs money to buy upcountry
+ev.qing_tea_season.c1.o0	공행 상인은 산지에서 차를 넉넉히 사들여 큰 이문을 남기고, 빌린 돈에 이자를 두둑이 얹어 갚았습니다.	The Hong merchant bought well in the tea country, made a great profit, and repaid the loan with handsome interest.
+ev.qing_tea_season.c1.o1	차값이 뛰어 공행 상인은 이문을 거의 남기지 못했습니다. 빌려준 돈은 일부만 돌아왔습니다.	Tea prices leapt and the Hong merchant cleared almost nothing. Only part of the loan came back.
+ev.qing_tea_season.c2	공행의 일은 공행에 맡긴다	Leave the Hongs to their own affairs
+ev.qing_tea_season.c2.o0	공행은 다른 데서 차를 구했습니다. 고을에는 여느 해와 같은 세만 들어왔습니다.	The Hongs found their tea elsewhere, and the town took in its usual dues and no more.
+ev.qing_chiming_clock	춤추는 자명종	The Chiming Clock
+ev.qing_chiming_clock.text	서양 선장이 종이 울리면 인형이 춤을 추는 자명종을 내놓았습니다. 공행 상인들은 이런 물건이면 조정에서 크게 기뻐할 것이라고 귀띔합니다.	A Western captain has produced a clock whose figures dance when it chimes. The Hong merchants hint that such a thing would give great pleasure at court.
+ev.qing_chiming_clock.c0	사들여 조정에 바친다	Buy it and send it to the court
+ev.qing_chiming_clock.c0.o0	자명종은 도읍에 닿아 궁 안의 화젯거리가 되었습니다. 고을의 이름이 조정에 크게 올랐습니다.	The clock reached the capital and became the talk of the palace. The town's name stands high at court.
+ev.qing_chiming_clock.c0.o1	먼 길에 흔들린 탓인지 자명종의 인형은 도읍에서 춤을 추지 않았습니다. 그래도 정성만은 인정받았습니다.	Shaken, perhaps, by the long road, the figures would not dance in the capital. The goodwill was acknowledged, at least.
+ev.qing_chiming_clock.c1	차와 바꾸어 고을에 둔다	Trade tea for it and keep it in town
+ev.qing_chiming_clock.c1.o0	자명종은 아문 대청에 놓였습니다. 종이 울릴 때마다 구경꾼이 몰려들어 고을의 명물이 되었습니다.	The clock stands in the yamen hall. A crowd gathers every time it strikes, and it has become the sight of the town.
+ev.qing_chiming_clock.c2	구경만 하고 돌려보낸다	Admire it and send him away
+ev.qing_chiming_clock.c2.o0	구경 나온 백성들은 인형이 춤추는 모습에 탄성을 질렀습니다. 선장은 자명종을 도로 싸 들고 배로 돌아갔습니다.	The townsfolk who came to look gasped as the figures danced. Then the captain wrapped the clock up again and went back to his ship.
+# ---- Edo · Nagasaki ----
+ev.edo_dejima_ship	데지마의 배	The Ship at Dejima
+ev.edo_dejima_ship.text	올해의 네덜란드 배가 데지마 앞에 닻을 내렸습니다. 상관장은 도자기를 사고 싶어 하며, 먼 나라의 렌즈와 시계, 의술 책도 내보입니다.	This year's Dutch ship has anchored off Dejima. The factor wishes to buy porcelain, and shows lenses, clocks and books of medicine from his distant country.
+ev.edo_dejima_ship.c0	도자기를 내어 판다	Sell them porcelain
+ev.edo_dejima_ship.c0.o0	짚으로 싼 도자기가 배 밑창을 가득 채웠습니다. 상관장은 은으로 넉넉히 값을 치렀습니다.	Porcelain packed in straw filled the ship's hold, and the factor paid generously in silver.
+ev.edo_dejima_ship.c1	책과 기구를 사들인다	Buy the books and instruments
+ev.edo_dejima_ship.c1.o0	통사들이 책을 옮기자 의원과 학자들이 밤을 새워 읽었습니다. 소문을 듣고 배우러 오는 이들이 여러 지방에서 모여듭니다.	As the interpreters translated, physicians and scholars sat up all night reading. Hearing of it, students are arriving from many provinces.
+ev.edo_dejima_ship.c2	막부가 정한 품목만 거래한다	Trade only what the shogunate's list allows
+ev.edo_dejima_ship.c2.o0	거래는 장부대로 조용히 끝났습니다. 이문은 크지 않았지만 에도에는 빈틈없는 보고가 올라갔습니다.	The trade was done quietly and by the book. The profit was modest, but an impeccable report went up to Edo.
+ev.edo_chinese_junks	밀려드는 당선	Too Many Junks
+ev.edo_chinese_junks.text	이번 철에는 당선이 여느 해보다 많이 들어와 묵을 곳이 모자랍니다. 선장들이 비단과 설탕을 내보이며 선원들을 시내에 묵게 해 달라고 청합니다.	More Chinese junks have come this season than in any ordinary year, and there is nowhere to lodge them. Showing their silk and sugar, the captains ask for their crews to be housed in the town.
+ev.edo_chinese_junks.c0	시내 민가에 나누어 묵게 한다	Lodge them in townsfolk's houses
+ev.edo_chinese_junks.c0.o0	집집마다 손님을 받아 숙박료를 벌었고 비단 거래도 활발했습니다. 고을 사람들은 이국의 손님과 금세 친해졌습니다.	Every house took in guests and earned its lodging money, and the trade in silk was brisk. The townsfolk and their foreign guests were soon on easy terms.
+ev.edo_chinese_junks.c0.o1	거래는 활발했습니다. 그러나 선원들이 시내에 흩어져 묵는 틈에 몰래 거래한 물건이 나왔고, 에도에서 문책이 내려왔습니다.	Trade was brisk. But with crews scattered through the town, goods changed hands off the books, and a reprimand came down from Edo.
+ev.edo_chinese_junks.c1	정한 척수만 받고 나머지는 돌려보낸다	Take the set number and turn the rest away
+ev.edo_chinese_junks.c1.o0	늦게 온 배들은 짐도 풀지 못하고 돌아갔습니다. 에도는 흡족해하지만, 손님을 놓친 고을 사람들은 아쉬워합니다.	The latecomers sailed without breaking bulk. Edo is satisfied; the townsfolk regret the custom lost.
+ev.edo_chinese_junks.c2	부두 곁에 임시 숙소를 짓는다	Build temporary lodgings by the quay
+ev.edo_chinese_junks.c2.o0	선원들은 부두 곁 숙소에 묵으며 질서 있게 거래했습니다. 비단이 넉넉히 들어왔고, 에도에도 좋은 보고가 올라갔습니다.	The crews lodged by the quay and traded in good order. Plenty of silk came in, and a favourable report went up to Edo.

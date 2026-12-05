@@ -7,7 +7,7 @@ extends CanvasLayer
 const MENU_CATS := MenuData.CATS
 const CAT_SPRITE := {
 	"housing": "house2_0", "food": "farmhut_0", "industry": "lumber_0", "commerce": "market_0",
-	"public": "well_0", "culture": "garden_0", "port": "dock_0",
+	"public": "well_0", "culture": "garden_0", "defense": "tower_0", "port": "dock_0",
 }
 const NOTICE_SECONDS := 28.0
 const MAX_NOTICES := 6
@@ -37,6 +37,8 @@ var _toast_left: float = 0.0
 var _mini: MinimapView
 var _overlay_btn: OptionButton
 var _mission_btn: Button
+var _army_btn: Button
+var _row3: HBoxContainer
 var _windows: Array[Dialog] = []
 var _window_refresh: Dictionary = {}
 var _tick: float = 0.0
@@ -185,6 +187,11 @@ func _build_right() -> void:
 	var lab := UI.button(Lang.t("hud.labor"), open_labor)
 	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(lab)
+	_row3 = UI.hbox(4)
+	v.add_child(_row3)
+	_army_btn = UI.button(Lang.t("hud.army"), open_army)
+	_army_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row3.add_child(_army_btn)
 	_mission_btn = null
 	if world().mission != "":
 		_mission_btn = UI.button(Lang.t("hud.mission"), open_mission)
@@ -462,6 +469,9 @@ func _refresh_top() -> void:
 	_set_stat("wood", Lang.num(w.stock("wood")), UI.PAPER)
 	_set_stat("stone", Lang.num(w.stock("stone")), UI.PAPER)
 	_date.text = "%s · %s" % [Lang.date(w.year, w.month), Lang.season_name(w.season())]
+	if _army_btn != null:
+		var alarm := MilitarySys.raid_active(w) or bool(w.raid.get("warned", false))
+		_army_btn.add_theme_color_override("font_color", UI.RED if alarm else UI.PAPER)
 	if _mission_btn != null:
 		var total := MissionSys.goals(w).size()
 		_mission_btn.text = "%s  %d/%d" % [Lang.t("hud.mission"), MissionSys.met_count(w), total]
@@ -544,17 +554,24 @@ func _line(text: String, color: Color = UI.PAPER, size: int = 14) -> void:
 func _refresh_selection() -> void:
 	var b := game.selected_building
 	var wk := game.selected_walker
+	var sq := game.selected_squad
+	if sq != null and sq.dead:
+		game.selected_squad = null
+		game.map.army.selected = null
+		sq = null
 	if b != null and not world().buildings.has(b.id):
 		game.selected_building = null
 		b = null
 	if wk != null and (wk.dead or not world().walkers.has(wk)):
 		game.selected_walker = null
 		wk = null
-	if b == null and wk == null:
+	if b == null and wk == null and sq == null:
 		_sel.visible = false
 		return
 	UI.clear(_sel_body)
-	if b != null:
+	if sq != null:
+		_fill_squad(sq)
+	elif b != null:
 		_fill_building(b)
 	else:
 		_fill_walker(wk)
@@ -642,6 +659,10 @@ func _fill_building(b: Building) -> void:
 				UI.RED if b.closed else UI.DIM, 13)
 		if d.effect == "canal":
 			_line(Lang.t("info.canal_flow" if b.stage > 0 else "info.canal_dry"), UI.GREEN if b.stage > 0 else UI.YELLOW)
+		if d.effect == "camp":
+			_fill_camp(b)
+		if d.effect == "tower" and b.staff <= 0:
+			_line(Lang.t("tower.idle"), UI.YELLOW, 13)
 		if d.radius_service == "roads":
 			_line(Lang.t("info.road_radius", [d.radius]), UI.DIM, 13)
 		if d.effect == "festival":
@@ -1122,3 +1143,125 @@ func _update_bubble(delta: float) -> void:
 		var p := root.to_ui(game.cam.map_to_screen(game.map.walker_pos(_bubble_wk) - Vector2(0, 30)))
 		_bubble.position = (p - Vector2(_bubble.size.x * 0.5, _bubble.size.y)).round()
 		_bubble.modulate.a = clampf(_bubble_left / 0.5, 0.0, 1.0)
+
+
+# =======================================================================================
+# Soldiers
+# =======================================================================================
+
+func _fill_squad(s: Squad) -> void:
+	var w := world()
+	_head(Lang.t(UnitDB.name_key(s.kind)), Assets.walker_icon(int(s.unit()["role"])))
+	_line(Lang.t("squad.count", [s.n, s.n_max]) + "  ·  " + Lang.t("squad.state.%d" % clampi(s.state, 0, 4)),
+		UI.PAPER if s.side == 0 else UI.RED)
+	if s.side != 0:
+		return
+	_line(Lang.t("unit." + s.kind + ".desc"), UI.DIM, 13)
+	_line(Lang.t("squad.stance"), UI.DIM, 13)
+	var row := UI.hbox(4)
+	_sel_body.add_child(row)
+	for i in 3:
+		var b := UI.button(Lang.t("stance.%d" % i), func() -> void:
+			s.stance = i
+			_refresh_selection())
+		b.toggle_mode = true
+		b.set_pressed_no_signal(s.stance == i)
+		b.tooltip_text = Lang.t("stance.%d.desc" % i)
+		row.add_child(b)
+	_line(Lang.t("stance.%d.desc" % clampi(s.stance, 0, 2)), UI.DIM, 13)
+	var row2 := UI.hbox(6)
+	_sel_body.add_child(row2)
+	row2.add_child(UI.button(Lang.t("squad.move"), game.tools.set_order))
+	var camp := w.buildings.get(s.home) as Building
+	if camp != null:
+		row2.add_child(UI.button(Lang.t("squad.return"), func() -> void:
+			game.order_squad(MilitarySys.camp_post(w, camp))))
+	_line(Lang.t("squad.hint"), UI.DIM, 13)
+
+
+func _fill_camp(b: Building) -> void:
+	var w := world()
+	var s := MilitarySys.squad_of(w, b)
+	_line(Lang.t("garrison.count", [s.n if s != null else 0, b.def.garrison]))
+	if MilitarySys.barracks_ratio(w) <= 0.0 or w.weapons <= 0:
+		_line(Lang.t("garrison.need"), UI.YELLOW, 13)
+	_line(Lang.t("garrison.unit"), UI.DIM, 13)
+	var row := UI.hbox(4)
+	_sel_body.add_child(row)
+	for id: String in UnitDB.available(w.setting_id):
+		var ub := UI.button(Lang.t(UnitDB.name_key(id)), func() -> void:
+			b.unit = id
+			_refresh_selection())
+		ub.toggle_mode = true
+		ub.set_pressed_no_signal(b.unit == id)
+		ub.tooltip_text = Lang.t("unit." + id + ".desc")
+		row.add_child(ub)
+	if s != null:
+		_sel_body.add_child(UI.button(Lang.t("garrison.select"), func() -> void:
+			game.select_squad(s)
+			game.cam.focus_tile(s.tile())))
+
+
+func open_army() -> void:
+	var d := Dialog.new(Lang.t("army.title"), Vector2(520, 0), false)
+	var body := UI.vbox(6)
+	d.body.add_child(body)
+	var refresh := func() -> void:
+		var w := world()
+		UI.clear(body)
+		var g := _stat_grid(body)
+		_kv(g, Lang.t("army.troops"), Lang.num(w.troops()))
+		_kv(g, Lang.t("army.weapons"), "%d / %d" % [w.weapons, Balance.WEAPONS_CAP], UI.YELLOW if w.weapons == 0 else UI.PAPER)
+		_kv(g, Lang.t("army.walls"), Lang.num(w.wall_count()))
+		_kv(g, Lang.t("army.threat"), Lang.t("threat.%d" % clampi(w.threat, 0, 3)))
+		_kv(g, Lang.t("army.repelled"), Lang.num(w.raids_repelled))
+		if MilitarySys.barracks_ratio(w) <= 0.0:
+			body.add_child(UI.text(Lang.t("army.no_barracks"), 480, 13, UI.YELLOW))
+		elif w.weapons <= 0:
+			body.add_child(UI.text(Lang.t("army.no_weapons"), 480, 13, UI.YELLOW))
+		body.add_child(HSeparator.new())
+		# What is known of the enemy.
+		if MilitarySys.raid_active(w):
+			var row := UI.hbox(8)
+			body.add_child(row)
+			var l := UI.text(Lang.t("army.raid_active", ["raid." + str(w.raid["kind"]), MilitarySys.enemies(w)]), 380, 15, UI.RED)
+			row.add_child(l)
+			row.add_child(UI.button(Lang.t("army.show"), func() -> void:
+				for s in w.squads:
+					if s.side == 1 and not s.dead:
+						game.cam.focus_tile(s.tile())
+						break))
+		elif not w.raid.is_empty() and bool(w.raid.get("warned", false)):
+			var row := UI.hbox(8)
+			body.add_child(row)
+			row.add_child(UI.text(Lang.t("army.raid_coming", ["raid." + str(w.raid["kind"]), int(w.raid["eta"])]), 380, 15, UI.YELLOW))
+			var from: Vector2i = w.raid.get("from", Vector2i(-1, -1))
+			if from.x >= 0:
+				row.add_child(UI.button(Lang.t("army.show"), func() -> void: game.cam.focus_tile(from)))
+		elif w.threat <= 0:
+			body.add_child(UI.text(Lang.t("army.raid_none"), 480, 14, UI.DIM))
+		else:
+			body.add_child(UI.text(Lang.t("army.raid_none" if MilitarySys.has_beacon(w) else "army.raid_unknown"), 480, 14, UI.DIM))
+		body.add_child(HSeparator.new())
+		body.add_child(UI.heading(Lang.t("army.companies"), 15))
+		var any := false
+		for s in w.squads:
+			if s.side != 0 or s.dead:
+				continue
+			any = true
+			var row := UI.hbox(8)
+			body.add_child(row)
+			var l := UI.text("%s  %s  ·  %s  ·  %s" % [Lang.t(UnitDB.name_key(s.kind)), Lang.t("squad.count", [s.n, s.n_max]),
+				Lang.t("stance.%d" % clampi(s.stance, 0, 2)), Lang.t("squad.state.%d" % clampi(s.state, 0, 4))], 380, 14)
+			row.add_child(l)
+			row.add_child(UI.button(Lang.t("army.show"), func() -> void:
+				game.select_squad(s)
+				game.cam.focus_tile(s.tile())))
+		if not any:
+			var has_camp := false
+			for b: Building in w.buildings.values():
+				if b.def.effect == "camp":
+					has_camp = true
+					break
+			body.add_child(UI.text(Lang.t("army.empty" if has_camp else "army.no_camp"), 480, 14, UI.DIM))
+	_open_window(d, refresh)

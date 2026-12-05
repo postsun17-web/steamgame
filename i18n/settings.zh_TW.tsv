@@ -1,0 +1,73 @@
+key	zh_TW
+# ---- Nations and eras ----
+new.nation	國家
+new.era	時代
+nation.korea	韓國
+nation.china	中國
+nation.japan	日本
+era.0	Ⅰ 古代 · 9世紀
+era.1	Ⅱ 中世 · 11至13世紀
+era.2	Ⅲ 近世前期 · 15至16世紀
+era.3	Ⅳ 近世後期 · 17至18世紀
+era.short.0	古代
+era.short.1	中世
+era.short.2	近世前期
+era.short.3	近世後期
+# ---- The twelve stages ----
+setting.korea_silla	統一新羅 · 清海鎮（828年）
+setting.korea_silla.desc	正值張保皋於西南海域設鎮之際，一切從海邊的一座小村落開始。
+setting.china_tang	唐 · 揚州（830年）
+setting.china_tang.desc	揚州，大運河與長江在此交會。滿載鹽、絲綢與茶葉的船隻，自天下四方匯聚而來。
+setting.japan_heian	平安 · 博多（838年）
+setting.japan_heian.desc	博多，大宰府的外港。使節的船隻由此啟航，渡海而來的商人下榻於鴻臚館。
+setting.korea_goryeo	高麗 · 碧瀾渡（1123年）
+setting.korea_goryeo.desc	禮成江口的渡口，通往都城開京的門戶。宋朝商船乃至遠自西域的商人，都在此下錨。
+setting.china_song	宋 · 泉州（1087年）
+setting.china_song.desc	剛設立市舶司的南方大港。陶瓷與絲綢由此銷往南海，香料則源源而入。
+setting.japan_kamakura	鎌倉 · 博多（1195年）
+setting.japan_kamakura.desc	宋朝商人聚居的博多。禪宗寺院相繼落成，武士的時代就此揭開序幕。
+setting.korea_joseon1	朝鮮前期 · 釜山浦（1426年）
+setting.korea_joseon1.desc	三浦開放後，渡海而來的商人往來出入的浦口。水軍鎮營與倭館在此比鄰而立。
+setting.china_ming	明 · 寧波（1523年）
+setting.china_ming.desc	朝貢貿易船停靠的浙江港口。縱有海禁之令，海路也從未斷絕。
+setting.japan_muromachi	室町 · 堺（1469年）
+setting.japan_muromachi.desc	由商人自行治理的自治城市。駛往明朝的船隻，從壕溝環繞的港口啟航。
+setting.korea_joseon2	朝鮮後期 · 東萊（1678年）
+setting.korea_joseon2.desc	草梁新倭館落成之年。東萊商人圍繞著人參、絲綢與白銀討價還價。
+setting.china_qing	清 · 廣州（1757年）
+setting.china_qing.desc	西洋船隻唯一獲准停靠的口岸。公行商人經營茶葉、絲綢與陶瓷。
+setting.japan_edo	江戶 · 長崎（1641年）
+setting.japan_edo.desc	國門緊閉之後唯一敞開的港口。外面世界的貨物，經由出島與唐人町流入。
+city.korea_silla	清海鎮
+city.china_tang	揚州
+city.japan_heian	博多
+city.korea_goryeo	碧瀾渡
+city.china_song	泉州
+city.japan_kamakura	博多
+city.korea_joseon1	釜山浦
+city.china_ming	寧波
+city.japan_muromachi	堺
+city.korea_joseon2	東萊
+city.china_qing	廣州
+city.japan_edo	長崎
+# ---- Names that differ by stage (key@nation or key@setting) ----
+b.office@china	衙門
+b.office@japan	政廳
+b.office@japan_edo	奉行所
+b.tavern@china	酒樓
+b.tavern@japan	酒屋
+b.tavern@japan_edo	居酒屋
+b.school@china	學堂
+b.school@japan	學問所
+b.school@japan_edo	寺子屋
+b.pagoda@china	磚塔
+b.pagoda@japan	木塔
+house.t2@china_ming	瓦頂民居
+house.t2@china_qing	磚房
+house.t2@japan_kamakura	板屋
+house.t2@japan_muromachi	板屋
+house.t2@japan_edo	長屋
+role.teacher@china	先生
+role.teacher@japan	師匠
+role.performer@china	伶人
+role.performer@japan	藝能者

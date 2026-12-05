@@ -4,7 +4,7 @@ extends RefCounted
 ## read them.
 
 ## Build-menu categories in display order ("road" holds the road tools).
-const CATS: Array[String] = ["road", "housing", "food", "industry", "commerce", "public", "culture", "port"]
+const CATS: Array[String] = ["road", "housing", "food", "industry", "commerce", "public", "culture", "defense", "port"]
 
 ## Map overlays in display order.
 const OVERLAYS: Array[String] = [
@@ -18,6 +18,6 @@ const STAT_SERVICES: Array[String] = [
 ]
 
 ## Ledger categories in the order the finance window lists them.
-const LEDGER: Array[String] = ["tax", "commerce", "loan", "wage", "upkeep", "build", "interest", "festival", "theft"]
+const LEDGER: Array[String] = ["tax", "commerce", "trade", "loan", "wage", "upkeep", "build", "army", "interest", "festival", "event", "theft"]
 
 const MODES: Array[String] = ["free", "challenge", "sandbox"]

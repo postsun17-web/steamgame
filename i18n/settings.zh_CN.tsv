@@ -1,0 +1,73 @@
+key	zh_CN
+# ---- Nations and eras ----
+new.nation	国家
+new.era	时代
+nation.korea	韩国
+nation.china	中国
+nation.japan	日本
+era.0	Ⅰ 古代 · 9世纪
+era.1	Ⅱ 中世 · 11至13世纪
+era.2	Ⅲ 近世前期 · 15至16世纪
+era.3	Ⅳ 近世后期 · 17至18世纪
+era.short.0	古代
+era.short.1	中世
+era.short.2	近世前期
+era.short.3	近世后期
+# ---- The twelve stages ----
+setting.korea_silla	统一新罗 · 清海镇（828年）
+setting.korea_silla.desc	正值张保皋在西南海域设镇之际，一切从海边的一座小村落开始。
+setting.china_tang	唐 · 扬州（830年）
+setting.china_tang.desc	扬州，大运河与长江在此交汇。满载盐、丝绸与茶叶的船只，从天下四方汇聚而来。
+setting.japan_heian	平安 · 博多（838年）
+setting.japan_heian.desc	博多，大宰府的外港。使节的船只由此启航，渡海而来的商人下榻于鸿胪馆。
+setting.korea_goryeo	高丽 · 碧澜渡（1123年）
+setting.korea_goryeo.desc	礼成江口的渡口，通往都城开京的门户。宋朝商船乃至远自西域的商人，都在此落锚。
+setting.china_song	宋 · 泉州（1087年）
+setting.china_song.desc	刚刚设立市舶司的南方大港。陶瓷与丝绸由此销往南海，香料则源源而入。
+setting.japan_kamakura	镰仓 · 博多（1195年）
+setting.japan_kamakura.desc	宋朝商人聚居的博多。禅宗寺院相继落成，武士的时代就此开启。
+setting.korea_joseon1	朝鲜前期 · 釜山浦（1426年）
+setting.korea_joseon1.desc	三浦开放后，渡海而来的商人往来出入的浦口。水军镇营与倭馆在此比邻而立。
+setting.china_ming	明 · 宁波（1523年）
+setting.china_ming.desc	朝贡贸易船停靠的浙江港口。纵有海禁之令，海路也从未断绝。
+setting.japan_muromachi	室町 · 堺（1469年）
+setting.japan_muromachi.desc	由商人自行治理的自治城市。驶往明朝的船只，从壕沟环绕的港口启航。
+setting.korea_joseon2	朝鲜后期 · 东莱（1678年）
+setting.korea_joseon2.desc	草梁新倭馆落成之年。东莱商人围绕人参、丝绸与白银讨价还价。
+setting.china_qing	清 · 广州（1757年）
+setting.china_qing.desc	西洋船只唯一获准停靠的口岸。公行商人经营茶叶、丝绸与陶瓷。
+setting.japan_edo	江户 · 长崎（1641年）
+setting.japan_edo.desc	国门紧闭之后唯一敞开的港口。外面世界的货物，经由出岛与唐人町流入。
+city.korea_silla	清海镇
+city.china_tang	扬州
+city.japan_heian	博多
+city.korea_goryeo	碧澜渡
+city.china_song	泉州
+city.japan_kamakura	博多
+city.korea_joseon1	釜山浦
+city.china_ming	宁波
+city.japan_muromachi	堺
+city.korea_joseon2	东莱
+city.china_qing	广州
+city.japan_edo	长崎
+# ---- Names that differ by stage (key@nation or key@setting) ----
+b.office@china	衙门
+b.office@japan	政厅
+b.office@japan_edo	奉行所
+b.tavern@china	酒楼
+b.tavern@japan	酒屋
+b.tavern@japan_edo	居酒屋
+b.school@china	学堂
+b.school@japan	学问所
+b.school@japan_edo	寺子屋
+b.pagoda@china	砖塔
+b.pagoda@japan	木塔
+house.t2@china_ming	瓦顶民居
+house.t2@china_qing	砖房
+house.t2@japan_kamakura	板屋
+house.t2@japan_muromachi	板屋
+house.t2@japan_edo	长屋
+role.teacher@china	先生
+role.teacher@japan	师匠
+role.performer@china	伶人
+role.performer@japan	艺能者

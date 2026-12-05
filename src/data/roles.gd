@@ -6,14 +6,14 @@ extends RefCounted
 enum {
 	CITIZEN, WOMAN, FARMER, FISHER, VENDOR, PORTER, WORKER, PHYSICIAN, TEACHER, MONK,
 	GUARD, FIREMAN, FOREIGNER, MIGRANT, WATER, OFFICIAL, SPEARMAN, ARCHER, RAIDER, CHILD,
-	PERFORMER,
+	PERFORMER, GUNNER, REBEL, NOMAD,
 	COUNT
 }
 
 const IDS: Array[String] = [
 	"citizen", "woman", "farmer", "fisher", "vendor", "porter", "worker", "physician",
 	"teacher", "monk", "guard", "fireman", "foreigner", "migrant", "water", "official",
-	"spearman", "archer", "raider", "child", "performer",
+	"spearman", "archer", "raider", "child", "performer", "gunner", "rebel", "nomad",
 ]
 
 

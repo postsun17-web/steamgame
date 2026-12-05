@@ -1,0 +1,73 @@
+key	ja
+# ---- Nations and eras ----
+new.nation	国
+new.era	時代
+nation.korea	韓国
+nation.china	中国
+nation.japan	日本
+era.0	Ⅰ 古代 · 9世紀
+era.1	Ⅱ 中世 · 11～13世紀
+era.2	Ⅲ 近世前期 · 15～16世紀
+era.3	Ⅳ 近世後期 · 17～18世紀
+era.short.0	古代
+era.short.1	中世
+era.short.2	近世前期
+era.short.3	近世後期
+# ---- The twelve stages ----
+setting.korea_silla	統一新羅 · 清海鎮（828年）
+setting.korea_silla.desc	張保皐が西南の海に鎮を開いた頃、海辺の小さな村から始まります。
+setting.china_tang	唐 · 揚州（830年）
+setting.china_tang.desc	大運河と長江が交わる揚州。塩や絹、茶を積んだ船が天下の各地から集まってきます。
+setting.japan_heian	平安 · 博多（838年）
+setting.japan_heian.desc	大宰府の外港、博多。使節の船がここから旅立ち、海を渡ってきた商人が鴻臚館に宿をとります。
+setting.korea_goryeo	高麗 · 碧瀾渡（1123年）
+setting.korea_goryeo.desc	都の開京へと通じる、礼成江の河口の渡し場。宋の商船から遠い西域の商人までが錨を下ろします。
+setting.china_song	宋 · 泉州（1087年）
+setting.china_song.desc	市舶司が置かれたばかりの、南の海の大きな港。陶磁器と絹が南海へ運ばれ、香料が入ってきます。
+setting.japan_kamakura	鎌倉 · 博多（1195年）
+setting.japan_kamakura.desc	宋の商人が集まり住む博多。禅宗の寺院が建ち、武士の時代が幕を開けます。
+setting.korea_joseon1	朝鮮前期 · 釜山浦（1426年）
+setting.korea_joseon1.desc	三浦のひとつとして開かれ、海の向こうの商人が行き交う港。水軍の鎮と倭館が並び立っています。
+setting.china_ming	明 · 寧波（1523年）
+setting.china_ming.desc	朝貢貿易の船が着く浙江の港。海禁のもとでも、海路が途絶えることはありません。
+setting.japan_muromachi	室町 · 堺（1469年）
+setting.japan_muromachi.desc	商人たちが自ら治める自治都市。濠をめぐらせた港から、明へ向かう船が旅立ちます。
+setting.korea_joseon2	朝鮮後期 · 東萊（1678年）
+setting.korea_joseon2.desc	草梁に新しい倭館が置かれた年。東萊の商人が朝鮮人参や絹、銀をめぐって駆け引きを繰り広げます。
+setting.china_qing	清 · 広州（1757年）
+setting.china_qing.desc	西洋の船が入港できる、ただ一つの港。公行の商人が茶や絹、陶磁器を取り扱います。
+setting.japan_edo	江戸 · 長崎（1641年）
+setting.japan_edo.desc	国の門が閉ざされたのち、ただ一つ開かれた港。出島と唐人町を通じて、外の世界の品々が入ってきます。
+city.korea_silla	清海鎮
+city.china_tang	揚州
+city.japan_heian	博多
+city.korea_goryeo	碧瀾渡
+city.china_song	泉州
+city.japan_kamakura	博多
+city.korea_joseon1	釜山浦
+city.china_ming	寧波
+city.japan_muromachi	堺
+city.korea_joseon2	東萊
+city.china_qing	広州
+city.japan_edo	長崎
+# ---- Names that differ by stage (key@nation or key@setting) ----
+b.office@china	衙門
+b.office@japan	政庁
+b.office@japan_edo	奉行所
+b.tavern@china	酒楼
+b.tavern@japan	酒屋
+b.tavern@japan_edo	居酒屋
+b.school@china	学堂
+b.school@japan	学問所
+b.school@japan_edo	寺子屋
+b.pagoda@china	磚塔
+b.pagoda@japan	木塔
+house.t2@china_ming	瓦葺きの民家
+house.t2@china_qing	煉瓦造りの家
+house.t2@japan_kamakura	板葺きの家
+house.t2@japan_muromachi	板葺きの家
+house.t2@japan_edo	長屋
+role.teacher@china	先生
+role.teacher@japan	師匠
+role.performer@china	芸人
+role.performer@japan	芸能者

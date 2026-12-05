@@ -3,7 +3,7 @@ extends RefCounted
 ## Labour allocation, production, farming seasons and the walkers that move goods.
 
 ## Products that are not stocked in storehouses but kept as city-wide counters.
-const COUNTER_GOODS: Array[String] = ["tools", "materials"]
+const COUNTER_GOODS: Array[String] = ["tools", "materials", "weapons"]
 
 
 static func daily(w: World) -> void:
@@ -138,16 +138,28 @@ static func _produce_day(w: World, b: Building) -> void:
 			w.tools = mini(Balance.TOOLS_CAP, w.tools + d.batch)
 		"materials":
 			w.materials = mini(Balance.MATERIALS_CAP, w.materials + d.batch)
+		"weapons":
+			w.weapons = mini(Balance.WEAPONS_CAP, w.weapons + d.batch)
 		_:
 			b.out_stock += d.batch
 
 
 static func _counter(w: World, good: String) -> int:
-	return w.tools if good == "tools" else w.materials
+	match good:
+		"tools":
+			return w.tools
+		"weapons":
+			return w.weapons
+	return w.materials
 
 
 static func _counter_cap(good: String) -> int:
-	return Balance.TOOLS_CAP if good == "tools" else Balance.MATERIALS_CAP
+	match good:
+		"tools":
+			return Balance.TOOLS_CAP
+		"weapons":
+			return Balance.WEAPONS_CAP
+	return Balance.MATERIALS_CAP
 
 
 ## Sends a hand to the nearest storehouse when the raw material runs low.
@@ -238,7 +250,7 @@ static func _farm_month(w: World, b: Building) -> void:
 
 
 static func _farm_bonus(w: World) -> float:
-	return [1.15, 1.0, 0.88][clampi(w.difficulty, 0, 2)]
+	return [1.15, 1.0, 0.88][clampi(w.difficulty, 0, 2)] * (1.0 + w.bonus("farm"))
 
 
 # =======================================================================================

@@ -2,7 +2,7 @@ class_name BuildingDB
 extends RefCounted
 ## All building types. Kept as plain dictionaries so balance changes are data edits.
 
-const CATEGORIES: Array[String] = ["housing", "food", "industry", "commerce", "public", "culture", "port"]
+const CATEGORIES: Array[String] = ["housing", "food", "industry", "commerce", "public", "culture", "defense", "port"]
 
 const DATA: Array[Dictionary] = [
 	# ---- Housing ----------------------------------------------------------------------
@@ -99,6 +99,22 @@ const DATA: Array[Dictionary] = [
 		"workers": 4, "service": "culture", "roamer_role": Roles.PERFORMER, "des": 3, "des_range": 3, "fire": 3},
 	{"id": "plaza", "cat": "culture", "size": 3, "sprite": "plaza", "cost": 300, "stone": 20, "upkeep": 4,
 		"effect": "festival", "des": 4, "des_range": 4},
+	# ---- Defence ----------------------------------------------------------------------
+	{"id": "wall", "cat": "defense", "size": 1, "sprite": "wall", "cost": 14, "stone": 2,
+		"needs_road": false, "effect": "wall", "hp": 90},
+	{"id": "gate", "cat": "defense", "size": 1, "sprite": "gate", "cost": 60, "wood": 4, "stone": 6,
+		"place": "road", "needs_road": false, "effect": "gate", "hp": 70},
+	{"id": "tower", "cat": "defense", "size": 1, "sprite": "tower", "cost": 120, "wood": 6, "stone": 12, "upkeep": 3,
+		"workers": 2, "needs_road": false, "effect": "tower", "hp": 110},
+	{"id": "beacon", "cat": "defense", "size": 1, "sprite": "beacon", "cost": 90, "stone": 8, "upkeep": 2,
+		"workers": 1, "needs_road": false, "effect": "beacon", "hp": 60},
+	{"id": "barracks", "cat": "defense", "size": 3, "sprite": "barracks", "cost": 360, "wood": 30, "stone": 10, "upkeep": 8,
+		"workers": 4, "effect": "barracks", "des": -2, "des_range": 3, "fire": 1},
+	{"id": "armory", "cat": "defense", "size": 2, "sprite": "armory", "cost": 200, "wood": 10, "stone": 10, "upkeep": 5,
+		"workers": 4, "produce": "weapons", "cycle_days": 30, "batch": 6, "consume": "iron", "consume_n": 4,
+		"des": -3, "des_range": 3, "pollute": 4, "pollute_range": 3, "fire": 5},
+	{"id": "camp", "cat": "defense", "size": 2, "sprite": "camp", "cost": 140, "wood": 10, "upkeep": 3,
+		"effect": "camp", "garrison": 12, "des": -1, "des_range": 2},
 	# ---- Port -------------------------------------------------------------------------
 	{"id": "dock", "cat": "port", "size": 2, "sprite": "dock", "cost": 250, "wood": 30, "upkeep": 6,
 		"workers": 2, "place": "pier", "des": -1, "des_range": 2},

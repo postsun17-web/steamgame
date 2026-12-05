@@ -1,0 +1,124 @@
+key	ja
+# ---- Campaign screens ----
+title.campaign	キャンペーン
+mode.campaign	キャンペーン
+camp.title	キャンペーン
+camp.pick	任務を選んでください。各舞台の最初の任務は初めから挑戦でき、続く任務は前の任務を達成すると挑戦できるようになります。
+camp.locked	前の任務を達成すると挑戦できます。
+camp.won	達成
+camp.won_in	達成 · {0}年{1}か月
+camp.open	挑戦可能
+camp.start	任務開始
+camp.goals	目標
+camp.terms	条件
+camp.term.map	地形：{0}
+camp.term.money	初期資金：{0}両
+camp.term.years	期限：{0}年
+camp.term.threat.0	襲撃：なし
+camp.term.threat.1	襲撃：まれ
+camp.term.threat.2	襲撃：多い
+camp.term.threat.3	襲撃：非常に多い
+camp.progress	任務目標 {0}/{1}
+camp.left	残り {0}年{1}か月
+camp.count	{0} / {1}
+camp.brief.ok	始めます
+camp.result.won	任務達成
+camp.result.won_text	「{0}」の目標をすべて達成しました。かかった期間は{1}年{2}か月です。
+camp.result.lost	任務失敗
+camp.result.lost_text	期限内に「{0}」の目標を達成できませんでした。
+camp.next	次の任務
+camp.keep	統治を続ける
+camp.retry	再挑戦
+camp.to_list	任務一覧
+camp.all_done	この舞台の任務をすべて達成しました。
+hud.mission	任務
+chron.mission_won	任務「{0}」を達成した。
+chron.mission_lost	任務「{0}」に失敗した。
+# ---- Goals ----
+goal.pop	人口 {0}人
+goal.tier	{1}以上の住居 {0}軒
+goal.build	{1} {0}か所
+goal.stock	{1}の備蓄 {0}
+goal.money	資金 {0}両
+goal.sentiment	民心 {0}以上
+goal.festival	祭りを{0}回開催
+goal.tools	農具を{0}個保有
+goal.repel	襲撃を{0}回撃退
+goal.troops	兵士 {0}人
+goal.wall	城壁・城門・望楼 {0}マス
+goal.trade	海外貿易の収入 累計{0}両
+goal.ships	貿易船 {0}隻
+goal.favor	朝廷の信任 {0}以上
+# ---- Missions ----
+mission.korea_silla_1	清海に鎮を開く
+mission.korea_silla_1.brief	南の海の小さな島に鎮を置くよう、命が下りました。民を集めて村を興し、見回り番所を置いて海路を守る備えを整えてください。
+mission.korea_silla_2	海路の市
+mission.korea_silla_2.brief	清海鎮の名が知れわたり、商人が集まってきます。瓦葺きの家が並ぶ通りをつくり、陶磁器を蓄えてください。海賊が一度は狙ってくるので、守りの備えも忘れないでください。
+mission.korea_silla_3	海上王の都市
+mission.korea_silla_3.brief	唐と日本を結ぶ海路の真ん中に立ちました。立派な邸宅と寺院を備えた都市に育て、貿易で財を築き、繰り返される襲撃を退けてください。
+mission.china_tang_1	運河の渡し場
+mission.china_tang_1.brief	運河と川が出会う地に、新しい渡し場を開きます。水田を拓いて穀物倉2か所を満たせば、揚州の暮らしが成り立ちます。
+mission.china_tang_2	揚州の灯火
+mission.china_tang_2.brief	夜になっても灯りの消えない街をつくってください。酒楼と演芸場を建て、民心に気を配れば、人はおのずと集まってきます。
+mission.china_tang_3	天下の穀倉
+mission.china_tang_3.brief	揚州の米と絹が、天下の衣食を支えています。蔵をいっぱいに満たし、邸宅が立ち並ぶ都市で、海路の貿易によって大きな財を築いてください。
+mission.japan_heian_1	鴻臚館の客人
+mission.japan_heian_1.brief	海を渡ってきた客人を迎える港の村を築きます。藁葺きの家が並ぶ通りと寺院が1つあれば、最初の一歩としては十分です。
+mission.japan_heian_2	大宰府の蔵
+mission.japan_heian_2.brief	西の玄関口を守るための物資が必要です。木材と鉄を十分に蓄え、瓦葺きの家に住めるほどに暮らし向きを引き上げてください。
+mission.japan_heian_3	海を渡る船
+mission.japan_heian_3.brief	使節を乗せる船と書物を整えなければなりません。書庫を建てて紙を集め、貿易船を2隻送り出して、朝廷の信任を得てください。
+mission.korea_goryeo_1	礼成江の河口
+mission.korea_goryeo_1.brief	都へと通じる河口に渡し場を開きます。市場を2か所建て、藁葺きの家が並ぶ通りの暮らしを支えてください。
+mission.korea_goryeo_2	窯の炎
+mission.korea_goryeo_2.brief	翡色の青磁を求める商人が列をなしています。窯に火を入れて陶磁器を十分に蓄え、瓦葺きの家が並ぶ通りを築いてください。
+mission.korea_goryeo_3	碧瀾渡の繁栄
+mission.korea_goryeo_3.brief	遠い西域の船までもが錨を下ろす、大きな港になりました。貿易で財を築きつつ、城壁をめぐらせ、北方の略奪隊と海賊の襲撃を防ぎきってください。
+mission.china_song_1	市舶司の最初の年
+mission.china_song_1.brief	南の海の港に市舶司が置かれます。徴税所と倉庫を整え、船を迎える準備をしてください。
+mission.china_song_2	窯と織機
+mission.china_song_2.brief	南海へ運ぶ品が足りません。陶磁器と織物を十分に蓄え、最初の貿易船を送り出してください。
+mission.china_song_3	刺桐城の灯り
+mission.china_song_3.brief	世界中の商人が集まる港になりました。邸宅と演芸場が立ち並ぶ大都市で、貿易によって莫大な財を築いてください。
+mission.japan_kamakura_1	海を渡ってきた町
+mission.japan_kamakura_1.brief	海を渡ってきた商人が博多に居を構えました。商店を2か所開き、家々が並ぶ通りを築いてください。
+mission.japan_kamakura_2	禅寺の鐘の音
+mission.japan_kamakura_2.brief	新しい教えが海を渡ってきました。寺院2か所と学問所を建て、人々の心をひとつにしてください。
+mission.japan_kamakura_3	海辺の石塁
+mission.japan_kamakura_3.brief	海の向こうから大船団がやって来るという噂が流れています。海辺に防塁を築いて兵士を養い、3度の襲撃をすべて防ぎきってください。
+mission.korea_joseon1_1	浦を開く
+mission.korea_joseon1_1.brief	海の向こうの商人に浦を開きます。藁葺きの家が並ぶ通りを築き、見回り番所2か所で秩序を保ってください。
+mission.korea_joseon1_2	木綿の道
+mission.korea_joseon1_2.brief	木綿が銭のように使われる時代です。織物を十分に織って蓄え、瓦葺きの家が立ち並ぶ町をつくってください。
+mission.korea_joseon1_3	浦の守り
+mission.korea_joseon1_3.brief	浦が栄えるほど、これを狙う者たちも増えていきます。学堂を建てて町を落ち着かせ、兵士を養って2度の襲撃を退けてください。
+mission.china_ming_1	寧波の春
+mission.china_ming_1.brief	浙江の肥沃な野に水田を広げてください。水田4か所で収穫した米で蔵を満たせば、港の土台が固まります。
+mission.china_ming_2	朝貢船の着く港
+mission.china_ming_2.brief	朝貢船を迎える港にふさわしく、物資を整えてください。陶磁器と紙を蓄え、朝廷の求めに応じて信任を得てください。
+mission.china_ming_3	海を防ぐ城
+mission.china_ming_3.brief	沿岸を狙う賊が年ごとに増えています。城壁をめぐらせて3度の襲撃を防ぎながら、邸宅が立ち並ぶ都市を守り抜いてください。
+mission.japan_muromachi_1	濠をめぐらせた町
+mission.japan_muromachi_1.brief	自らを守る町は、まず水の道を掘ることから始まります。水路を長く掘り、家々が並ぶ通りを築いてください。
+mission.japan_muromachi_2	鉄と火の町
+mission.japan_muromachi_2.brief	鍛冶場に響く槌音こそが、堺の名そのものです。鉄を蓄えて農具を作り、防壁で町を囲んでください。
+mission.japan_muromachi_3	商人たちの都市
+mission.japan_muromachi_3.brief	商人たちが自ら治める都市の全盛期です。貿易船を3隻送り出し、大きな財と祭りでその名を轟かせてください。
+mission.korea_joseon2_1	東萊の市の日
+mission.korea_joseon2_1.brief	5日ごとに立つ市に人々が押し寄せます。市場と商店を2か所ずつ建て、町の暮らしを豊かにしてください。
+mission.korea_joseon2_2	朝鮮人参と銀
+mission.korea_joseon2_2.brief	海の向こうとの取引で町が潤います。貿易で財を蓄え、瓦葺きの家が並ぶ通りを広げてください。
+mission.korea_joseon2_3	辺境の大きな町
+mission.korea_joseon2_3.brief	国の南の門を守る大きな町へと育ててください。邸宅と書庫、演芸場を備え、民心を高く保たなければなりません。
+mission.china_qing_1	珠江の埠頭
+mission.china_qing_1.brief	河口に埠頭と倉庫を並べてください。倉庫3か所と漁村2か所があれば、港の形が整います。
+mission.china_qing_2	公行の倉庫
+mission.china_qing_2.brief	遠い国の船が茶と陶磁器を求めてやって来ます。大倉庫を建てて陶磁器を蓄え、貿易船を2隻送り出してください。
+mission.china_qing_3	十三行の繁栄
+mission.china_qing_3.brief	ただ一つ開かれた港に、世界中の銀が流れ込みます。最大の都市を築き、貿易によって莫大な財を蓄えてください。
+mission.japan_edo_1	島の上の港
+mission.japan_edo_1.brief	狭い土地に屋根がひしめき合っています。家を増やしつつ、火消し番所を2か所置いて火事を防いでください。
+mission.japan_edo_2	唐人町
+mission.japan_edo_2.brief	海を渡ってきた商人が滞在する町を整えてください。寺院と居酒屋、商店がそろえば、町は活気づきます。
+mission.japan_edo_3	出島の秤
+mission.japan_edo_3.brief	国にただ一つの、外への窓口を任されました。陶磁器を船で送り出して貿易で財を築き、幕府の信任と民心をともに守ってください。

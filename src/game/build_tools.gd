@@ -7,7 +7,7 @@ signal tool_changed
 ## Text for the floating hint beside the cursor ("" hides it).
 signal hint(text: String, ok: bool)
 
-enum Mode { SELECT, ROAD, BUILD, DEMOLISH }
+enum Mode { SELECT, ROAD, BUILD, DEMOLISH, ORDER }
 
 var game: Game
 var mode: int = Mode.SELECT
@@ -62,6 +62,20 @@ func set_build(def_id: String) -> void:
 	game.clear_selection()
 	tool_changed.emit()
 	refresh()
+
+
+## The next click tells the selected company where to stand.
+func set_order() -> void:
+	mode = Mode.ORDER
+	def = null
+	dragging = false
+	tool_changed.emit()
+	refresh()
+
+
+## Single-tile pieces that are laid by dragging (houses, canals, walls, gardens).
+func _drags() -> bool:
+	return def != null and def.size == 1 and def.place != "road" and def.workers == 0 and def.radius_service == ""
 
 
 func set_demolish() -> void:
@@ -123,6 +137,11 @@ func press(at: Vector2) -> void:
 	hover = _mouse_tile()
 	match mode:
 		Mode.SELECT:
+			var sq: Squad = game.map.army.squad_at_point(_mouse_map())
+			if sq != null:
+				game.select_squad(sq)
+				Sfx.play("select")
+				return
 			var wk := game.map.walker_at_point(_mouse_map())
 			if wk != null:
 				game.select_walker(wk)
@@ -134,12 +153,15 @@ func press(at: Vector2) -> void:
 				Sfx.play("select")
 			else:
 				game.clear_selection()
+		Mode.ORDER:
+			game.order_squad(hover)
+			set_select()
 		Mode.ROAD, Mode.DEMOLISH:
 			dragging = true
 			drag_from = hover
 			refresh()
 		Mode.BUILD:
-			if def.size == 1:
+			if _drags():
 				dragging = true
 				drag_from = hover
 				refresh()
@@ -251,6 +273,13 @@ func refresh() -> void:
 				hint.emit(Lang.t("hint.count_cost", [name_key, _plan.size(), _plan_cost]), true)
 		Mode.BUILD:
 			_refresh_build()
+		Mode.ORDER:
+			var sq := game.selected_squad
+			if sq == null or sq.dead:
+				set_select()
+				return
+			map.mark(hover, w.inb(hover.x, hover.y) and w.building_at(hover.x, hover.y) == null and Terrain.is_land(w.terrain_at(hover.x, hover.y)))
+			hint.emit(Lang.t("squad.move.hint"), true)
 		Mode.DEMOLISH:
 			var tiles: Array[Vector2i] = [hover]
 			if dragging:
@@ -290,9 +319,9 @@ func _refresh_build() -> void:
 	var map := game.map
 	var w := world()
 	var n := def.size
-	if n == 1 and dragging:
+	if n == 1 and dragging and _drags():
 		var err_seen := ""
-		for t in rect_tiles(drag_from, hover):
+		for t in (l_path(drag_from, hover) if def.effect == "wall" else rect_tiles(drag_from, hover)):
 			var e := w.can_place(def, t.x, t.y)
 			if e == "":
 				_plan.append(t)
@@ -316,6 +345,8 @@ func _refresh_build() -> void:
 		for i in n:
 			map.mark(o + Vector2i(i, j), ok)
 	var sprite := def.sprite + "_0"
+	if def.effect == "gate":
+		sprite = "gate_%d" % map.gate_shape(o.x, o.y)
 	if def.is_house():
 		sprite = "lot_0"
 	elif def.farm != "":

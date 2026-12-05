@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_sprites()
 	_test_settings()
 	_test_campaign()
+	_test_military()
 	print("\n%d checks, %d failed, %.1fs" % [_checks, _fails, (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(1 if _fails > 0 else 0)
 
@@ -834,3 +835,112 @@ func _test_campaign() -> void:
 	check(Profile.is_open("korea_silla_2") and not Profile.is_open("korea_silla_3"), "the next mission opens")
 	check(Profile.is_open("japan_edo_1"), "every stage's first mission is open")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH))
+
+
+func _test_military() -> void:
+	print("military")
+	var w := _flat()
+	w.threat = 0
+	check(w.can_place(BuildingDB.get_def("gate"), 10, 10) == "err.need_road", "a gate needs a road under it")
+	var gate := w.place("gate", 30, 20, true, false)
+	check(gate != null and w.road_at(30, 20) != 0, "a gate stands on the road and the road stays")
+	for y in range(12, 29):
+		if y != 20:
+			w.place("wall", 30, y, true, false)
+	check(w.wall_count() == 17, "walls and gates are counted (%d)" % w.wall_count())
+	check(w.road_path(Vector2i(0, 20), Vector2i(47, 20)).size() == 48, "townsfolk still walk through the gate")
+
+	# Raising a company.
+	var office := w.place("office", 22, 17, true, false)
+	for i in 6:
+		_settle(w, 2 + i, 21, 3, 20)
+	w.place("barracks", 10, 17, true, false)
+	var camp := w.place("camp", 14, 18, true, false)
+	check(office != null and camp != null and camp.unit == "spear", "a new camp raises spearmen")
+	w.weapons = 20
+	var money := w.money
+	_days(w, 60)
+	var sq := MilitarySys.squad_of(w, camp)
+	check(sq != null and sq.n == 12, "a camp fills up to its garrison")
+	check(w.weapons == 8 and w.troops() == 12, "each recruit takes a set of arms (%d left)" % w.weapons)
+	check(w.money < money and int(w.last_ledger.get("army", 0)) + int(w.ledger.get("army", 0)) < 0, "soldiers cost money")
+	check(UnitDB.available("korea_silla") == ["spear", "archer"] and UnitDB.available("korea_joseon2").has("gunner"), "gunners only where powder is known")
+
+	# Orders.
+	check(MilitarySys.order_move(w, sq, Vector2i(27, 21)), "a company can be sent to a spot")
+	_days(w, 30)
+	check(sq.tile() == Vector2i(27, 21) and sq.state == Squad.State.IDLE, "it marches there and waits (%s)" % str(sq.tile()))
+	MilitarySys._grids(w)
+	check(w.land_astar.is_point_solid(Vector2i(30, 15)) and not w.land_astar.is_point_solid(Vector2i(30, 20)), "walls stop soldiers, gates let them through")
+	check(not w.raid_astar.is_point_solid(Vector2i(30, 15)), "raiders can break through a wall")
+
+	# A raid that is beaten off.
+	var keys: Array = []
+	var ended: Array = []
+	var shots := {}
+	w.notice.connect(func(_k: String, key: String, _a: Array, _t: Vector2i) -> void: keys.append(key))
+	w.raid_ended.connect(func(r: bool) -> void: ended.append(r))
+	w.fx.connect(func(kind: String, _a: Vector2, _b: Vector2) -> void: shots[kind] = int(shots.get(kind, 0)) + 1)
+	w.threat = 2
+	w.raid_cd = 999
+	check(MilitarySys.schedule_raid(w, "rebel", 10, 2), "a raid can be planned")
+	_days(w, 30)
+	check(keys.has("notice.raid_warning") and not MilitarySys.raid_active(w), "the city is warned a month ahead")
+	_days(w, 30)
+	check(MilitarySys.raid_active(w) and MilitarySys.enemies(w) == 10, "the raiders arrive")
+	sq.stance = Squad.Stance.ATTACK
+	# A saved fight goes on exactly as it would have.
+	_days(w, 3)
+	var w2 := World.from_dict(bytes_to_var(var_to_bytes(w.to_dict())) as Dictionary)
+	check(w2.squads.size() == w.squads.size() and w2.raid.size() == w.raid.size() and w2.weapons == w.weapons, "companies and the raid survive a save")
+	_days(w, 20)
+	_days(w2, 20)
+	var same := w2.squads.size() == w.squads.size()
+	if same:
+		for i in w.squads.size():
+			same = same and w.squads[i].n == w2.squads[i].n and w.squads[i].tile() == w2.squads[i].tile()
+	check(same, "the loaded fight continues identically")
+	var guard := 0
+	while ended.is_empty() and guard < 400:
+		_days(w, 1)
+		guard += 1
+	check(ended == [true] and w.raids_repelled == 1, "twelve spearmen beat off ten rebels (%s after %d days)" % [str(ended), guard])
+	check(int(shots.get("clash", 0)) > 0 and int(shots.get("fall", 0)) > 0, "the fight is shown")
+	check(keys.has("notice.raid_repelled") and sq.n > 0 and MilitarySys.enemies(w) == 0, "the company survives")
+
+	# Undefended, the raiders reach the treasury.
+	MilitarySys.disband(w, sq)
+	camp.paused = true
+	_settle(w, 20, 21, 2, 4)
+	money = w.money
+	var houses := w.buildings.size()
+	MilitarySys.schedule_raid(w, "rebel", 8, 1)
+	ended.clear()
+	guard = 0
+	while ended.is_empty() and guard < 600:
+		_days(w, 1)
+		guard += 1
+	check(ended == [false], "an undefended city is looted (%s after %d days)" % [str(ended), guard])
+	check(w.money < money - 100 and keys.has("notice.raid_looted"), "the treasury loses coins")
+	check(w.buildings.size() < houses and keys.has("notice.torched"), "something is set alight")
+	check(w.raid.is_empty() and w.raid_cd >= 6, "the next raid is some way off")
+
+	# Towers shoot.
+	var tw := w.place("tower", 21, 21, true, false)
+	EconomySys.assign_labor(w)
+	check(tw != null and tw.staff > 0, "a tower is manned without a road")
+	MilitarySys.schedule_raid(w, "rebel", 6, 1)
+	ended.clear()
+	shots.clear()
+	guard = 0
+	while ended.is_empty() and guard < 600:
+		_days(w, 1)
+		guard += 1
+	check(int(shots.get("arrow", 0)) > 0, "the tower shoots at raiders in reach")
+
+	# Raids come by themselves in a threatened city, never in a peaceful one.
+	var c := _new(777)
+	check(c.threat == 1 and c.raid_cd >= MilitarySys.FIRST_RAID[1], "a free city expects raiders some day")
+	var peace := Scenario.new_game({"seed": 5, "mode": "sandbox", "size": 96, "city": "P"})
+	check(peace.threat == 0, "a sandbox city is left in peace")
+	check(Scenario.new_game(CampaignDB.start_opts("japan_kamakura_3", "K")).threat == 3, "a mission sets its own threat")

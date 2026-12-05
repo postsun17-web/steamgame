@@ -4,7 +4,7 @@
 #   tools\run.ps1 test              headless unit tests
 #   tools\run.ps1 probe [months]    print how the untouched starting village fares month by month
 #   tools\run.ps1 shots <scenario>  run an autoplay scenario and save screenshots to .shots\
-#                                   scenarios: title, village, build, ui, city, stages, input, all
+#                                   scenarios: title, village, build, ui, city, stages, campaign, battle, input, all
 #   tools\run.ps1 play              start the game
 #   tools\run.ps1 edit              open the project in the Godot editor
 param(

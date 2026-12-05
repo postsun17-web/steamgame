@@ -1,0 +1,138 @@
+{
+	"ambience": [
+		"sea",
+		"wind",
+		"rain",
+		"birds",
+		"crickets",
+		"market",
+		"fire",
+		"battle"
+	],
+	"drums": [
+		"drum_low",
+		"drum_high",
+		"drum_rim",
+		"wood_block",
+		"bell",
+		"gong",
+		"clapper"
+	],
+	"instruments": {
+		"bowed": {
+			"notes": [
+				55,
+				59,
+				62,
+				66,
+				69,
+				73,
+				76,
+				80,
+				83
+			],
+			"sustain": true
+		},
+		"flute_cn": {
+			"notes": [
+				60,
+				64,
+				67,
+				71,
+				74,
+				78,
+				81,
+				85,
+				88
+			],
+			"sustain": true
+		},
+		"flute_jp": {
+			"notes": [
+				50,
+				54,
+				57,
+				61,
+				64,
+				68,
+				71,
+				75,
+				78
+			],
+			"sustain": true
+		},
+		"flute_ko": {
+			"notes": [
+				55,
+				59,
+				62,
+				66,
+				69,
+				73,
+				76,
+				80,
+				83
+			],
+			"sustain": true
+		},
+		"lute_jp": {
+			"notes": [
+				45,
+				49,
+				52,
+				56,
+				59,
+				63,
+				66,
+				70
+			],
+			"sustain": false
+		},
+		"zither_cn": {
+			"notes": [
+				45,
+				49,
+				52,
+				56,
+				59,
+				63,
+				66,
+				70,
+				73,
+				77,
+				80
+			],
+			"sustain": false
+		},
+		"zither_jp": {
+			"notes": [
+				45,
+				49,
+				52,
+				56,
+				59,
+				63,
+				66,
+				70,
+				73,
+				77
+			],
+			"sustain": false
+		},
+		"zither_ko": {
+			"notes": [
+				43,
+				47,
+				50,
+				54,
+				57,
+				61,
+				64,
+				68,
+				71
+			],
+			"sustain": false
+		}
+	},
+	"rate": 22050
+}

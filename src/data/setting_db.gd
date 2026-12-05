@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## threats   who raids the city: "pirate" lands from the sea, "horse" and "rebel" come
 ##           by road from the map edge.
-## firearms  matchlock gunners and cannon towers exist (16th century on).
+## firearms  powder weapons are known: gunners can be raised (not before the guns reached the land).
 ## home      the city's place on the world map (see PortDB).
 ## exports   goods the wider world pays well for here; `imports` are scarce at home.
 
@@ -41,7 +41,7 @@ const DATA: Array[Dictionary] = [
 		"threats": ["pirate", "rebel"], "firearms": true, "home": "ningbo",
 		"exports": ["silk", "pottery", "tea"], "imports": ["spice", "iron", "luxury"]},
 	{"id": "japan_muromachi", "nation": "japan", "era": 2, "year": 1469, "map": "harbor", "style": "japan_muromachi",
-		"threats": ["rebel", "pirate"], "firearms": true, "home": "sakai",
+		"threats": ["rebel", "pirate"], "firearms": false, "home": "sakai",
 		"exports": ["iron", "luxury", "paper"], "imports": ["silk", "pottery", "spice"]},
 
 	{"id": "korea_joseon2", "nation": "korea", "era": 3, "year": 1678, "map": "peninsula", "style": "korea_joseon2",

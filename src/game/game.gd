@@ -20,6 +20,7 @@ var last_speed_index: int = 1
 var modal: bool = false
 var selected_building: Building
 var selected_walker: Walker
+var selected_squad: Squad
 
 var _acc: float = 0.0
 var _months_since_autosave: int = 0
@@ -43,6 +44,10 @@ func _ready() -> void:
 	hud = Hud.new(self)
 	add_child(hud)
 	world.month_passed.connect(_on_month)
+	world.squad_removed.connect(func(s: Squad) -> void:
+		if s == selected_squad:
+			clear_selection())
+	world.fx.connect(_on_fx)
 	go_to_city()
 
 
@@ -116,6 +121,8 @@ func minimap_image() -> Image:
 
 func select_building(b: Building) -> void:
 	selected_building = b
+	selected_squad = null
+	map.army.selected = null
 	selected_walker = null
 	map.selected_walker = null
 	tools.refresh()
@@ -124,6 +131,8 @@ func select_building(b: Building) -> void:
 
 func select_walker(wk: Walker) -> void:
 	selected_walker = wk
+	selected_squad = null
+	map.army.selected = null
 	selected_building = null
 	map.selected_walker = wk
 	tools.refresh()
@@ -131,9 +140,11 @@ func select_walker(wk: Walker) -> void:
 
 
 func clear_selection() -> void:
-	if selected_building == null and selected_walker == null:
+	if selected_building == null and selected_walker == null and selected_squad == null:
 		return
 	map.selected_walker = null
+	map.army.selected = null
+	selected_squad = null
 	selected_building = null
 	selected_walker = null
 	tools.refresh()
@@ -164,7 +175,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT and not mb.pressed:
 			if not cam.drag_was_pan():
-				cancel()
+				if tools.mode == BuildTools.Mode.SELECT and selected_squad != null and selected_squad.side == 0:
+					order_squad(Iso.to_tile(cam.screen_to_map(mb.position)))
+				else:
+					cancel()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if _key(event as InputEventKey):
@@ -175,7 +189,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func cancel(open_menu: bool = false) -> void:
 	if tools.cancel():
 		return
-	if selected_building != null or selected_walker != null:
+	if selected_building != null or selected_walker != null or selected_squad != null:
 		clear_selection()
 		return
 	if hud.close_top_window():
@@ -221,3 +235,43 @@ func _key(k: InputEventKey) -> bool:
 		_:
 			return false
 	return true
+
+
+# =======================================================================================
+# Soldiers
+# =======================================================================================
+
+func select_squad(s: Squad) -> void:
+	selected_squad = s
+	selected_building = null
+	selected_walker = null
+	map.selected_walker = null
+	map.army.selected = s
+	tools.refresh()
+	hud.show_selection()
+
+
+## Sends the selected company to stand at a tile.
+func order_squad(t: Vector2i) -> void:
+	var s := selected_squad
+	if s == null or s.dead or s.side != 0:
+		return
+	if MilitarySys.order_move(world, s, t):
+		map.army.ping(s.post)
+		Sfx.play("select")
+	else:
+		Sfx.play("error")
+		hud.toast(Lang.t("notice.cant_reach"))
+
+
+const FX_SOUND := {"arrow": "arrow", "gun": "gun", "clash": "clash", "fall": "fall", "ram": "demolish", "raze": "collapse", "fire": "ignite"}
+
+
+func _on_fx(kind: String, a: Vector2, _b: Vector2) -> void:
+	# Only what the player can see makes a noise.
+	var p := map.to_global(Iso.ground(a.x + 0.5, a.y + 0.5))
+	var vis := get_viewport().get_visible_rect()
+	var sp := get_viewport().get_canvas_transform() * p
+	if not vis.grow(120.0).has_point(sp):
+		return
+	Sfx.play(str(FX_SOUND.get(kind, "clash")), -8.0, 0.18)

@@ -30,6 +30,8 @@ var idle_days: int = 0          # days output has waited
 var in_stock: int = 0           # raw material on hand (workshops)
 var fire_risk: float = 0.0      # 0..100
 var closed: bool = false        # monthly supplies ran out
+var dmg: float = 0.0            # damage raiders have done
+var unit: String = ""           # camps: kind of company quartered here (UnitDB id)
 
 # Housing
 var tier: int = 0
@@ -132,7 +134,7 @@ func to_dict() -> Dictionary:
 		"hr": has_road, "ac": access, "lk": linked,
 		"st": staff, "pg": prog, "os": out_stock, "gr": grow, "sg": stage, "store": store,
 		"cd": cooldown, "wo": walkers_out, "bo": buyer_out, "idl": idle_days,
-		"ins": in_stock, "fr": fire_risk, "cl": closed,
+		"ins": in_stock, "fr": fire_risk, "cl": closed, "dmg": dmg, "unit": unit,
 		"tier": tier, "pop": pop, "inc": incoming, "svc": svc, "dv": devolve_days, "hd": hungry_days,
 		"miss": missing,
 	}
@@ -164,6 +166,8 @@ static func from_dict(d: Dictionary) -> Building:
 	b.in_stock = d.get("ins", 0)
 	b.fire_risk = d.get("fr", 0.0)
 	b.closed = d.get("cl", false)
+	b.dmg = d.get("dmg", 0.0)
+	b.unit = d.get("unit", "")
 	b.tier = d.get("tier", 0)
 	b.pop = d.get("pop", 0)
 	b.incoming = d.get("inc", 0)

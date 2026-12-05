@@ -191,6 +191,10 @@ static func new_game(on_start: Callable) -> Dialog:
 	var diffs: Array = [Lang.t("diff.0"), Lang.t("diff.1"), Lang.t("diff.2")]
 	_row(right, Lang.t("new.difficulty"), _option(diffs, 1, func(i: int) -> void: opts["difficulty"] = i))
 
+	var threats: Array = [Lang.t("threat.0"), Lang.t("threat.1"), Lang.t("threat.2"), Lang.t("threat.3")]
+	opts["threat"] = 1
+	_row(right, Lang.t("new.threat"), _option(threats, 1, func(i: int) -> void: opts["threat"] = i))
+
 	# ---- Choosing a setting -----------------------------------------------------------
 	var show_setting := func() -> void:
 		var st := SettingDB.find(state["nation"], int(state["era"]))

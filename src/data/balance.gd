@@ -110,3 +110,10 @@ const FESTIVAL_COST := 200
 const FESTIVAL_FOOD := 60
 const FESTIVAL_SENTIMENT := 8.0
 const FESTIVAL_COOLDOWN_MONTHS := 12
+
+# ---- Defence --------------------------------------------------------------------------
+const WEAPONS_CAP := 80
+const SOLDIER_COST := 15              # coins to arm and enlist one man
+const SOLDIER_UPKEEP := 2             # coins per soldier per month
+const SQUAD_SIZE := 12
+const RECRUIT_DAYS := 3               # days per recruit at a fully staffed barracks

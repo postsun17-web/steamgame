@@ -17,6 +17,7 @@ var nature: TileMapLayer
 var marks: TileMapLayer
 var ghost: Sprite2D
 var status: Node2D
+var army: ArmyView
 
 ## Fraction of a simulation tick that has passed since the last step (for smooth walkers).
 var alpha: float = 0.0
@@ -60,6 +61,8 @@ func _init() -> void:
 	status = StatusMarks.new()
 	(status as StatusMarks).view = self
 	add_child(status)
+	army = ArmyView.new()
+	add_child(army)
 
 
 func _layer(ts: TileSet) -> TileMapLayer:
@@ -82,6 +85,7 @@ func bind(w: World) -> void:
 	w.building_changed.connect(_on_building_changed)
 	w.walker_removed.connect(_on_walker_removed)
 	w.day_passed.connect(_on_day)
+	army.bind(self)
 	rebuild()
 
 
@@ -103,6 +107,7 @@ func rebuild() -> void:
 	for id in _wsprites:
 		(_wsprites[id] as Node).queue_free()
 	_wsprites.clear()
+	army.reset()
 	for y in world.h:
 		for x in world.w:
 			_paint_tile(x, y)
@@ -210,6 +215,10 @@ func sprite_name(b: Building) -> String:
 		return "%s_%d" % [tr["sprite"], b.variant % int(tr["variants"])]
 	if d.farm != "":
 		return "%s_%d" % [d.sprite, clampi(b.stage, 0, 3)]
+	if d.effect == "wall" or d.effect == "tower":
+		return "%s_%d" % [d.sprite, _wall_shape(b.x, b.y)] if d.effect == "wall" else d.sprite + "_0"
+	if d.effect == "gate":
+		return "gate_%d" % gate_shape(b.x, b.y)
 	if d.effect == "canal":
 		return "canal_%d" % _canal_shape(b.x, b.y)
 	return "%s_%d" % [d.sprite, b.variant % maxi(1, d.variants)]
@@ -233,12 +242,39 @@ func _canal_shape(x: int, y: int) -> int:
 	return 1 if along_y else 0
 
 
+func _defence_at(x: int, y: int) -> bool:
+	var o := world.building_at(x, y)
+	return o != null and o.def.is_defence()
+
+
+## 0 = wall along x, 1 = along y, 2 = corner or junction.
+func _wall_shape(x: int, y: int) -> int:
+	var along_x := _defence_at(x - 1, y) or _defence_at(x + 1, y)
+	var along_y := _defence_at(x, y - 1) or _defence_at(x, y + 1)
+	if along_x and along_y:
+		return 2
+	return 1 if along_y else 0
+
+
+## 0 = the road runs along x through the gate, 1 = along y.
+func gate_shape(x: int, y: int) -> int:
+	if world.road_at(x - 1, y) != 0 or world.road_at(x + 1, y) != 0:
+		return 0
+	if world.road_at(x, y - 1) != 0 or world.road_at(x, y + 1) != 0:
+		return 1
+	return 1 if _defence_at(x - 1, y) or _defence_at(x + 1, y) else 0
+
+
+func _linked_shape(b: Building) -> bool:
+	return b.def.effect == "canal" or b.def_id == "reservoir" or b.def.is_defence()
+
+
 func _refresh_canals_near(b: Building) -> void:
 	var n := b.def.size
 	for j in range(b.y - 1, b.y + n + 1):
 		for i in range(b.x - 1, b.x + n + 1):
 			var o := world.building_at(i, j)
-			if o != null and o != b and o.def.effect == "canal":
+			if o != null and o != b and (o.def.effect == "canal" or o.def.is_defence()):
 				_refresh_building(o)
 
 
@@ -269,7 +305,7 @@ func _on_building_added(b: Building) -> void:
 		_place_sprite(hut, "farmhut_0", b.x, b.y, 1, false)
 		_bextra[b.id] = hut
 	_refresh_building(b)
-	if b.def.effect == "canal" or b.def_id == "reservoir":
+	if _linked_shape(b):
 		_refresh_canals_near(b)
 	_overlay_dirty = true
 	_status_dirty = true
@@ -301,7 +337,7 @@ func _on_building_removed(b: Building) -> void:
 	if _bextra.has(b.id):
 		(_bextra[b.id] as Node).queue_free()
 		_bextra.erase(b.id)
-	if b.def.effect == "canal" or b.def_id == "reservoir":
+	if _linked_shape(b):
 		_refresh_canals_near(b)
 	_overlay_dirty = true
 	_status_dirty = true

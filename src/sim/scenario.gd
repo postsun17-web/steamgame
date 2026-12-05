@@ -25,6 +25,12 @@ static func new_game(opts: Dictionary) -> World:
 	if opts.has("money"):
 		w.money = int(opts["money"])
 	w.mission = opts.get("mission", "")
+	var default_threat := 1
+	if w.mode == "sandbox":
+		default_threat = 0
+	elif w.mode == "challenge":
+		default_threat = 2
+	w.threat = clampi(int(opts.get("threat", default_threat)), 0, 3)
 	var st := SettingDB.get_setting(w.setting_id)
 	w.setting_id = st["id"]
 	w.year = int(opts.get("year", st["year"]))
@@ -35,6 +41,7 @@ static func new_game(opts: Dictionary) -> World:
 	EconomySys.assign_labor(w)
 	w.ledger = {}
 	w.undo_stack.clear()
+	w.raid_cd = MilitarySys.first_raid_delay(w)
 	w.log_chronicle("chron.founded", [w.city_name])
 	return w
 
