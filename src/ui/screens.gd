@@ -307,21 +307,23 @@ static func _months_text(months: int) -> Array:
 	return [months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR]
 
 
+const CampaignCity = preload("res://src/ui/campaign_city.gd")
+
 ## Mission list: nation tabs, the four stages of the nation with their missions,
 ## and the chosen mission's briefing on the right. `on_start(mission_id)`.
 static func campaign(on_start: Callable) -> Dialog:
-	var d := Dialog.new(Lang.t("camp.title"), Vector2(1010, 0))
-	d.body.add_child(UI.text(Lang.t("legacy.direct"), 980, 13, UI.DIM))
+	var d := Dialog.new(Lang.t("camp.title"), Vector2(1050, 0))
+	d.body.add_child(UI.text(Lang.t("legacy.direct"), 1000, 13, UI.DIM))
 	var first := SettingDB.get_setting(Settings.last_setting)
 	var state := {"nation": first["nation"], "mission": ""}
 
 	var cols := UI.hbox(16)
 	d.body.add_child(cols)
 	var left := UI.vbox(6)
-	left.custom_minimum_size.x = 400
+	left.custom_minimum_size.x = 356
 	cols.add_child(left)
 	var right := UI.vbox(6)
-	right.custom_minimum_size.x = 560
+	right.custom_minimum_size.x = 626
 	cols.add_child(right)
 
 	var nation_names: Array = []
@@ -329,8 +331,14 @@ static func campaign(on_start: Callable) -> Dialog:
 		nation_names.append(Lang.t("nation." + n))
 	var pick_nation: Array[Callable] = [Callable()]
 	var nation_btns := _choice_row(left, nation_names, SettingDB.NATIONS.find(state["nation"]), func(i: int) -> void: pick_nation[0].call(i))
+	for i in nation_btns.size():
+		var nation: String = SettingDB.NATIONS[i]
+		var tab: Button = nation_btns[i]
+		tab.name = "CampaignNation"+str(i)
+		tab.icon = UI.crest(nation)
+		tab.add_theme_stylebox_override("pressed",UI.surface(Color(UI.Folio.PRINT[nation]).darkened(0.24),UI.GOLD,6,9))
 	var missions := ScrollContainer.new()
-	missions.custom_minimum_size = Vector2(400, 436)
+	missions.custom_minimum_size = Vector2(356, 436)
 	missions.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	missions.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(missions)
@@ -339,39 +347,74 @@ static func campaign(on_start: Callable) -> Dialog:
 	missions.add_child(list)
 
 	# ---- Right: the briefing --------------------------------------------------------------
-	var title := UI.heading("", 21)
-	right.add_child(title)
-	var where := UI.label("", 14, UI.GOLD_DIM)
-	right.add_child(where)
-	var pics := UI.hbox(8)
-	right.add_child(pics)
-	var scene := TextureRect.new()
-	scene.custom_minimum_size = Vector2(288, 180)
-	scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	scene.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var scene_frame := UI.panel("inset", 4)
+	var heading := UI.hbox(9)
+	right.add_child(heading)
+	var seal := UI.icon_rect(null,Vector2(26,26))
+	heading.add_child(seal)
+	var title := UI.heading("",20)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	heading.add_child(title)
+	var where := UI.label("",13,UI.GOLD_DIM)
+	heading.add_child(where)
+	var scene_frame := PanelContainer.new()
+	scene_frame.add_theme_stylebox_override("panel",UI.surface(Color("172321"),Color("bc9555"),2,2))
+	var scene := CampaignCity.new()
 	scene_frame.add_child(scene)
-	pics.add_child(scene_frame)
-	var mini := TextureRect.new()
-	mini.custom_minimum_size = Vector2(248, 180)
-	mini.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	mini.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	mini.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var mini_frame := UI.panel("inset", 4)
-	mini_frame.add_child(mini)
-	pics.add_child(mini_frame)
-	var brief := UI.text("", 550, 14, UI.PAPER)
-	brief.custom_minimum_size.y = 62
+	right.add_child(scene_frame)
+	var brief := UI.text("",620,14,UI.PAPER)
+	brief.custom_minimum_size.y = 63
 	right.add_child(brief)
-	var lower := UI.hbox(16)
-	right.add_child(lower)
-	var goals_box := UI.vbox(3)
-	goals_box.custom_minimum_size.x = 320
-	lower.add_child(goals_box)
-	var terms_box := UI.vbox(3)
-	terms_box.custom_minimum_size.x = 210
+	var sheet := UI.paper(10)
+	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(sheet)
+	var lower := UI.hbox(12)
+	sheet.add_child(lower)
+	var tasks := UI.vbox(3)
+	tasks.custom_minimum_size.x = 256
+	tasks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lower.add_child(tasks)
+	var goal_head := UI.ink(Lang.t("camp.goals"),15,true)
+	tasks.add_child(goal_head)
+	var task_scroll := ScrollContainer.new()
+	task_scroll.custom_minimum_size.y = 128
+	task_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	task_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tasks.add_child(task_scroll)
+	var goals_box := UI.vbox(1)
+	goals_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	task_scroll.add_child(goals_box)
+	var divider := ColorRect.new()
+	divider.color = Color("99764477")
+	divider.custom_minimum_size.x = 1
+	lower.add_child(divider)
+	var terms_box := UI.vbox(5)
+	terms_box.custom_minimum_size.x = 172
 	lower.add_child(terms_box)
+	var chart := UI.vbox(3)
+	chart.alignment = BoxContainer.ALIGNMENT_CENTER
+	lower.add_child(chart)
+	var mini := UI.icon_rect(null,Vector2(142,86),true)
+	mini.name = "CampaignMap"
+	chart.add_child(mini)
+	# Keep the terrain legible at the new thumbnail size without displacing
+	# the briefing or intercepting input on the mission list.
+	var zoom := UI.icon_rect(null,Vector2.ZERO)
+	zoom.name = "CampaignTerrainDetail"
+	zoom.hide()
+	scene_frame.add_child(zoom)
+	mini.mouse_filter = Control.MOUSE_FILTER_STOP
+	mini.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	mini.mouse_entered.connect(func() -> void:
+		scene.modulate.a = 0.12
+		zoom.show())
+	mini.mouse_exited.connect(func() -> void:
+		scene.modulate.a = 1.0
+		zoom.hide())
+	var chart_name := UI.ink("",12,true)
+	chart_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chart_name.clip_text = true
+	chart.add_child(chart_name)
 	var status := UI.label("", 14, UI.DIM)
 	var start := UI.button(Lang.t("camp.start"), func() -> void:
 		var id: String = state["mission"]
@@ -395,20 +438,36 @@ static func campaign(on_start: Callable) -> Dialog:
 		# Buildings and homes are named as they are in that stage.
 		Lang.set_scope(st["id"], st["nation"])
 		title.text = "%d. %s" % [CampaignDB.number(id), Lang.t(CampaignDB.title_key(id))]
-		where.text = "%s · %s" % [Lang.t(SettingDB.name_key(st["id"])), Lang.date(int(st["year"]), 4)]
-		scene.texture = Assets.preview(st["style"])
+		title.tooltip_text = title.text
+		where.text = Lang.t(SettingDB.name_key(st.id))
+		seal.texture = UI.Folio.seal(st.nation,st.era)
+		scene.show_place(st,CampaignDB.number(id))
+		sheet.add_theme_stylebox_override("panel",UI.Folio.paper(st.nation,10))
+		var dye := Color(UI.Folio.PRINT[st.nation])
+		goal_head.add_theme_color_override("font_color",dye)
 		var w := World.new()
 		MapGen.generate(w, m["map"], int(m["seed"]), int(m["size"]))
 		mini.texture = ImageTexture.create_from_image(Minimap.render(w))
+		zoom.texture = mini.texture
+		chart_name.text = Lang.t(SettingDB.city_key(st.id))+"  ·  "+Lang.t("map."+str(m.map))
+		chart_name.tooltip_text = chart_name.text
 		brief.text = Lang.t(CampaignDB.brief_key(id))
 		UI.clear(goals_box)
-		goals_box.add_child(UI.label(Lang.t("camp.goals"), 14, UI.GOLD))
-		for g: Array in m["goals"]:
-			goals_box.add_child(UI.text("· " + goal_text(g), 310, 14))
+		task_scroll.scroll_vertical = 0
+		for g: Array in m.goals:
+			var goal_line := UI.hbox(8)
+			goal_line.add_child(UI.label("◆",11,dye))
+			var line := UI.ink_text(goal_text(g),220,14)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			goal_line.add_child(line)
+			goals_box.add_child(goal_line)
 		UI.clear(terms_box)
-		terms_box.add_child(UI.label(Lang.t("camp.terms"), 14, UI.GOLD))
-		for line in mission_terms(m):
-			terms_box.add_child(UI.label(line, 13, UI.DIM))
+		var terms_title := UI.ink(Lang.t("camp.terms"),15,true)
+		terms_title.add_theme_color_override("font_color",dye)
+		terms_box.add_child(terms_title)
+		terms_box.add_child(UI.ink_text(Lang.date(int(st.year),4),165,13))
+		for line in mission_terms(m).slice(1):
+			terms_box.add_child(UI.ink_text(line,165,13))
 		Lang.set_scope("", "")
 		var open := Profile.is_open(id)
 		start.disabled = not open
@@ -431,7 +490,8 @@ static func campaign(on_start: Callable) -> Dialog:
 			var st := SettingDB.find(state["nation"], era)
 			var head := UI.hbox(8)
 			list.add_child(head)
-			head.add_child(UI.label(Lang.t(SettingDB.name_key(st["id"])), 15, UI.GOLD))
+			head.add_child(UI.label("%02d" % (era+1),13,UI.GOLD_DIM))
+			head.add_child(UI.label(Lang.t(SettingDB.name_key(st["id"])), 14, UI.GOLD))
 			head.add_child(UI.label(Lang.t("era.short.%d" % era), 12, UI.DIM))
 			for m in CampaignDB.of_setting(st["id"]):
 				var id: String = m["id"]
@@ -443,6 +503,12 @@ static func campaign(on_start: Callable) -> Dialog:
 				b.toggle_mode = true
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				b.custom_minimum_size.y = 30
+				var normal := UI.surface(Color("102b2c"),Color("49625b55"),4,10)
+				b.add_theme_stylebox_override("normal",normal)
+				var selected := UI.surface(Color(UI.Folio.PRINT[st.nation]).darkened(0.28),Color("b69761"),4,10)
+				selected.border_width_left = 4
+				b.add_theme_stylebox_override("pressed",selected)
+				b.add_theme_stylebox_override("hover_pressed",selected)
 				if Profile.is_won(id):
 					b.text = caption + "  ·  " + Lang.t("camp.won")
 					b.add_theme_color_override("font_color", UI.GREEN)
@@ -456,6 +522,8 @@ static func campaign(on_start: Callable) -> Dialog:
 		if pick == "":
 			pick = SettingDB.find(state["nation"], 0)["id"] + "_1"
 		show_mission[0].call(pick)
+		# Keep the first era heading visible when changing tabs after browsing a later era.
+		missions.scroll_vertical = 0
 		missions.call_deferred("ensure_control_visible", mission_btns[pick])
 	pick_nation[0] = func(i: int) -> void:
 		state["nation"] = SettingDB.NATIONS[i]
