@@ -15,7 +15,7 @@ b.lumber.desc	가까운 숲에서 나무를 베어 목재를 만듭니다.	Fells
 b.quarry	채석장	Quarry
 b.quarry.desc	바위산에서 석재를 캡니다.	Cuts stone from the rock.
 b.market	시장	Market
-b.market.desc	상인이 길을 돌며 집집마다 식량을 팝니다. 곡물창고와 식량창고에서 식량을 받아 옵니다.	Its vendor walks the streets selling food to homes, restocked from the granaries and food stores.
+b.market.desc	주민이 걸어와 식량을 삽니다. 바로 옆은 소란스럽고, 길을 따라 3~8칸 떨어진 집은 장보기가 편합니다.	Households walk here for food. Noise lowers nearby land value. A 3–8 tile walk is convenient.
 b.warehouse	창고	Warehouse
 b.warehouse.desc	목재와 석재 같은 물자를 보관합니다.	Stores wood, stone and other goods.
 b.well	우물	Well
@@ -109,7 +109,7 @@ b.orchard.desc	배와 감 같은 과일을 길러 10월에 거둡니다. 먹을�
 b.ranch	목장	Ranch
 b.ranch.desc	소와 돼지를 길러 육류를 냅니다.	Raises cattle and pigs for meat.
 b.fishmarket	어시장	Fish Market
-b.fishmarket.desc	물가에 서는 작은 장입니다. 상인이 생선만 받아다 집집마다 팝니다.	A small shore market. Its vendor sells only fish to nearby homes.
+b.fishmarket.desc	인근 주민이 생선을 사러 오는 물가의 장터입니다.	A waterside market where nearby residents buy fish.
 b.foodstore	식량창고	Food Store
 b.foodstore.desc	쌀, 생선, 육류, 과일을 가리지 않고 보관합니다.	Stores every kind of food: rice, fish, meat and fruit.
 b.ironmine	철광산	Iron Mine
@@ -125,9 +125,9 @@ b.weaver.desc	삼과 누에고치로 직물을 짭니다. 기와집부터 옷감
 b.papermill	종이 공방	Paper Mill
 b.papermill.desc	물가에서 목재로 종이를 뜹니다. 도서관이 다달이 종이를 씁니다.	Makes paper from wood by the water. Libraries use paper every month.
 b.shop	상점	Shop
-b.shop.desc	상인이 직물과 도자기를 집집마다 팝니다. 팔 때마다 고을에 돈이 들어옵니다.	Its vendor sells cloth and pottery to homes, earning the city coin on every sale.
+b.shop.desc	주민이 생활비로 직물과 도자기를 삽니다. 매출로 물건을 들이고 점원의 급여를 냅니다.	Families buy cloth and pottery. Sales pay for stock and staff.
 b.tavern	주막	Tavern
-b.tavern.desc	주모가 동네를 돌며 손님을 맞습니다. 민심이 오르고 술값이 고을 수입이 됩니다.	Its hostess draws in the neighbourhood. Lifts spirits and brings in a little income.
+b.tavern.desc	주모가 동네를 돌며 손님을 맞습니다. 여가를 즐기는 주민의 민심이 오릅니다.	The host visits nearby streets. Leisure improves morale.
 b.depot	물류창고	Great Warehouse
 b.depot.desc	많은 물자를 한곳에 보관합니다.	Stores large amounts of goods in one place.
 b.reservoir	저수지	Reservoir
@@ -141,7 +141,7 @@ b.firehouse.desc	불 끄는 이가 길을 돌며 지나간 건물의 화재 위�
 b.guardpost	치안소	Watch Post
 b.guardpost.desc	순찰원이 길을 돌며 동네를 지킵니다. 기와집이 되려면 필요하고 도둑이 줄어듭니다.	Its watchmen keep the streets safe. Needed for tiled houses; deters thieves.
 b.taxoffice	세무서	Tax Office
-b.taxoffice.desc	관리가 집집을 돌며 세금을 빠짐없이 거둡니다. 다녀간 집은 세금을 30% 더 냅니다.	Its collectors visit homes; visited homes pay 30% more tax.
+b.taxoffice.desc	징세원이 방문한 집에서 실제 임금에 세율을 적용해 세금을 빠짐없이 거둡니다.	Collectors ensure the full tax on earned wages is paid at visited homes.
 b.roadoffice	도로 관리소	Road Office
 b.roadoffice.desc	둘레 열 칸의 길을 손봅니다. 그 길에서는 사람과 짐이 더 빨리 다닙니다.	Keeps roads within ten tiles in good repair, so people and loads move faster on them.
 b.school	서당	Village School

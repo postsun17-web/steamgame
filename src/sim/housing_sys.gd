@@ -5,6 +5,52 @@ extends RefCounted
 ## tier 3 splits into four houses again.
 
 const BLOCK_OFFSETS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]
+const ACCOUNT_FIELDS := ["cash","income","tax","spent","last_income","last_tax","last_spent"]
+
+
+## A single wave from all markets. Noise at the frontage is already included
+## in the building's footprint; convenience follows the street, not a radius.
+static func apply_market_access(w: World) -> void:
+	var steps := PackedInt32Array()
+	steps.resize(w.w*w.h)
+	steps.fill(-1)
+	var queue: Array[int] = []
+	var homes: Array[Building] = []
+	for b: Building in w.buildings.values():
+		if b.def.is_house():
+			homes.append(b)
+		elif b.def_id == "market" and b.access.x >= 0 and not b.paused:
+			var k := w.idx(b.access.x,b.access.y)
+			if steps[k] < 0:
+				steps[k] = 0
+				queue.append(k)
+	var cursor := 0
+	while cursor < queue.size():
+		var k := queue[cursor]
+		cursor += 1
+		for p: int in [k-1,k+1,k-w.w,k+w.w]:
+			if p<0 or p>=w.road.size() or w.road[p]==0 or steps[p]>=0:
+				continue
+			if absi(p-k)==1 and p/w.w!=k/w.w:
+				continue
+			steps[p] = steps[k]+1
+			queue.append(p)
+	w.set_meta(&"_market_steps",steps)
+	for home in homes:
+		var d := steps[w.idx(home.access.x,home.access.y)] if home.access.x >= 0 else -1
+		var bonus := -2 if d<0 else (0 if d<3 else clampi(2-maxi(0,d-5)/4,-2,2))
+		for y in home.size():
+			for x in home.size():
+				w.des[w.idx(home.x+x,home.y+y)] += bonus
+
+
+static func market_distance(w: World, home: Building) -> int:
+	if home == null or home.access.x < 0:
+		return -1
+	if w.layout_dirty or not w.has_meta(&"_market_steps"):
+		w.recompute_layout()
+	var steps: PackedInt32Array = w.get_meta(&"_market_steps")
+	return steps[w.idx(home.access.x,home.access.y)]
 
 
 static func daily(w: World) -> void:
@@ -228,11 +274,16 @@ static func _merge(w: World, group: Array[Building]) -> void:
 	var incoming := 0
 	var store := {}
 	var svc := {}
+	var account := {"jobs":{}}
 	for h in group:
 		x0 = mini(x0, h.x)
 		y0 = mini(y0, h.y)
 		total += h.pop
 		incoming += h.incoming
+		for field in ACCOUNT_FIELDS:
+			account[field] = float(account.get(field,0.0))+float(h.ledger.get(field,0.0))
+		for id in h.ledger.get("jobs",{}):
+			account.jobs[id] = int(account.jobs.get(id,0))+int(h.ledger.jobs[id])
 		for g in h.store:
 			store[g] = int(store.get(g, 0)) + int(h.store[g])
 		for s in h.svc:
@@ -248,6 +299,7 @@ static func _merge(w: World, group: Array[Building]) -> void:
 		return
 	m.tier = HousingDB.BIG_TIER
 	m.pop = total
+	m.ledger = account
 	m.store = store
 	m.svc = svc
 	m.incoming = incoming
@@ -276,16 +328,37 @@ static func _split(w: World, m: Building) -> void:
 			if h != null:
 				parts.append(h)
 	var left := people
+	var balances := m.ledger.duplicate(true)
+	var workers: Dictionary = balances.get("jobs",{})
+	var jobs_left := EconomySys.worker_count(m)
+	var slots := mini(room*parts.size(),people)
 	for k in parts.size():
 		var h := parts[k]
 		var n := mini(room, int(ceil(float(left) / float(parts.size() - k))))
 		left -= n
 		h.pop = n
+		h.ledger = {"jobs":{}}
+		# Divide by residents, carrying forward the remainder so the final
+		# household receives every last fraction of a coin.
+		for field in ACCOUNT_FIELDS:
+			var available := float(balances.get(field,0.0))
+			var share := available if n == slots else available*n/maxi(1,slots)
+			h.ledger[field] = share
+			balances[field] = available-share
+		var openings := mini(n,ceili(float(jobs_left)*n/maxi(1,slots)))
+		for id in workers:
+			var count := mini(openings,ceili(float(workers[id])*n/maxi(1,slots)))
+			if count > 0:
+				h.ledger.jobs[id] = count
+				workers[id] -= count
+				openings -= count
+				jobs_left -= count
+		slots -= n
 		h.tier = 3 if n > 0 else 0
 		h.variant = (h.id + h.tier) % int(HousingDB.tier(h.tier)["variants"])
 		h.svc = svc.duplicate()
 		for g in store:
-			h.store[g] = int(store[g]) / parts.size()
+			h.store[g] = int(store[g]) / parts.size() + (1 if k < int(store[g]) % parts.size() else 0)
 		w.building_changed.emit(h)
 	if left > 0:
 		# More people than four houses hold: the rest leave town.
@@ -304,6 +377,10 @@ static func _retarget(w: World, old_ids: Array[int], new_id: int) -> void:
 	for wk in w.walkers:
 		if wk.kind == Walker.Kind.IMMIGRANT and old_ids.has(wk.dest):
 			wk.dest = new_id
+		elif wk.kind == Walker.Kind.SHOPPER and not wk.dead and old_ids.has(wk.home):
+			# The successor has a different entrance and budget. Return unpaid
+			# reservations now, so replacements can buy against the new account.
+			WalkerSys.Home.cancel(w,wk)
 
 
 static func _evict(w: World, b: Building, n: int) -> void:

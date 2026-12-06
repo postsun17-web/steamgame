@@ -20,6 +20,8 @@ var status: Node2D
 var army: ArmyView
 var harbor := preload("res://src/view/harbor_view.gd").new()
 var street := preload("res://src/view/street_view.gd").new()
+var festival := preload("res://src/view/festival_night.gd").new()
+var market_preview := preload("res://src/view/market_preview.gd").new()
 
 ## Fraction of a simulation tick that has passed since the last step (for smooth walkers).
 var alpha: float = 0.0
@@ -56,7 +58,10 @@ func _init() -> void:
 	nature = _layer(Assets.nature_tiles)
 	nature.y_sort_enabled = true
 	sorted.add_child(nature)
+	# The lantern wash sits behind all targeting, coverage, ghost and status art.
+	add_child(festival)
 	add_child(street)
+	add_child(market_preview)
 	marks = _layer(Assets.mark_tiles)
 	add_child(marks)
 	ghost = Sprite2D.new()
@@ -93,6 +98,7 @@ func bind(w: World) -> void:
 	w.trade_changed.connect(_refresh_berths)
 	w.trade_changed.connect(street.invalidate)
 	w.notice.connect(street.on_notice)
+	festival.bind(w)
 	army.bind(self)
 	_season_setup()
 	rebuild()
@@ -106,6 +112,7 @@ func rebuild() -> void:
 	nature.clear()
 	tint.clear()
 	marks.clear()
+	market_preview.hide()
 	for id in _bsprites:
 		(_bsprites[id] as Node).queue_free()
 	_bsprites.clear()
@@ -457,6 +464,12 @@ func _process(delta: float) -> void:
 		return
 	_anim += delta
 	_season_step(delta)
+	var game := get_parent() as Game
+	var inspecting := overlay != "none" or (game != null and (game.modal or game.tools.mode != BuildTools.Mode.SELECT))
+	festival.advance(delta,inspecting)
+	if market_preview.visible and market_preview.version != world.road_version:
+		market_preview.show_at(world,market_preview.origin)
+	street.celebrate(festival.active,festival.elapsed)
 	harbor.animate(world,sorted,alpha,_cast)
 	street.animate(world, sorted, alpha, _cast, overlay == "none")
 	_street_focus()
@@ -675,6 +688,7 @@ func _overlay_alt(x: int, y: int) -> int:
 
 func clear_marks() -> void:
 	marks.clear()
+	market_preview.hide()
 	ghost.visible = false
 	if _select.size.x != 0:
 		_select = Rect2i()
@@ -707,11 +721,30 @@ class StatusMarks:
 	extends Node2D
 	var view: MapView
 
+	# Mark the actual routes in the household ledger, never a line across water.
+	func _house_routes(home: Building) -> void:
+		if home == null or not home.def.is_house() or not home.has_road: return
+		var shopping := int(home.ledger.get("last_shop", -1))
+		var targets := home.ledger.get("jobs",{}).keys() as Array
+		if shopping >= 0: targets.append(str(shopping))
+		for id in targets:
+			var target := view.world.buildings.get(int(id)) as Building
+			if target == null or target.paused or not target.has_road: continue
+			var path := view.world.road_path(home.access,target.access)
+			if path.is_empty() or path.size() > EconomySys.COMMUTE_LIMIT+1: continue
+			var tint := Color("72e7cc") if target.id == shopping else Color("f4cb75")
+			for i in path.size():
+				var p := Iso.centre(path[i].x,path[i].y)
+				var side := 3 if i == path.size()-1 else 2
+				draw_rect(Rect2(p-Vector2.ONE*(side+1),Vector2.ONE*(side+1)*2),Color("143132"))
+				draw_rect(Rect2(p-Vector2.ONE*side,Vector2.ONE*side*2),tint)
+
 	func _draw() -> void:
 		if view == null or view.world == null:
 			return
 		var sel := view._select
 		if sel.size.x > 0:
+			_house_routes(view.world.building_at(sel.position.x,sel.position.y))
 			var ring := PackedVector2Array([
 				Iso.top(sel.position.x, sel.position.y), Iso.top(sel.end.x, sel.position.y),
 				Iso.top(sel.end.x, sel.end.y), Iso.top(sel.position.x, sel.end.y),

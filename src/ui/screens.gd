@@ -258,6 +258,8 @@ static func mission_extras(w: World, parent: Control, on_change: Callable = Call
 	var entries := MissionSys.bonuses(w)
 	if entries.is_empty():
 		return
+	if CampaignDB.number(w.mission)==1 and w.mission_state=="":
+		_starting_place(w,parent)
 	var band := UI.vbox(3)
 	band.name = "MissionExtras"
 	parent.add_child(band)
@@ -447,10 +449,20 @@ static func campaign(on_start: Callable) -> Dialog:
 		goal_head.add_theme_color_override("font_color",dye)
 		var w := World.new()
 		MapGen.generate(w, m["map"], int(m["seed"]), int(m["size"]))
-		mini.texture = ImageTexture.create_from_image(Minimap.render(w))
+		var terrain := Minimap.render(w)
+		var origin := MapGen.find_start(w)
+		var site := Vector2i(origin.x-origin.y+w.h-1, (origin.x+origin.y)/2)
+		for y in range(-7,8):
+			for x in range(-7,8):
+				var dist := absi(x)+absi(y)
+				if dist <= 7 and Rect2i(Vector2i.ZERO,terrain.get_size()).has_point(site+Vector2i(x,y)):
+					var dye_at := Color("522715") if dist==7 else (Color("ffe9a1") if dist>=4 else Color("bc3a1b"))
+					terrain.set_pixelv(site+Vector2i(x,y),dye_at)
+		mini.texture = ImageTexture.create_from_image(terrain)
 		zoom.texture = mini.texture
-		chart_name.text = Lang.t(SettingDB.city_key(st.id))+"  ·  "+Lang.t("map."+str(m.map))
-		chart_name.tooltip_text = chart_name.text
+		chart_name.text = "◆ " + Lang.t("landing.start", [SettingDB.city_key(st.id)])
+		mini.tooltip_text = chart_name.text + "  ·  " + Lang.t("map."+str(m.map))
+		chart_name.tooltip_text = mini.tooltip_text
 		brief.text = Lang.t(CampaignDB.brief_key(id))
 		UI.clear(goals_box)
 		task_scroll.scroll_vertical = 0
@@ -557,6 +569,24 @@ static func _record(w: World, text: String, image: String, width: float, caption
 	return sheet
 
 
+## Use a current building, not a landmark that might be absent on this map.
+static func _starting_place(w: World, parent: Control) -> void:
+	var nation := SettingDB.nation_of(w.setting_id)
+	var target := str({"korea":"dock","china":"office","japan":"market"}[nation])
+	for b: Building in w.buildings.values():
+		if b.def_id!=target:
+			continue
+		var row := UI.hbox(12)
+		row.name = "StartingPlace"
+		row.add_child(UI.icon_rect(Assets.sprite(b.def.sprite+"_0"),Vector2(70,48)))
+		var tip := UI.text(Lang.t("landing."+nation,["b."+target, b.id]),545,14,UI.GOLD)
+		tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(tip)
+		parent.add_child(row)
+		return
+
+
 ## Shown when a mission begins: what is asked and on what terms.
 static func briefing(w: World) -> Dialog:
 	var id := w.mission
@@ -589,6 +619,8 @@ static func briefing(w: World) -> Dialog:
 	terms.add_child(UI.heading(Lang.t("camp.terms"), 16))
 	for line in mission_terms(m):
 		terms.add_child(UI.text(line, 232, 14, UI.PAPER))
+	if CampaignDB.number(id)==1:
+		_starting_place(w,d.body)
 	LegacyWindow.active(w, d.body, 642)
 	var row := UI.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_END
@@ -1045,6 +1077,7 @@ static func _letter_expression(w: World) -> String:
 	match str(w.decision.get("kind", "")):
 		"district": return "worried" if w.decision.get("request","")=="food" else "resolved"
 		"disaster": return "alert"
+		"relief": return "worried"
 		"officer": return "worried"
 		"court": return "resolved"
 		"legacy": return "pleased" if w.legacy.get("story", {}).get("kept", false) else "worried"
@@ -1071,7 +1104,9 @@ static func _reply_expression(key: String, fx: Dictionary, lines: Array) -> Stri
 	match key:
 		"off.embezzle.c0.o", "off.embezzle.c1.o", "dis.wait.o", "court.decline.o": return "worried"
 		"off.embezzle.c2.o": return "pleased"
-		"court.accept.o": return "resolved"
+		"court.accept.o", "rescue.started": return "resolved"
+		"promise.accepted": return "pleased"
+		"promise.declined", "rescue.declined": return "worried"
 	if key.begins_with("dis."):
 		return "resolved"
 	if fx.get("flag", "") == "dike_weak" or int(fx.get("pop", 0)) < 0:

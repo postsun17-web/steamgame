@@ -1,5 +1,6 @@
 class_name WalkerSys
 extends RefCounted
+const Home = preload("res://src/sim/household.gd")
 ## Moves walkers along the road grid and applies what they do when they arrive:
 ## service walkers roam and serve the houses they pass, porters and buyers haul goods,
 ## migrants move in and out.
@@ -88,10 +89,34 @@ static func _arrive(w: World, wk: Walker) -> void:
 
 
 static func _stranded(w: World, wk: Walker) -> void:
+	if wk.dead: return
+	if wk.kind == Walker.Kind.SHOPPER:
+		Home.cancel(w, wk)
+		return
+	if wk.kind == Walker.Kind.BUYER and wk.state == Walker.State.BACK:
+		# A paid shipment that cannot reach its shop stays on consignment.
+		var depot := w.buildings.get(wk.dest) as Building
+		var buyer := w.buildings.get(wk.home) as Building
+		var goods := wk.cargo.duplicate()
+		if wk.amount > 0: goods[wk.good] = wk.amount
+		for g: String in goods:
+			var remaining := int(goods[g])
+			if buyer == null:
+				Home.unclaimed(w,wk.home,g,remaining)
+				continue
+			if depot != null: remaining -= Home.deposit(depot,buyer,g,remaining)
+			for other: Building in w.depots:
+				if remaining <= 0: break
+				remaining -= Home.deposit(other,buyer,g,remaining)
+			if remaining > 0 and buyer != null:
+				if buyer.def.consume == g: buyer.in_stock += remaining
+				else: buyer.store[g] = buyer.stored(g)+remaining
 	if wk.kind == Walker.Kind.PORTER and wk.amount > 0:
 		var home := w.buildings.get(wk.home) as Building
 		if home != null:
 			home.out_stock += wk.amount
+		else:
+			Home.unclaimed(w,wk.home,wk.good,wk.amount)
 	kill(w, wk)
 
 
@@ -228,6 +253,8 @@ static func _follow(w: World, wk: Walker) -> void:
 
 static func _on_destination(w: World, wk: Walker) -> void:
 	match wk.kind:
+		Walker.Kind.SHOPPER:
+			Home.arrived(w, wk)
 		Walker.Kind.ROAMER, Walker.Kind.STROLLER, Walker.Kind.EMIGRANT:
 			kill(w, wk)
 		Walker.Kind.IMMIGRANT:
@@ -236,6 +263,8 @@ static func _on_destination(w: World, wk: Walker) -> void:
 				var space := HousingDB.cap(maxi(1, house.tier)) - house.pop
 				var n := mini(wk.count, maxi(0, space))
 				if n > 0:
+					Home.open(house)
+					Home.add(house.ledger, "cash", n * Home.SAVINGS)
 					house.pop += n
 					w.pop += n
 					if house.tier == 0:
@@ -252,10 +281,13 @@ static func _on_destination(w: World, wk: Walker) -> void:
 
 static func _porter_arrived(w: World, wk: Walker) -> void:
 	var home := w.buildings.get(wk.home) as Building
+	if home == null:
+		_stranded(w,wk)
+		return
 	if wk.state == Walker.State.OUT:
 		var st := w.buildings.get(wk.dest) as Building
 		if st != null:
-			wk.amount -= st.add(wk.good, wk.amount)
+			wk.amount -= Home.deposit(st, home, wk.good, wk.amount)
 		if wk.amount > 0:
 			# Storage filled up meanwhile: look for another one from here.
 			var other := nearest_storage(w, Vector2i(wk.x, wk.y), [wk.good], true, wk.dest)
@@ -279,7 +311,7 @@ static func _buyer_arrived(w: World, wk: Walker) -> void:
 			if shop.def.consume != "":
 				# Workshop hand fetching raw material.
 				var need := shop.def.consume_n * Balance.INPUT_BATCHES - shop.in_stock
-				wk.amount = st.take(shop.def.consume, maxi(0, need))
+				wk.amount = Home.withdraw(w, st, shop.def.consume, maxi(0, need), shop if Home.private_firm(shop) else null)
 			else:
 				var want := mini(Balance.VENDOR_BUY, shop.shelf_cap() - shop.shelf())
 				var total := 0
@@ -288,17 +320,21 @@ static func _buyer_arrived(w: World, wk: Walker) -> void:
 				if total > 0 and want > 0:
 					for g: String in shop.def.sells:
 						var share := int(ceil(float(want) * st.stored(g) / float(total)))
-						var got := st.take(g, share)
+						var got := Home.withdraw(w, st, g, share, shop)
 						if got > 0:
 							wk.cargo[g] = int(wk.cargo.get(g, 0)) + got
 		wk.state = Walker.State.BACK
 		if shop == null or not _set_path(w, wk, shop.access):
-			kill(w, wk)
+			_stranded(w, wk)
 	else:
+		if shop == null:
+			_stranded(w, wk)
+			return
 		if shop != null:
 			shop.in_stock += wk.amount
 			for g in wk.cargo:
 				shop.store[g] = shop.stored(g) + int(wk.cargo[g])
+			preload("res://src/sim/relief_sys.gd").delivered(w, wk, shop)
 		kill(w, wk)
 
 
@@ -323,36 +359,13 @@ static func _serve(w: World, wk: Walker) -> void:
 				continue
 			if not b.def.is_house() or b.pop <= 0:
 				continue
-			match wk.svc:
-				"food":
-					b.svc["market"] = World.District.service_days(w,wk.home,b.id,"market")
-					if home != null:
-						_sell_food(home, b)
-				"goods":
-					b.svc["goods"] = World.District.service_days(w,wk.home,b.id,"goods")
-					if home != null:
-						_sell_goods(w, home, b)
-				_:
-					b.svc[wk.svc] = World.District.service_days(w,wk.home,b.id,wk.svc)
-
-
-## Cloth for tiled houses and better, pottery for manors; the city earns on each sale.
-static func _sell_food(market: Building, house: Building) -> void:
-	var need := int(ceil(house.pop * Balance.FOOD_PER_PERSON_MONTH * Balance.HOUSE_FOOD_MONTHS)) - house.stored_food()
-	if need <= 0:
-		return
-	var total := market.stored_food()
-	if total <= 0:
-		return
-	var left := need
-	for g in Goods.FOODS:
-		if left <= 0:
-			break
-		var share := int(ceil(float(need) * market.stored(g) / float(total)))
-		var got := market.take(g, mini(share, left))
-		if got > 0:
-			house.store[g] = house.stored(g) + got
-			left -= got
+			var service := "market" if wk.svc == "food" else wk.svc
+			if service in ["market", "goods"]:
+				if home == null or home.access.distance_squared_to(b.access) > Home.SHOP_LIMIT * Home.SHOP_LIMIT:
+					continue
+				var distance := Home.walk_distance(w,b,home)
+				if distance < 0 or distance > Home.SHOP_LIMIT: continue
+			b.svc[service] = World.District.service_days(w,wk.home,b.id,service)
 
 
 # =======================================================================================
@@ -469,21 +482,4 @@ static func nearest_storage(w: World, from: Vector2i, goods: Array, want_space: 
 			best_d = d
 			best = b
 	return best
-
-
-static func _sell_goods(w: World, shop: Building, house: Building) -> void:
-	if house.tier < 3:
-		return
-	var wants := {"cloth": Balance.CLOTH_PER_PERSON_MONTH}
-	if house.tier >= HousingDB.BIG_TIER:
-		wants["pottery"] = Balance.POTTERY_PER_PERSON_MONTH
-	for g: String in wants:
-		var need := int(ceil(house.pop * float(wants[g]) * Balance.HOUSE_GOODS_MONTHS)) - house.stored(g)
-		if need <= 0:
-			continue
-		var got := shop.take(g, need)
-		if got > 0:
-			house.store[g] = house.stored(g) + got
-			w.earn(int(roundf(got * int(Goods.PRICE[g]) * Balance.SHOP_MARGIN)), "commerce")
-
 

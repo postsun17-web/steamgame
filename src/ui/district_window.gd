@@ -353,6 +353,26 @@ func _all() -> void:
 
 
 func _history() -> void:
+	if not report.patron.is_empty():
+		var card := UI.paper(10)
+		var row := UI.hbox(12)
+		card.add_child(row)
+		var state := str(report.get("promise","pending" if report.due>=0 else "record"))
+		var mood := "pleased" if state=="paid" else ("worried" if state in ["idle","small","warning"] else "resolved")
+		var face := Portrait.sitter(report.patron,world.setting_id,world.map_seed,80,mood)
+		var portrait := UI.icon_rect(face,Vector2(80,96))
+		portrait.name = "StreetPatron"
+		row.add_child(portrait)
+		var detail := UI.vbox(4)
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		detail.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		detail.add_child(UI.ink(OfficerSys.name_of(report.patron,Lang.locale,SettingDB.nation_of(world.setting_id)),17,true))
+		if report.has("promised"):
+			var date := Lang.date(int(report.promised)/12,int(report.promised)%12+1)
+			detail.add_child(UI.ink_text(Lang.t("promise.due",[date]),385,14))
+		detail.add_child(UI.ink_text(Lang.t("promise."+state,[90]),385,14))
+		row.add_child(detail)
+		page.add_child(card)
 	if report.history.is_empty():
 		page.add_child(UI.text(Lang.t("district.ui.empty"),520,15,UI.DIM))
 	for line: String in report.history:

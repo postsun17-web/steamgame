@@ -1,0 +1,13 @@
+key	ko	en	ja	zh_CN	zh_TW
+relief.order.korea	구휼 보급선	Relief ship	救援船	赈济补给船	賑濟補給船
+relief.order.china	관창 긴급 배급	Emergency granary release	官倉の緊急配給	官仓急赈	官倉急賑
+relief.order.japan	상단 선금 계약	Prepaid merchant delivery	商人への前払い契約	商团预付契约	商團預付契約
+relief.route.korea	보급선 요청  ·  {0}일 뒤 가구당 쌀 {1}	Call a supply ship · {1} rice per home in {0} days	補給船を要請  ·  {0}日後に一戸あたり米{1}	调派补给船  ·  {0}天后每户发米{1}	調派補給船  ·  {0}天後每戶發米{1}
+relief.route.china	관창 긴급 배급  ·  {0}일 뒤 가구당 쌀 {1}	Open the granary · {1} rice per home in {0} days	官倉の緊急配給  ·  {0}日後に一戸あたり米{1}	开官仓急赈  ·  {0}天后每户发米{1}	開官倉急賑  ·  {0}天後每戶發米{1}
+relief.route.japan	상단에 선금 지급  ·  {0}일 뒤 가구당 쌀 {1}	Pay merchants up front · {1} rice per home in {0} days	商人に前払い  ·  {0}日後に一戸あたり米{1}	预付商团  ·  {0}天后每户发米{1}	預付商團  ·  {0}天後每戶發米{1}
+relief.closed.korea	보급선 요청 불가  ·  운항표와 예산 확인	Supply ship unavailable · Check routes and funds	補給船を手配できません。航路と予算を確認	补给船无法出航，请查看航程表和预算	補給船無法出航，請查看航程表和預算
+relief.closed.china	관창 배급 불가  ·  관창 한 곳에 공공미 20 필요	Needs a free granary with 20 public rice	配給には手の空いた官倉一か所に公米20が必要	须有一座空闲官仓备有20官米	須有一座空閒官倉備有20官米
+relief.closed.japan	상단 계약 불가  ·  계약서와 예산 확인	Advance unavailable · Check contracts and funds	前払い不可。契約と予算を確認	无法预付，请查看契约和预算	無法預付，請查看契約和預算
+relief.booked	{0}에 쌀 {1}단위를 배정했습니다. {2}일 뒤 도착하면 피해 {3}가구에 각 {4}단위를 먼저 나눕니다. 남은 쌀은 창고로 보냅니다.	{0} will bring {1} rice in {2} days. The {3} affected homes will each receive {4} first. Any remainder goes into storage.	「{0}」で米{1}を手配しました。{2}日後の到着時に被災した{3}世帯に各{4}を配り、残りは蔵に収めます。	已通过“{0}”筹米{1}，预计{2}天后送达。先向{3}户灾民各发米{4}，余粮入库。	已透過「{0}」籌米{1}，預計{2}天後送達。先向{3}戶災民各發米{4}，餘糧入庫。
+relief.transit	구휼 수송 중  ·  {0}  ·  쌀 {1}  ·  피해 {2}가구  ·  기한 {3}일	Relief in transit · {0} · {1} rice · {2} homes · {3} days left	救援米を輸送中  ·  {0}  ·  米{1}  ·  被災{2}世帯  ·  期限まで{3}日	赈粮在途  ·  {0}  ·  稻米{1}  ·  灾民{2}户  ·  期限还剩{3}天	賑糧在途  ·  {0}  ·  稻米{1}  ·  災民{2}戶  ·  期限還剩{3}天
+relief.late	구휼 기한이 지나 도착하는 쌀은 일반 배급에 씁니다.	The relief deadline passed. Late rice will go to regular supplies.	救済期限を過ぎました。到着する米は通常の配給に回します。	赈济期已过，迟到的粮食转为日常供应。	賑濟期已過，遲到的糧食轉為日常供應。

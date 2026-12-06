@@ -842,6 +842,50 @@ func _head(title: String, tex: Texture2D) -> void:
 	_sel_body.add_child(HSeparator.new())
 
 
+const HomeEconomy = preload("res://src/sim/household.gd")
+
+
+func _house_account(w: World, b: Building) -> void:
+	var a := b.ledger
+	_line(Lang.t("home.cash", ["%.1f" % float(a.get("cash", b.pop * HomeEconomy.SAVINGS))]), UI.GOLD)
+	_line(Lang.t("home.month", ["%.1f" % a.get("income", 0), "%.1f" % a.get("spent", 0), "%.1f" % a.get("tax", 0)]), UI.PAPER, 13)
+	var jobs: Dictionary = a.get("jobs", {})
+	if jobs.is_empty(): _line(Lang.t("home.nojob"), UI.YELLOW, 13)
+	for id in jobs:
+		var job := w.buildings.get(int(id)) as Building
+		if job != null:
+			_line(Lang.t("home.job", [job.def.name_key(), jobs[id], maxi(1,EconomySys.commute(w,b,job))]), UI.GOLD, 13)
+	var steps := HousingSys.market_distance(w,b)
+	if steps >= 0: _line(Lang.t("home.market", [steps]), UI.DIM, 13)
+	var seller := w.buildings.get(int(a.get("last_shop", -1))) as Building
+	if seller != null:
+		_line(Lang.t("home.bought", [Goods.name_key(a.last_good),seller.def.name_key()]), UI.GREEN, 13)
+	var issue := str(a.get("issue",""))
+	if issue != "": _line(Lang.t("home."+issue),UI.YELLOW,13)
+	for market: Building in w.buildings.values():
+		if market.def_id == "market" and not market.paused and market.rect().grow(2).intersects(b.rect()):
+			_line(Lang.t("home.noise"),UI.YELLOW,13)
+			break
+
+
+func _firm_account(w: World, b: Building) -> void:
+	var a := b.ledger
+	if HomeEconomy.private_firm(b) and a.has("cash"):
+		_line(Lang.t("home.firm", ["%.1f" % a.cash]), UI.GOLD)
+		_line(Lang.t("home.sales", ["%.1f" % a.get("sales",0), "%.1f" % a.get("last_costs",0)]), UI.DIM, 13)
+		_line(Lang.t("home.rate", ["%.1f" % a.get("today_sales",0), "%.1f" % HomeEconomy.monthly_rate(w,b)]), UI.PAPER, 13)
+		for g: String in b.def.sells:
+			if b.stored(g) > 0:
+				_line(Lang.t("home.price", [Goods.name_key(g),"%.2f" % HomeEconomy.price(b,g)]), UI.DIM,13)
+	if b.def.is_depot():
+		var total := 0
+		var owned := 0
+		for g: String in b.store:
+			total += b.stored(g)
+			owned += HomeEconomy.public_units(b,g)
+		_line(Lang.t("home.public",[owned,total-owned]),UI.GOLD,13)
+
+
 func _fill_building(b: Building) -> void:
 	var w := world()
 	var d := b.def
@@ -872,10 +916,7 @@ func _fill_building(b: Building) -> void:
 				_line(Lang.t("info.no_water"), UI.YELLOW)
 			if b.tier >= 3:
 				_line(Lang.t("info.house_goods", [b.stored("cloth"), b.stored("pottery")]), UI.DIM, 13)
-			var tax := b.pop * HousingDB.tax(b.tier) * w.tax_rate / float(Balance.BASE_TAX_RATE)
-			if b.svc.has("tax"):
-				tax *= 1.0 + Balance.TAX_OFFICE_BONUS
-			_line(Lang.t("info.house_tax", ["%.1f" % tax]), UI.DIM, 13)
+			_house_account(w,b)
 		else:
 			_line(Lang.t("info.empty_lot"), UI.DIM)
 		if b.tier >= HousingDB.MAX_TIER:
@@ -902,6 +943,7 @@ func _fill_building(b: Building) -> void:
 		if d.workers > 0:
 			_line(Lang.t("info.workers", [b.staff, d.workers]), UI.YELLOW if b.staff < d.workers else UI.PAPER)
 			_sel_body.add_child(UI.meter(b.staff_ratio(), UI.GOLD if b.staff < d.workers else UI.GREEN))
+		_firm_account(w,b)
 		if d.farm != "":
 			_line(Lang.t("info.crop", [int(b.grow * 100.0), int(w.soil_quality(b) * 100.0)]))
 			_sel_body.add_child(UI.meter(b.grow, UI.GREEN))
@@ -974,6 +1016,7 @@ func _fill_building(b: Building) -> void:
 	if d.workers > 0:
 		row.add_child(UI.button(Lang.t("info.resume") if b.paused else Lang.t("info.pause"), func() -> void:
 			b.paused = not b.paused
+			w.layout_dirty = true
 			w.labor_dirty = true
 			w.building_changed.emit(b)
 			_refresh_selection()))
@@ -997,7 +1040,7 @@ func _fill_walker(wk: Walker) -> void:
 	var home: Building = w.buildings.get(wk.home)
 	var dest: Building = w.buildings.get(wk.dest)
 	match wk.kind:
-		Walker.Kind.STROLLER, Walker.Kind.EMIGRANT:
+		Walker.Kind.STROLLER, Walker.Kind.EMIGRANT, Walker.Kind.SHOPPER:
 			if home != null:
 				_line(Lang.t("info.home", [HousingDB.tier(home.tier)["key"]]))
 		Walker.Kind.IMMIGRANT:
@@ -1019,7 +1062,13 @@ func _fill_walker(wk: Walker) -> void:
 			act = "act.carry" if wk.state == Walker.State.OUT else "act.return"
 		Walker.Kind.BUYER:
 			act = ("act.buy" if wk.state == Walker.State.OUT else "act.buy_back") if wk.good == "" else ("act.fetch" if wk.state == Walker.State.OUT else "act.fetch_back")
+		Walker.Kind.SHOPPER:
+			act = "home.to_market" if wk.state == Walker.State.OUT else "home.return"
+		Walker.Kind.STROLLER:
+			if dest != null: act = "home.commute"
 	var act_args: Array = []
+	if act == "home.commute": act_args = [dest.def.name_key()]
+	if wk.kind == Walker.Kind.SHOPPER: act_args = [Goods.name_key(wk.good)]
 	if wk.kind == Walker.Kind.PORTER:
 		act_args = [Goods.name_key(wk.good), wk.amount, dest.def.name_key() if dest != null else "b.warehouse"]
 	_line(Lang.t("info.doing", [Lang.t(act, act_args)]))
@@ -1455,19 +1504,24 @@ func _ledger_row(grid: GridContainer, caption: String, incoming: String, outgoin
 ## Keep them separate from cash transactions and from unforecast trade revenue.
 func _month_preview(w: World) -> Array[int]:
 	if w.sandbox:
-		return [0, 0, 0]
-	var base := 0.0
-	var upkeep := 0
+		return [0, 0, 0, 0]
+	var tax := 0.0
+	var public_pay := 0.0
+	var upkeep := World.District.upkeep(w)
+	var staff := 0
 	for b: Building in w.buildings.values():
-		if not b.paused:
+		if not b.paused and not HomeEconomy.private_firm(b):
 			upkeep += b.def.upkeep
+			public_pay += b.staff * HomeEconomy.monthly_rate(w,b)
+			staff += b.staff
 		if b.def.is_house() and b.pop > 0:
-			var income := b.pop * HousingDB.tax(b.tier)
-			if b.svc.has("tax"):
-				income *= 1.0 + Balance.TAX_OFFICE_BONUS
-			base += income
-	var tax := roundi(base * w.tax_rate / float(Balance.BASE_TAX_RATE) * (1.0 + w.bonus("admin")))
-	return [tax, -roundi(w.employed * w.wage / 10.0), -upkeep]
+			var jobs: Dictionary = b.ledger.get("jobs",{})
+			for id in jobs:
+				var site := w.buildings.get(int(id)) as Building
+				if site == null or site.paused: continue
+				var gross := HomeEconomy.monthly_rate(w,site) * int(jobs[id])
+				tax += gross * w.tax_rate / 100.0 / (1.0 if b.svc.has("tax") else 1.0 + Balance.TAX_OFFICE_BONUS)
+	return [roundi(tax), -roundi(public_pay), -upkeep, staff]
 
 
 func _report_measure(parent: Node, caption: String, value: String, tint: Color) -> Label:
@@ -1552,12 +1606,12 @@ func open_finance() -> void:
 	var refresh := func() -> void:
 		var w := world()
 		tax_l.text = "%d%%" % w.tax_rate
-		wage_l.text = Lang.t("unit.coins", [w.wage])
+		wage_l.text = str(w.wage)
 		var estimate := _month_preview(w)
 		receipts.text = _signed(estimate[0])
 		wages.text = _signed(estimate[1])
 		upkeep.text = _signed(estimate[2])
-		wages.tooltip_text = Lang.t("report.wages", [w.employed, -estimate[1]])
+		wages.tooltip_text = Lang.t("report.wages", [estimate[3], -estimate[1]])
 		wages.mouse_filter = Control.MOUSE_FILTER_PASS
 		credit.text = Lang.t("atelier.limit", [maxi(0, Balance.LOAN_UNIT * Balance.LOAN_MAX_UNITS - w.loan)])
 		loan_l.text = Lang.t("fin.loan", [w.loan, int(Balance.LOAN_INTEREST_YEAR * 100.0)])
@@ -1596,7 +1650,7 @@ func open_finance() -> void:
 		if rate != world().tax_rate:
 			world().tax_rate = rate
 			city_policy_changed.emit(), refresh)
-	_step_row(policy, Lang.t("fin.wage"), wage_l, func(dv: int) -> void:
+	_step_row(policy, Lang.t("home.wage"), wage_l, func(dv: int) -> void:
 		var wage := clampi(world().wage + dv, 4, 30)
 		if wage != world().wage:
 			world().wage = wage

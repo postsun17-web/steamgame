@@ -357,6 +357,8 @@ func _refresh_build() -> void:
 	elif def.farm != "":
 		sprite = def.sprite + "_2"
 	map.show_ghost(sprite, o.x, o.y, ok)
+	if def.id == "market" and err == "":
+		map.market_preview.show_at(w,o)
 	if def.radius_service != "" and def.radius > 0:
 		map.show_range(o.x, o.y, n, def.radius)
 	if err == "":
@@ -369,6 +371,8 @@ func _refresh_build() -> void:
 		hint.emit(Lang.t("err.no_funds"), false)
 	else:
 		var text := Lang.t("hint.cost", [def.name_key(), w.cost_of(def)])
+		if def.id == "market":
+			text += "\n" + Lang.t("market.preview")
 		if def.needs_road and not _would_touch_road(o):
 			text += "\n" + Lang.t("hint.no_road_near")
 		hint.emit(text, true)

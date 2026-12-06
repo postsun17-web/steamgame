@@ -116,8 +116,6 @@ func _settle(w: World, chapter: int) -> void:
 func _develop(w: World, chapter: int, m: int) -> void:
 	# Supply the growing town with food, exporting textiles to fund new work.
 	if m == 3:
-		if chapter == 5:
-			_place(w, "plaza", w.start)
 		for i in 3:
 			_place(w, "tower", w.start)
 		for kind in ["firehouse", "market", "clinic", "guardpost", "foodstore", "tradepost", "weaver", "weaver"]:
@@ -129,6 +127,12 @@ func _develop(w: World, chapter: int, m: int) -> void:
 	if m > 5 and m % 3 == 0:
 		for kind in ["ranch", "market", "weaver", "tradepost", "lumber"]:
 			_place(w, kind, w.start)
+	if chapter == 2:
+		# Keep families in town and sell only the timber above the building reserve.
+		w.wage = 24
+		w.tax_rate = 2
+		if m >= 5:
+			TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, 100)
 	if chapter < 3:
 		return
 	if m == 2:
@@ -138,8 +142,7 @@ func _develop(w: World, chapter: int, m: int) -> void:
 		_place(w, "lumber", w.start)
 		_place(w, "lumber", w.start)
 	if m > 3:
-		var special := {4:"shipyard", 5:"plaza"}
-		var kind := str(special[chapter])
+		var kind := "shipyard"
 		if MissionSys.value(w, ["build", kind, 1]) == 0:
 			_place(w, kind, w.start)
 	if chapter == 4:
@@ -148,40 +151,24 @@ func _develop(w: World, chapter: int, m: int) -> void:
 		for ship: Dictionary in w.ships:
 			if ship["dest"] == "":
 				TradeSys.assign(w, ship["id"], "yangzhou" if ship["id"] % 2 else "guangzhou")
-	if chapter == 5:
-		# Unload building stone before filling all of the incoming capacity with rice.
-		if m < 10:
-			TradeSys.set_policy(w, "rice", TradeSys.MODE_NONE, 0)
-		else:
-			TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 500)
-		if w.stock("stone") >= 12 and MissionSys.value(w, ["build", "tower", 1]) < 8:
-			_place(w, "tower", MilitarySys.raid_goal(w))
-		if w.festivals < 2:
-			w.hold_festival()
-		if CourtSys.can_deliver(w):
-			CourtSys.deliver(w)
 
 
 func _play(id: String, chapter: int) -> bool:
 	var w := Scenario.new_game(CampaignDB.start_opts(id, "Campaign"))
 	var pilot: Governor = null
-	if w.setting_id == "korea_silla" and chapter != 3:
+	if w.setting_id == "korea_silla" and chapter in [1, 2, 4]:
 		_settle(w, chapter)
 	else:
 		pilot = Governor.new(w)
 	for m in MissionSys.months_left(w):
 		if pilot == null:
-			if (chapter != 5 or m >= 56) and int(w.civic.get("done", 0)) < chapter:
+			if int(w.civic.get("done", 0)) < chapter:
 				CivicSys.order(w, 0)
-			if chapter == 5 and m > 35:
-				w.wage = 30
-				w.tax_rate = 0
-				if m == 36:
-					for i in 28:
-						_place(w, "house", w.start)
 			_develop(w, chapter, m)
 		else:
 			pilot.act(m)
+		if MissionSys.can_advance_event(w):
+			MissionSys.advance_event(w)
 		for tick in Balance.DAYS_PER_MONTH * Balance.TICKS_PER_DAY:
 			if pilot != null and tick % (Balance.TICKS_PER_DAY * 5) == 0:
 				pilot.supplies()

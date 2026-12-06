@@ -188,7 +188,7 @@ static func order(w: World, action: int, target: int = 0, terms: int = 0) -> boo
 			else:
 				jobs.push_front(q)
 		"china":
-			_depot(w, target).take("rice", q.qty)
+			preload("res://src/sim/household.gd").withdraw(w, _depot(w, target), "rice", q.qty)
 			jobs.append(q)
 		"japan":
 			# Workshops must deliver at maturity, not when signing.
@@ -200,7 +200,7 @@ static func order(w: World, action: int, target: int = 0, terms: int = 0) -> boo
 ## Never refund a partial unloading or a completed contract.
 static func can_cancel(w: World, target: int) -> bool:
 	var q := _find(w, target)
-	if q.is_empty() or q.days <= 0:
+	if q.is_empty() or q.days <= 0 or q.get("relief",false):
 		return false
 	if _nation(w) == "japan" or q.qty == 0:
 		return true
@@ -268,6 +268,8 @@ static func daily(w: World) -> void:
 		q.days = maxi(0, int(q.days) - 1)
 		if q.days > 0:
 			continue
+		if q.get("relief",false):
+			preload("res://src/sim/relief_sys.gd").arrive(w,q)
 		if q.rice > 0:
 			if nation == "china" and q.a == 0:
 				var source := _depot(w,q.target)

@@ -7,6 +7,48 @@ var _merchants := -1
 var _warships := -1
 
 
+## A skiff leaves a broken trail of foam. Moored ships have only a few
+## glints on either side of their hull. Keep the pixels on open water.
+class Wake extends Node2D:
+	var sea: World
+	var frame := -1
+	var axis := Vector2.ZERO
+	var speed := 0.0
+
+	func update_water(w: World, t: float, direction: Vector2, stroke: float) -> void:
+		var now := floori(t*0.75)
+		if now == frame:
+			return
+		frame = now
+		sea = w
+		axis = direction
+		speed = stroke
+		queue_redraw()
+
+	func _draw() -> void:
+		var moored := axis == Vector2.ZERO
+		var at := (get_parent() as Sprite2D).position
+		var motion := absf(speed)
+		if not moored and motion < 0.08:
+			return
+		for side in [-1,1]:
+			for i in (3 if moored else 6):
+				var k := (i*4+frame%4)
+				var q := Vector2(side*(15+k),5-k/3)
+				if not moored:
+					var trail := axis*signf(-speed)
+					q = trail*(7+k)+trail.orthogonal()*side*(5+k*0.46)
+					q.y *= 0.5
+				q = q.round()
+				var tile := Iso.to_tile(at+q)
+				if not sea.inb(tile.x,tile.y) or not Terrain.is_water(sea.terrain_at(tile.x,tile.y)):
+					continue
+				if sea.road_at(tile.x,tile.y)!=0 or sea.building_at(tile.x,tile.y)!=null:
+					continue
+				var strength := 0.4 if moored else motion*(0.84-k*0.028)
+				draw_rect(Rect2(q,Vector2(2+(i+frame)%4,1)),Color(0.78,1,0.94,strength))
+
+
 func day(w: World) -> void:
 	var n := 0
 	var navy := 0
@@ -130,9 +172,13 @@ func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictio
 	sp.centered = false
 	sp.offset = -Assets.anchor(key) - Vector2(0,Iso.HH)
 	layer.add_child(sp)
+	var wake := Wake.new()
+	wake.name = "Wake"
+	wake.show_behind_parent = true
+	sp.add_child(wake)
 	var first := path[0] if kind == "boat" else path[-2]
 	var last: Vector2i = path.back() if kind == "boat" else first
-	lanes.append({"id":id,"sprite":sp,"pier":b.id,"merchant":kind == "ship","warship":kind == "warship",
+	lanes.append({"id":id,"sprite":sp,"wake":wake,"pier":b.id,"merchant":kind == "ship","warship":kind == "warship",
 		"from":Iso.centre(first.x,first.y),"to":Iso.centre(last.x,last.y),"phase":float(b.id)*2.4})
 
 
@@ -148,3 +194,4 @@ func animate(w: World, layer: Node2D, alpha: float, cast: Color) -> void:
 		var progress := 0.5 - 0.5*cos(t*0.024+phase)
 		sp.position = (a.lerp(z,progress)+Vector2(0,sin(t*0.32+phase)*0.75)).round()
 		sp.self_modulate = cast
+		lane.wake.update_water(w,t+phase,((z-a)*Vector2(1,2)).normalized(),sin(t*0.024+phase))

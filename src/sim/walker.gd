@@ -2,7 +2,7 @@ class_name Walker
 extends RefCounted
 ## One person (or group) moving along the roads. Plain data: WalkerSys moves it.
 
-enum Kind { ROAMER, IMMIGRANT, EMIGRANT, PORTER, BUYER, STROLLER }
+enum Kind { ROAMER, IMMIGRANT, EMIGRANT, PORTER, BUYER, STROLLER, SHOPPER }
 enum State { OUT, BACK }
 
 var id: int = 0

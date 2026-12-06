@@ -150,6 +150,15 @@ static func _wreck(w: World, list: Array[Building], n: int, fx_kind: String) -> 
 
 static func strike(w: World) -> void:
 	var kind := str(w.disaster.get("kind", ""))
+	# Take the footprint before removal. A destroyed home is no longer a
+	# delivery address; aid goes to occupied homes beside the actual damage.
+	var previous := w.buildings.duplicate()
+	var residents := {}
+	var damage: Array[Vector2] = []
+	if kind == "epidemic":
+		for b: Building in previous.values():
+			if b.def.is_house():
+				residents[b.id] = b.pop
 	var sev: float = float(w.disaster.get("factor", 1.0)) * [0.7, 1.0, 1.3][clampi(w.difficulty, 0, 2)]
 	w.disaster = {}
 	if kind == "typhoon" or kind == "flood" or kind == "quake":
@@ -171,6 +180,8 @@ static func strike(w: World) -> void:
 					b.grow *= 1.0 - minf(0.95, 0.6 * sev)
 				elif b.def.is_depot() and b.def.store_food > 0 and not b.def.unique:
 					var spoil := int(b.stored("rice") * minf(0.5, 0.15 * sev))
+					if spoil > 0:
+						damage.append(b.centre())
 					lost += b.take("rice", spoil)
 		"drought":
 			var months := int(roundf(3.0 * sev))
@@ -191,6 +202,22 @@ static func strike(w: World) -> void:
 			lost = _great_fire(w, int(roundf(5.0 * sev)))
 	w.post("bad" if lost > 0 else "info", "notice.dis." + kind, [lost], Vector2i(-1, -1))
 	w.log_chronicle("chron.dis", ["dis." + kind])
+	if lost < int(preload("res://src/sim/relief_sys.gd").MINIMUM.get(kind, 1 << 30)):
+		return
+	for b: Building in previous.values():
+		if not w.buildings.has(b.id):
+			damage.append(b.centre())
+	var affected := {}
+	for b: Building in w.buildings.values():
+		if not b.def.is_house() or b.pop <= 0:
+			continue
+		if int(residents.get(b.id, b.pop)) > b.pop:
+			affected[b.id] = true
+		for site in damage:
+			if b.centre().distance_squared_to(site) <= 64.0:
+				affected[b.id] = true
+				break
+	preload("res://src/sim/relief_sys.gd").after_strike(w,kind,lost,affected)
 
 
 ## The blaze starts where the risk is highest and takes the neighbours with it.

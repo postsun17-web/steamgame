@@ -15,7 +15,7 @@ b.lumber.desc	近くの森で木を伐り、木材にします。
 b.quarry	採石場
 b.quarry.desc	岩山から石材を切り出します。
 b.market	市場
-b.market.desc	商人が道を巡り、家々に食糧を売り歩きます。食糧は穀物倉と食糧倉から仕入れます。
+b.market.desc	住民が食料を買いに来ます。隣は騒がしく、道沿いに3～8マスが便利です。
 b.warehouse	倉庫
 b.warehouse.desc	木材や石材などの物資を保管します。
 b.well	井戸
@@ -109,7 +109,7 @@ b.orchard.desc	梨や柿などの果物を育て、10月に収穫します。食
 b.ranch	牧場
 b.ranch.desc	牛や豚を飼い、肉を生産します。
 b.fishmarket	魚市場
-b.fishmarket.desc	水辺に立つ小さな市です。商人が魚だけを仕入れ、家々に売り歩きます。
+b.fishmarket.desc	近隣の住民が魚を買いに来る水辺の市です。
 b.foodstore	食糧倉
 b.foodstore.desc	米、魚、肉、果物を種類を問わず保管します。
 b.ironmine	鉄鉱山
@@ -125,9 +125,9 @@ b.weaver.desc	麻と繭から織物を織ります。瓦葺きの家からは住
 b.papermill	紙漉き工房
 b.papermill.desc	水辺で木材から紙を漉きます。書庫が毎月紙を使います。
 b.shop	商店
-b.shop.desc	商人が織物と陶磁器を家々に売り歩きます。売れるたびに町の収入になります。
+b.shop.desc	住民が布や陶器を買います。売上で仕入れと賃金を賄います。
 b.tavern	酒場
-b.tavern.desc	女将が近所を回って客を迎えます。民心が上がり、酒代が町の収入になります。
+b.tavern.desc	女将が近所を巡ります。娯楽で民心が高まります。
 b.depot	大倉庫
 b.depot.desc	大量の物資を一か所に保管します。
 b.reservoir	貯水池
@@ -141,7 +141,7 @@ b.firehouse.desc	火消しが道を巡り、通りかかった建物の火災の
 b.guardpost	見回り番所
 b.guardpost.desc	見回り役が道を巡って近所を守ります。瓦葺きの家への発展に必要で、盗人も減ります。
 b.taxoffice	徴税所
-b.taxoffice.desc	役人が家々を回って税を漏れなく徴収します。役人が訪れた家は税を30%多く納めます。
+b.taxoffice.desc	徴税人が訪問した家では実際の賃金に対する税を全額徴収します。
 b.roadoffice	道路管理所
 b.roadoffice.desc	周囲10マスの道を手入れします。その道では人も荷も速く移動できます。
 b.school	学堂

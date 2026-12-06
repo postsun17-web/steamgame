@@ -139,6 +139,17 @@ func _guide() -> void:
 	caption.add_child(UI.ink(Lang.t("folio." + nation) + "    ·    " + Lang.t(SettingDB.name_key(world.setting_id)), 17, true))
 	caption.add_child(UI.ink_text(Lang.t("folio." + nation + ".hint") + " " + Lang.t("civic." + world.setting_id), 535, 15))
 	list.add_child(cover)
+	var landing: Dictionary = world.flags.get("first_landing",{})
+	if landing.has("args"):
+		list.add_child(UI.heading(Lang.t("landing.title"),16))
+		list.add_child(UI.text(Lang.t("landing.first",landing.args),690,14))
+		list.add_child(UI.text(Lang.t("landing.shop",landing.receipt) if landing.has("receipt") else Lang.t("landing.wait"),690,14,UI.DIM))
+	if world.relief.get("status","")=="active":
+		var r := world.relief
+		if r.get("transit",false):
+			list.add_child(UI.text(Lang.t("relief.transit",[r.order_key,r.cargo,r.homes.size(),r.left]),690,14,UI.YELLOW))
+		else:
+			list.add_child(UI.text(Lang.t("rescue.progress",[r.sent,r.homes.size(),r.rice,r.left]),690,14,UI.YELLOW))
 	_progress(list, world, ["civic",maxi(1, CampaignDB.number(world.mission))])
 	var badge := "honour." + world.setting_id
 	list.add_child(UI.text(Lang.t(badge) + "   ·   " + Lang.t(badge + ".desc"),690,14,UI.accent()))

@@ -273,7 +273,10 @@ static func _log(w: World,d: Dictionary,what: String,spec: String="") -> void:
 static func _advance(w: World,d: Dictionary) -> void:
 	d.streak = mini(2,d.streak+1) if d.base==3 else 0
 	d.upkeep = monthly_fee(w,d.spec)
-	d.income = d.earned
+	# Attribute each family's fractional payment to its own neighbourhood.
+	var receipts := float(d.get("tax_carry",0.0))
+	d.income = d.earned + floori(receipts)
+	d.tax_carry = receipts - floori(receipts)
 	d.earned = 0
 	if d.build>0:
 		d.build -= 1
@@ -339,29 +342,6 @@ static func service_days(w: World,source: int,house: int,kind: String) -> int:
 			return roundi(Balance.SERVICE_DAYS*1.2)
 	return Balance.SERVICE_DAYS
 
-static func bonus_tax(w: World) -> int:
-	var total := 0
-	var factor := w.tax_rate / float(Balance.BASE_TAX_RATE) * (1.0+w.bonus("admin"))
-	for d: Dictionary in w.districts.values():
-		if d.bad>=2 or not d.active or d.spec=="" or d.spec in ["port","ship"]:
-			continue
-		var rate := 0.1 if d.stage==5 else 0.0
-		if d.spec in ["merchant","bazaar"]:
-			rate += 0.15
-		if d.spec=="pottery":
-			rate += 0.12
-		if rate<=0:
-			continue
-		var tax := 0.0
-		for id in d.homes:
-			var b: Building = w.buildings[id]
-			if d.spec!="pottery" or b.stored("pottery")>0:
-				tax += b.pop*HousingDB.tax(b.tier)*(1.0+Balance.TAX_OFFICE_BONUS if b.svc.has("tax") else 1.0)
-		var bonus := roundi(tax*factor*rate)
-		d.income += bonus
-		total += bonus
-	return total
-
 ## One local dock handles each civic landing, even when many streets share it.
 static func arrival(w: World,action: int,pay: int) -> int:
 	refresh(w)
@@ -397,15 +377,26 @@ static func arrival(w: World,action: int,pay: int) -> int:
 
 ## One local voice per specialised street. Its seed is independent of the simulation RNG.
 static func _story(w: World,d: Dictionary) -> void:
-	if d.due>=0 and w.months>=d.due and d.active and d.stage>=3 and d.bad==0:
-		d.due = -1
-		w.earn(90,"commerce")
-		d.income += 90
-		_remember(w,d,"invest")
+	# The calendar turns before district accounting, but w.months advances
+	# afterwards. Check the calendar as well so December loans settle in March.
+	var calendar := w.year*12 + w.month-1
+	if d.due>=0 and (w.months>=d.due or calendar>=int(d.get("promised",1<<30))):
+		var reason := "idle" if not d.active else ("small" if d.stage<3 else ("warning" if d.bad>0 else ""))
+		if reason=="":
+			d.due = -1
+			d.promise = "paid"
+			w.earn(90,"commerce")
+			d.income += 90
+			_remember(w,d,"repaid",[90])
+		elif d.get("promise","")!=reason:
+			d.promise = reason
+			_remember(w,d,"delay",["promise."+reason])
 	if d.spec=="" or d.petition!=0 or w.months<3 or not w.decision.is_empty() or w.months<int(w.flags.get("district_next",0)):
 		return
 	var seed_id := absi(hash("%s/%d/%d" % [w.setting_id,w.map_seed,d.id]))
-	var role := "food" if d.food<80 else ("festival" if d.spec in ["life","school","inn","office"] else "shop")
+	var role := "festival" if d.spec in ["life","school","inn","office"] else "shop"
+	if w.setting_id=="korea_silla":
+		role = "investment"
 	var o := {"seed":seed_id,"female":seed_id%2==0,"age":26+seed_id%31}
 	OfficerSys.assign_portrait(w,o)
 	d.petition = 1
@@ -415,20 +406,22 @@ static func _story(w: World,d: Dictionary) -> void:
 
 static func describe(w: World) -> Dictionary:
 	var q := w.decision
-	return {"title":["district.ask.title",[]],"text":["district.ask."+str(q.request),[q.place]],
+	var key := "promise.ask" if q.request in ["investment","food"] else "district.ask."+str(q.request)
+	return {"title":["district.ask.title",[]],"text":[key,[q.place]],
 		"choices":[{"label":["district.ask.yes",[]],"cost":60,"need":{},"ok":w.districts.has(str(q.market)) and EventSys.affordable(w,60,{})},
 			{"label":["district.ask.no",[]],"cost":0,"need":{},"ok":true}]}
 
-static func _remember(w: World,d: Dictionary,kind: String) -> void:
+static func _remember(w: World,d: Dictionary,kind: String,extra: Array = []) -> void:
 	var key := "district.person."+kind
 	var args := [OfficerSys.tag(d.patron),_tag(w,d)]
+	args.append_array(extra)
 	w.log_chronicle(key,args)
 	d.log.append([w.year,w.month,key,args])
 	if d.log.size()>12:
 		d.log.pop_front()
-	if kind=="invest":
+	if kind in ["repaid","delay"]:
 		var m: Building = w.buildings[d.id]
-		w.post("good",key,args,Vector2i(m.x,m.y))
+		w.post("good" if kind=="repaid" else "warn",key,args,Vector2i(m.x,m.y))
 
 static func answer(w: World,c: int) -> Dictionary:
 	var d: Dictionary = w.districts.get(str(w.decision.market),{})
@@ -436,22 +429,21 @@ static func answer(w: World,c: int) -> Dictionary:
 		return {}
 	d.petition = 2
 	if c!=0 or not EventSys.affordable(w,60,{}):
+		d.promise = "declined"
 		_remember(w,d,"decline")
-		return {"text":["district.ask.later",[]],"fx":{}}
+		return {"text":["promise.declined",[]],"fx":{}}
 	w.spend(60,"commerce")
 	d.due = w.months+3
+	d.promised = w.year*12+w.month-1+3
+	d.promise = "pending"
 	var fx := {"money":-60}
 	match w.decision.request:
-		"food":
-			var m: Building = w.buildings[d.id]
-			var qty := m.add("rice",30)
-			if qty>0:
-				fx.goods = {"rice":qty}
 		"festival":
 			w.sentiment = minf(100,w.sentiment+3)
 			fx.mood = 3
 		"shop":
 			w.materials += 4
 			fx.materials = 4
-	_remember(w,d,"fund")
-	return {"text":["district.ask.thanks",[]],"fx":fx}
+	var date := "%d.%02d" % [int(d.promised)/12,int(d.promised)%12+1]
+	_remember(w,d,"pledged",[date,60,90])
+	return {"text":["promise.accepted",[date,90]],"fx":fx}

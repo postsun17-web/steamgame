@@ -158,6 +158,8 @@ var road_version: int = 0
 var comp: PackedInt32Array           # road connected-component labels
 var comp_version: int = -1
 var layout_dirty: bool = true        # desirability / well coverage need a recompute
+var relief: Dictionary = {}
+var accounts: Dictionary = {}
 var labor_dirty: bool = true
 var undo_stack: Array[Dictionary] = []
 var sandbox: bool = false
@@ -322,7 +324,7 @@ func take_stock(good: String, amount: int) -> int:
 	for b in depots:
 		if left <= 0:
 			break
-		left -= b.take(good, left)
+		left -= preload("res://src/sim/household.gd").withdraw(self, b, good, left)
 	return amount - left
 
 
@@ -493,6 +495,15 @@ func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool
 		b.unit = "spear"
 	mil_dirty = true
 	_register_building(b)
+	if preload("res://src/sim/household.gd").private_firm(b):
+		var address := "%s/%d/%d" % [def_id,x,y]
+		var saved: Dictionary = accounts.get("proprietors",{})
+		if saved.has(address):
+			b.ledger = saved[address]
+			saved.erase(address)
+			preload("res://src/sim/household.gd").reopen(b)
+		else:
+			preload("res://src/sim/household.gd").open(b)
 	refresh_access(b)
 	layout_dirty = true
 	labor_dirty = true
@@ -587,7 +598,7 @@ func hold_festival() -> bool:
 		if left <= 0:
 			break
 		for g in Goods.FOODS:
-			left -= b.take(g, left)
+			left -= preload("res://src/sim/household.gd").withdraw(self, b, g, left)
 	sentiment = clampf(sentiment + Balance.FESTIVAL_SENTIMENT, 0.0, 100.0)
 	festival_cd = Balance.FESTIVAL_COOLDOWN_MONTHS
 	festivals += 1
@@ -625,6 +636,8 @@ func remove_building(b: Building, refund: float = Balance.REFUND_RATIO) -> void:
 	for j in b.def.size:
 		for i in b.def.size:
 			bmap[(b.y + j) * w + b.x + i] = 0
+	if preload("res://src/sim/household.gd").private_firm(b):
+		preload("res://src/sim/household.gd").close_firm(self,b)
 	buildings.erase(b.id)
 	District.remove(self,b)
 	if b.def.is_depot():
@@ -701,6 +714,7 @@ func remove_road(x: int, y: int) -> void:
 
 
 func _road_changed(x: int, y: int) -> void:
+	layout_dirty = true
 	road_version += 1
 	district_dirty = true
 	mil_dirty = true
@@ -870,6 +884,7 @@ func recompute_layout() -> void:
 	for k in w * h:
 		if pol[k] != 0:
 			des[k] -= pol[k]
+	HousingSys.apply_market_access(self)
 
 
 ## Adds one (or sets a flag) on every tile within `r` of a footprint.
@@ -968,10 +983,12 @@ func _new_day() -> void:
 	EconomySys.daily(self)
 	if district_dirty:
 		District.refresh(self)
+	preload("res://src/sim/household.gd").daily(self)
 	HousingSys.daily(self)
 	PopulationSys.daily(self)
 	MilitarySys.daily(self)
 	DisasterSys.daily(self)
+	preload("res://src/sim/relief_sys.gd").daily(self)
 	EventSys.daily(self)
 	TradeSys.daily(self)
 	CivicSys.daily(self)
@@ -1045,7 +1062,7 @@ func to_dict() -> Dictionary:
 		if not s.dead:
 			sl.append(s.to_dict())
 	return {
-		"version": SAVE_VERSION,
+		"version": SAVE_VERSION, "relief": relief.duplicate(true), "accounts": accounts.duplicate(true),
 		"setting": setting_id, "mode": mode, "difficulty": difficulty, "city": city_name,
 		"map_kind": map_kind, "map_seed": map_seed, "sandbox": sandbox,
 		"w": w, "h": h, "terrain": terrain, "fert": fert, "nat": nat, "road": road,
@@ -1077,6 +1094,8 @@ func to_dict() -> Dictionary:
 static func from_dict(d: Dictionary) -> World:
 	d = SaveMigrate.upgrade(d)
 	var wd := World.new()
+	wd.relief = d.get("relief", {}).duplicate(true)
+	wd.accounts = d.get("accounts", {}).duplicate(true)
 	wd.setting_id = d.get("setting", "korea_silla")
 	wd.mode = d.get("mode", "free")
 	wd.difficulty = d.get("difficulty", 1)

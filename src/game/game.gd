@@ -25,6 +25,7 @@ var selected_ship := -1
 
 var _acc: float = 0.0
 var _months_since_autosave: int = 0
+var _night_skip: Button
 
 
 func _init(w: World) -> void:
@@ -44,6 +45,7 @@ func _ready() -> void:
 	add_child(tools)
 	hud = Hud.new(self)
 	add_child(hud)
+	map.festival.changed.connect(_night_controls)
 	world.month_passed.connect(_on_month)
 	world.squad_removed.connect(func(s: Squad) -> void:
 		if s == selected_squad:
@@ -85,6 +87,10 @@ func toggle_pause() -> void:
 
 
 func _process(delta: float) -> void:
+	if map.festival.active:
+		if not is_instance_valid(_night_skip):
+			_night_controls(true)
+		_night_skip.visible = not modal and tools.mode == BuildTools.Mode.SELECT and map.overlay=="none"
 	if modal or speed() == 0:
 		map.alpha = minf(_acc, 1.0)
 		return
@@ -97,6 +103,23 @@ func _process(delta: float) -> void:
 	if _acc > 1.0:
 		_acc = 1.0
 	map.alpha = _acc
+
+
+func _night_controls(active: bool) -> void:
+	if is_instance_valid(_night_skip):
+		_night_skip.queue_free()
+	_night_skip = null
+	if not active:
+		return
+	var text := Lang.t("festival.night")+"    ·    "+Lang.t("festival.skip")+"   Esc"
+	_night_skip = UI.button(text,map.festival.skip)
+	_night_skip.name = "SkipFestivalNight"
+	_night_skip.add_theme_color_override("font_color",UI.GOLD)
+	_night_skip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_night_skip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_night_skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_night_skip.offset_bottom = -96
+	hud.root.add_child(_night_skip)
 
 
 func _on_month() -> void:
@@ -218,7 +241,10 @@ func cancel(open_menu: bool = false) -> void:
 func _key(k: InputEventKey) -> bool:
 	match k.keycode:
 		KEY_ESCAPE:
-			cancel(true)
+			if map.festival.active and tools.mode == BuildTools.Mode.SELECT and map.overlay=="none":
+				map.festival.skip()
+			else:
+				cancel(true)
 		KEY_SPACE, KEY_P:
 			toggle_pause()
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:

@@ -16,8 +16,8 @@ var _curbs: Array[Stall] = []
 var _clock := 0.0
 var _frame := -1
 var _next_refresh := true
-var _festival_count := -1
-var _festival_end := -1.0
+var _festive := false
+var _show_time := 0.0
 var _roads := -1
 var _day := -1
 var _focus_id := 0
@@ -34,8 +34,7 @@ func reset(w: World) -> void:
 	_tiers.clear()
 	_rises.clear()
 	_clear_travellers()
-	_festival_count = w.festivals
-	_festival_end = -1.0
+	_festive = false
 	_next_refresh = true
 	_focus_id = -1
 	focus(w,null)
@@ -43,6 +42,53 @@ func reset(w: World) -> void:
 
 func invalidate() -> void:
 	_next_refresh = true
+
+
+func celebrate(active: bool, seconds: float) -> void:
+	if _festive != active:
+		_festive = active
+		invalidate()
+	_show_time = seconds
+
+
+static func trade_activity(b: Building) -> float:
+	var sales := maxf(float(b.ledger.get("today_sales",0.0)),float(b.ledger.get("sales",0.0)))
+	return clampf(sales / 120.0,0.0,1.0)
+
+
+## The existing ambience mixer cross-fades these local targets. Sample the shoreline
+## around the listener, not the fraction of water on the whole map.
+func ambience(w: World, camera: Vector2, zoom: float, festival: bool) -> Dictionary:
+	var ear := Iso.to_ground(camera)
+	var depth := clampf(zoom/2.0,0.25,1.0)
+	var crowd := 0.0
+	var harbor := 0.0
+	for id in _operating:
+		var b: Building = w.buildings.get(id)
+		if b == null or not _working(b):
+			continue
+		var distance := ear.distance_to(b.centre())
+		var gain := 1.0-smoothstep(1.0,13.0,distance)
+		if b.def_id=="dock":
+			harbor = maxf(harbor,gain*0.24)
+			continue
+		var d: Dictionary = w.districts.get(str(id),{})
+		if not d.get("active",false) or int(d.get("bad",0))>=2:
+			continue
+		var trade := 0.12+0.045*int(d.get("stage",1))+0.28*trade_activity(b)
+		crowd = maxf(crowd,gain*(trade+0.25 if festival else trade))
+	if festival:
+		for entry in _fronts.values():
+			var p: Building = entry.building
+			if p.def.effect=="festival" and p.has_road and not p.paused and not p.closed:
+				crowd = maxf(crowd,0.56*(1.0-smoothstep(1.0,14.0,ear.distance_to(p.centre()))))
+	var wet := 0.0
+	for y in range(-6,7,2):
+		for x in range(-6,7,2):
+			var tile := Vector2i(ear.floor())+Vector2i(x,y)
+			if w.inb(tile.x,tile.y) and Terrain.is_water(w.terrain_at(tile.x,tile.y)):
+				wet += 1.0/(1.0+0.08*(x*x+y*y))
+	return {"market":minf(0.85,crowd*depth),"sea":minf(0.72,wet*0.026+harbor)*lerpf(0.52,1.0,depth)}
 
 
 func on_notice(_kind: String, key: String, _args: Array, _tile: Vector2i) -> void:
@@ -142,7 +188,7 @@ func _traffic(w: World, layer: Node2D) -> void:
 			_curbs.append(curb)
 			occupied[h.access] = true
 			limit -= 1
-		var count := mini(homes.size(),mini(3,stall.stage-1)+(2 if stall.festival else 0))
+		var count := mini(homes.size(),mini(3,stall.stage-1)+stall.customers+(2 if stall.festival else 0))
 		var roles := [Roles.WOMAN,Roles.CHILD,Roles.VENDOR,Roles.CITIZEN,Roles.FARMER]
 		for i in count:
 			var h: Building = w.buildings.get(int(homes[(i+m.id)%homes.size()]))
@@ -217,9 +263,10 @@ func _sync(w: World, layer: Node2D, day: int) -> void:
 		var open := b.has_road and not b.paused and not b.closed
 		if not stall.plaza:
 			open = _working(b) and bool(d.get("active",false))
-		var festive := _clock < _festival_end and open
+		var festive := _festive and open
+		var customers := ceili(trade_activity(b)*2.0) if open and not stall.plaza else 0
 		var key := [d.get("stage",1), d.get("spec",""), int(d.get("bad",0))>=2 or not open,
-			festive, delay>=0 and delay<8, d.get("dock",0), hash(d.get("homes",[])), b.access, d.is_empty()]
+			festive, delay>=0 and delay<8, d.get("dock",0), hash(d.get("homes",[])), b.access, d.is_empty(),customers]
 		if key == entry.key:
 			continue
 		entry.key = key
@@ -228,6 +275,7 @@ func _sync(w: World, layer: Node2D, day: int) -> void:
 		stall.dormant = key[2]
 		stall.festival = festive
 		stall.arrival = key[4]
+		stall.customers = customers
 		stall.visible = festive if stall.plaza else not d.is_empty()
 		stall.queue_redraw()
 		rebuild = true
@@ -244,17 +292,10 @@ func animate(w: World, layer: Node2D, alpha: float, cast: Color, normal: bool) -
 	_clock = (w.tick+alpha)/Balance.TICKS_PER_SECOND
 	_refresh_connections(w)
 	var today := w.months*Balance.DAYS_PER_MONTH+w.day
-	if _festival_count != w.festivals:
-		_festival_count = w.festivals
-		_festival_end = _clock + 10.0
-		_next_refresh = true
-	if _festival_end>=0 and _clock>=_festival_end:
-		_festival_end = -1
-		_next_refresh = true
 	if _next_refresh or today != _day or w.road_version != _roads:
 		_sync(w,layer,today)
 	# Keep the number of draw calls independent of render rate. Pause with the simulation.
-	var frame := floori(_clock*7)
+	var frame := floori((_show_time if _festive else _clock)*7)
 	if _frame != frame or mode_changed:
 		_frame = frame
 		for curb in _curbs:

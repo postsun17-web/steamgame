@@ -48,8 +48,17 @@ func run() -> void:
 		D.monthly(w)
 		FinanceSys.monthly(w)
 	d = D.inspect(w,1)
-	check(d.stage == 5 and d.upkeep == 12 and d.income > 0,"landmark and finance")
+	check(d.stage == 5 and d.upkeep == 12 and d.income == 0,"a landmark cannot mint income without paid employment")
+	w.tax_rate = 15
+	EconomySys.assign_labor(w)
+	for day in 30:
+		preload("res://src/sim/household.gd").daily(w)
+	D.monthly(w)
+	FinanceSys.monthly(w)
+	d = D.inspect(w,1)
+	check(d.income > 0 and d.income == int(w.last_ledger.get("tax",0)), "district reports actual wages taxed once")
 	check(D.service_days(w,1,2,"market") == 108,"local service")
+	check(absf(float(d.get("tax_carry",0))) > 0.0001, "fractional district receipts survive month close")
 	var save := w.to_dict()
 	var copy := World.from_dict(bytes_to_var(var_to_bytes(save)))
 	check(D.inspect(copy,1).name == "달우물 장터" and copy.districts["1"].stage == 5,"round trip")

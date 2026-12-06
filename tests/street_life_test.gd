@@ -143,7 +143,7 @@ func _case(view) -> void:
 	w.tick += 3
 	frame.call()
 	_check(porter.position != start,"porter moves after resuming")
-	w.festivals += 1
+	street.celebrate(true,0.0)
 	frame.call()
 	_check(stall.festival and street._curbs.size() > 4,"festival decorations")
 	home.tier += 1
@@ -153,6 +153,7 @@ func _case(view) -> void:
 	_check(not street.visible and not street._curbs[0].visible and stall.self_modulate.a == 0,"overlay hides street art")
 	w.tick += 15*Balance.TICKS_PER_DAY
 	w.day += 15
+	street.celebrate(false,0.0)
 	frame.call()
 	_check(street.visible and street._rises.is_empty() and not stall.festival and not stall.arrival,"effects expire")
 	for level in range(1,6):

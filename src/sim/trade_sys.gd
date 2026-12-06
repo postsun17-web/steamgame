@@ -499,23 +499,34 @@ static func _visitors(w: World) -> void:
 		note(w, "log.visitors", [sold, spent])
 
 
-## The well-off buy what the ships bring: it cheers them, and the sales bring coins.
+## A household buys imported luxuries from a public warehouse only when it
+## has market access and enough savings left to cover staple food.
 static func _comforts(w: World) -> void:
+	const Home = preload("res://src/sim/household.gd")
 	var rich := 0
+	var buyers: Array[Building] = []
 	for b: Building in w.buildings.values():
-		if b.def.is_house() and b.tier >= 4:
+		if b.def.is_house() and b.tier >= 4 and b.pop > 0:
 			rich += b.pop
-	var score := 0.0
-	if rich > 0:
-		var need := int(ceil(rich / 50.0))
-		var coins := 0
-		for g in COMFORTS:
-			var got := w.take_stock(g, need)
-			score += float(got) / float(need)
-			coins += got * int(Goods.PRICE[g])
-		if coins > 0 and not w.sandbox:
-			w.earn(coins, "commerce")
-	w.comforts = score
+			if b.svc.has("market"):
+				Home.open(b)
+				buyers.append(b)
+	w.comforts = 0.0
+	if rich == 0: return
+	var target := ceili(rich / 50.0)
+	for g in COMFORTS:
+		var need := target
+		var price := int(Goods.PRICE[g])
+		for h in buyers:
+			if need <= 0: break
+			var affordable := maxi(0, int((float(h.ledger.cash) - h.pop * 2.0) / price))
+			var got := w.take_stock(g, mini(need, affordable))
+			if got <= 0: continue
+			Home.add(h.ledger, "cash", -got * price)
+			Home.add(h.ledger, "spent", got * price)
+			if not w.sandbox: w.earn(got * price, "commerce")
+			w.comforts += float(got) / target
+			need -= got
 
 
 # =======================================================================================
@@ -674,7 +685,7 @@ static func _come_home(w: World, s: Dictionary) -> void:
 	var extra := 0
 	for g: String in cargo:
 		var n := int(cargo[g])
-		var put := w.give_stock(g, n)
+		var put := preload("res://src/sim/relief_sys.gd").unload(w, s, g, n)
 		landed += put
 		# No room in the storehouses: sold on the quay for what it will fetch.
 		if put < n:

@@ -55,7 +55,7 @@ func _init(world: World) -> void:
 		_fill("plaza", 1)
 	if targets.has("troops"):
 		_fill("barracks", 1)
-	if chapter == 3:
+	if chapter in [3, 5]:
 		var top := w.candidates.duplicate()
 		top.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.charm > b.charm)
 		for role in ["trade", "rites", "works"]:
@@ -159,6 +159,10 @@ func _add(kind: String) -> bool:
 	for i in range(int(foundation.get(key, 0)), plots.size()):
 		var t := plots[i]
 		foundation[key] = i+1
+		# Reserve the nearby jobs for families on the new street. Otherwise
+		# commuters fill the posts before the new households can move in.
+		if w.mission == "china_tang_3" and kind == "house" and avenue != Vector2i.ZERO and t.distance_to(avenue) < 14:
+			continue
 		if ward and kind not in ["market", "clinic", "guardpost", "temple", "school", "garden", "shop", "well"] and t.distance_to(centre) < 8:
 			continue
 		if not reserved.is_empty() and (reserved.has(t) or reserved.has(t + Vector2i(d.size-1, 0)) or reserved.has(t + Vector2i(0, d.size-1)) or reserved.has(t + Vector2i(d.size-1, d.size-1))):
@@ -183,6 +187,12 @@ func _fill(kind: String, count: int) -> void:
 
 # Revisit the construction and trade budget once a month.
 func act(m: int) -> void:
+	# Hakata needs reserve goods, not a large export district. Once basic
+	# services are in place, leave the visitor quota and cash for both stocks.
+	if w.mission == "japan_heian_2" and m in [3, 4]:
+		TradeSys.set_policy(w, "wood", TradeSys.MODE_IMPORT, stock.wood)
+		TradeSys.set_policy(w, "iron", TradeSys.MODE_IMPORT, stock.iron)
+		return
 	if OS.get_cmdline_user_args().has("survey") and m % 10 == 0:
 		survey()
 	if int(w.civic.get("done", 0)) < chapter:
@@ -196,19 +206,22 @@ func act(m: int) -> void:
 		w.wage = 18 if w.sentiment >= 53 else 30
 	else:
 		w.wage = 30
+	if chapter == 5 and m >= 3:
+		# Keep a reserve for the festival and for periods between trade receipts.
+		w.wage = Balance.WAGE_DEFAULT if w.money < 3500 else 20
+		w.tax_rate = 4
 	if w.mission == "japan_edo_3" and m == 4:
 		_grid(27)
-	if w.mission == "china_tang_3" and m >= 10:
-		_fill("tradepost", 18)
-		_fill("weaver", 29)
-		_fill("house", 235)
+	if w.mission == "china_tang_3":
+		_tang(m)
+		return
 	if m == 2 and chapter > 1:
 		_grid(17)
 	if m == 10 and chapter > 1:
 		_grid(23)
 	if m == 24 and chapter == 3:
 		_grid(28)
-	if ward and m >= (20 if w.setting_id == "china_tang" else 2):
+	if ward and m >= 2:
 		_fill("temple", 2)
 		_fill("clinic", 3)
 		_fill("school", 3)
@@ -292,21 +305,19 @@ func act(m: int) -> void:
 		TradeSys.set_policy(w, "rice", TradeSys.MODE_NONE, 0)
 	if chapter == 3 and m >= 14:
 		w.labor_priority.assign(["commerce", "public", "defense", "port", "culture", "industry", "food", "housing"])
-	if ward and m > 20 and w.setting_id != "china_tang":
+	if ward and m > 20:
 		_fill("temple", 10)
 		_fill("school", 10)
 		_fill("clinic", 9)
 		_fill("market", 12)
 	# Move markets onto the new street so the grain shipments stay within reach.
-	if w.mission in ["china_tang_3", "china_ming_3"] and lane != Vector2i.ZERO:
+	if w.mission == "china_ming_3" and lane != Vector2i.ZERO:
 		for b: Building in w.buildings.values():
 			if b.def_id == "market" and not reserved.has(Vector2i(b.x, b.y)):
 				w.demolish(b.x, b.y)
 		TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 990)
 		w.wage = 26 if w.sentiment >= 55 else 30
 		w.tax_rate = 6 if w.sentiment >= 55 else 0
-		if w.mission == "china_tang_3" and m % 12 in [5, 6, 7, 8, 9, 10] and w.money > 4000:
-			w.labor_priority.assign(["commerce", "public", "culture", "food", "industry", "port", "defense", "housing"])
 	if w.mission == "japan_muromachi_3" and m > 33:
 		w.wage = 20
 		w.tax_rate = 8
@@ -330,7 +341,7 @@ func act(m: int) -> void:
 			_fill("well", 15)
 	if targets.has("festival") and w.festivals < targets.festival or targets.has("sentiment") and m >= 20:
 		w.hold_festival()
-	if chapter == 3:
+	if chapter in [3, 5]:
 		if m >= 14 and targets.has("sentiment"):
 			_fill("tavern", 5)
 			_fill("theatre", 3)
@@ -355,8 +366,51 @@ func act(m: int) -> void:
 		CourtSys.deliver(w)
 
 
+# Let the textile workshops finance a granary and compact residential street.
+# Hold back cloth for the shops once the high-tier households move in.
+func _tang(m: int) -> void:
+	w.wage = 27
+	w.tax_rate = 1
+	if m >= 2 and radius < 17:
+		_grid(17)
+	if m >= 4:
+		TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, 170)
+		TradeSys.set_policy(w, "stone", TradeSys.MODE_IMPORT, 40)
+	if m >= 1:
+		_fill("lumber", 5)
+		_fill("weaver", mini(32, m*2 + 5))
+		_fill("tradepost", mini(18, m + 3))
+		_fill("house", mini(235, 80 + m*12))
+	if w.money > 3300 and m >= 5 and radius < 23:
+		_grid(23)
+	if w.money > 2200 and m >= 5:
+		_fill("granary", 2)
+		_fill("well", 10)
+		_fill("ranch", 10)
+		_fill("field", 8)
+		_fill("firehouse", 4)
+		_fill("guardpost", 3)
+		_fill("clinic", 2)
+	if m >= 5 and w.money > 2000 and w.stock("wood") >= 125 and w.stock("stone") >= 20 and lane == Vector2i.ZERO:
+		_lane()
+	if m >= 17 and w.money > 3500:
+		_fill("house", 305)
+	if lane != Vector2i.ZERO:
+		for b: Building in w.buildings.values():
+			if b.def_id in ["market", "shop"] and not reserved.has(Vector2i(b.x, b.y)):
+				w.demolish(b.x, b.y)
+		w.labor_priority.assign(["commerce", "public", "culture", "industry", "port", "food", "defense", "housing"])
+		TradeSys.set_policy(w, "cloth", TradeSys.MODE_EXPORT, 60)
+		TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 990)
+
+
 # Orders are delivered over time. The store must actually hold the grain used.
 func supplies() -> void:
+	# In Yangzhou, place the second order as soon as the first one clears.
+	# Waiting for month-end leaves the granary empty after the market opens.
+	if w.mission == "china_tang_2" and int(w.civic.get("done", 0)) < chapter:
+		CivicSys.order(w, 0)
+		return
 	if chapter == 1 and stock.has("rice") and w.money > 60 or chapter == 2 and targets.has("favor") and w.favor < 60:
 		for b in w.depots:
 			if b.stored("rice") >= 20:
@@ -365,7 +419,8 @@ func supplies() -> void:
 	if lane != Vector2i.ZERO and w.setting_id in ["china_tang", "china_ming"]:
 		for b in w.depots:
 			if b.stored("rice") >= 20:
-				CivicSys.order(w, 0 if w.setting_id == "china_tang" and w.stock("rice") < 1900 and b.def_id == "granary" else 1, b.id, 1 if b.stored("rice") >= 40 else 0)
+				var reserve := w.setting_id == "china_tang" and w.stock("rice") < 1900 and (b.def_id == "granary" or w.stock("rice") >= 900)
+				CivicSys.order(w, 0 if reserve else 1, b.id, 1 if b.stored("rice") >= 40 else 0)
 		return
 	if chapter < 3 or w.money < 1200:
 		return
@@ -426,7 +481,10 @@ func _lane() -> void:
 	var orders := [["temple", 5, 1], ["clinic", 5, -1], ["guardpost", 9, -1], ["school", 7, -1], ["market", 8, 1], ["shop", 10, 1], ["well", 10, -1], ["market", 3, -1], ["market", 3, 1], ["market", 1, 1], ["market", 1, -1]]
 	var small := w.setting_id == "china_tang"
 	if small:
-		orders = [["temple", 6, 1], ["clinic", 4, -1], ["guardpost", 8, -1], ["school", 6, -1], ["market", 13, 1], ["shop", 5, 1], ["well", 10, -3], ["well", 10, 3], ["market", 13, -1]]
+		orders = [["temple", 12, -1], ["clinic", 4, -1], ["guardpost", 8, -1], ["school", 6, -1],
+			["market", 13, 1], ["shop", 11, 1], ["well", 10, -3], ["well", 10, 3],
+			["theatre", 7, 1], ["tavern", 5, 1], ["guardpost", 4, 1], ["firehouse", 3, 1],
+			["tradepost", 1, 1], ["tradepost", 1, -1]]
 	if w.setting_id == "china_ming":
 		orders = [["temple", 12, 1], ["clinic", 12, -1], ["guardpost", 8, -1], ["school", 6, -1], ["market", 7, 1], ["shop", 9, 1], ["well", 9, -1], ["market", 3, -1], ["market", 3, 1], ["market", 1, 1], ["market", 1, -1]]
 	for order in orders:
@@ -435,7 +493,7 @@ func _lane() -> void:
 		var b := a + (dir+side*int(order[2]))*(n-1)
 		w.place(order[0], mini(a.x, b.x), mini(a.y, b.y))
 	var gardens := range(8, 14) if small else range(10, 15)
-	var homes := range(9, 13) if small else range(11, 15)
+	var homes := range(9, 11) if small else range(11, 15)
 	if w.setting_id == "china_ming":
 		gardens = range(8, 12)
 		homes = range(10, 12)

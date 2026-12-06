@@ -91,7 +91,7 @@ func _run() -> void:
 			await _muster()
 		"safeguards":
 			await _save_and_harbor()
-		"folios", "fit", "windows":
+		"households", "folios", "fit", "windows":
 			await _folios()
 		"homes":
 			await _homes()
@@ -170,6 +170,23 @@ func _folios() -> void:
 			var h := g.hud
 			g.set_speed_index(0)
 			await frames(5)
+			if scenario == "households":
+				fast_forward(25)
+				await frames(5)
+				for kind in ["house","market","office"]:
+					for b: Building in w.buildings.values():
+						if b.def_id != kind: continue
+						g.select_building(b)
+						await frames(5)
+						_check(viewport.encloses(h._inspector_scroll.get_global_rect()),"ledger "+kind)
+						if kind == "house": _check(b.ledger.get("spent", 0.0)>0 and b.ledger.get("income",0.0)>0, "paid work and shopping")
+						await shot(kind)
+						g.clear_selection()
+						break
+				h.open_finance()
+				await shot("finance")
+				h._close_sub()
+				return
 			if scenario == "windows":
 				await _window_cycle(g)
 				return

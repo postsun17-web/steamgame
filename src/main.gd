@@ -50,7 +50,7 @@ func _process(delta: float) -> void:
 			game.cam.keys_enabled = not open
 			game.hud.refresh_speed()
 	_sound_t += delta
-	if _sound_t >= 1.0:
+	if _sound_t >= 0.4:
 		_sound_t = 0.0
 		_soundscape()
 
@@ -214,11 +214,7 @@ func start_world(w: World) -> void:
 	if not w.decision.is_empty():
 		_show_decision.call_deferred()
 	_dirty_since_save = false
-	var wet := 0
-	for t in w.terrain:
-		if Terrain.is_water(t):
-			wet += 1
-	_sea = clampf(float(wet) / float(maxi(1, w.terrain.size())) * 2.0, 0.0, 0.4)
+	game.map.festival.changed.connect(_festival_changed)
 	Music.play_setting(w.setting_id)
 	_soundscape()
 	Sfx.play("start")
@@ -443,7 +439,12 @@ func _show_decision() -> void:
 # =======================================================================================
 
 var _sound_t: float = 0.0
-var _sea: float = 0.0
+
+
+func _festival_changed(active: bool) -> void:
+	if active:
+		_dirty_since_save = true
+	_soundscape()
 
 
 ## The mood of the music and the sounds of the place follow what is going on in the city.
@@ -455,13 +456,14 @@ func _soundscape() -> void:
 	var mood := "calm"
 	if raid:
 		mood = "tense"
-	elif w.festival_cd >= Balance.FESTIVAL_COOLDOWN_MONTHS:
+	elif game.map.festival.active:
 		mood = "festive"
 	elif w.pop >= 400:
 		mood = "busy"
 	Music.set_mood(mood)
 	var clear := w.weather == "clear"
-	var amb := {"sea": _sea}
+	var place := game.map.street.ambience(w,game.cam.position,game.cam.zoom.x,game.map.festival.active)
+	var amb := {"sea": place.sea}
 	match w.weather:
 		"rain":
 			amb["rain"] = 0.7
@@ -474,7 +476,9 @@ func _soundscape() -> void:
 		_:
 			amb["wind"] = 0.3 if w.season() == 3 else 0.1
 	if clear and not raid:
-		if w.month >= 3 and w.month <= 6:
+		if game.map.festival.active:
+			amb["crickets"] = 0.18 if w.season()!=3 else 0.0
+		elif w.month >= 3 and w.month <= 6:
 			amb["birds"] = 0.35
 		elif w.month >= 7 and w.month <= 9:
 			amb["crickets"] = 0.25
@@ -482,12 +486,12 @@ func _soundscape() -> void:
 		elif w.month == 10:
 			amb["crickets"] = 0.12
 	if w.weather != "storm" and not raid:
-		amb["market"] = clampf(w.pop / 1200.0, 0.0, 0.4)
+		amb["market"] = place.market
 		if not w.civic.get("jobs", []).is_empty():
 			match SettingDB.nation_of(w.setting_id):
-				"korea": amb["sea"] = minf(0.8, _sea + 0.18)
-				"china": amb["market"] += 0.10
-				"japan": amb["market"] += 0.17
+				"korea": amb["sea"] = minf(0.8, place.sea*1.28)
+				"china": amb["market"] = minf(0.85, place.market*1.12)
+				"japan": amb["market"] = minf(0.85, place.market*1.2)
 	if raid and MilitarySys.enemies(w) > 0:
 		amb["battle"] = 0.7
 	Music.set_ambience(amb)

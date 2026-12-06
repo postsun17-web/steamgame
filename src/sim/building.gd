@@ -2,6 +2,7 @@ class_name Building
 extends RefCounted
 ## One placed building. Plain data: systems in src/sim/ act on it.
 
+var ledger: Dictionary = {}
 var id: int = 0
 var def_id: String = ""
 var def: BuildingDef
@@ -125,6 +126,17 @@ func take(good: String, amount: int) -> int:
 	var n := mini(amount, stored(good))
 	if n > 0:
 		store[good] = stored(good) - n
+		# Direct losses (e.g. a flood) consume public stock first, then consigned lots.
+		if ledger.has("lots") and ledger.lots.has(good):
+			var lots: Dictionary = ledger.lots[good]
+			var excess := -stored(good)
+			for count in lots.values(): excess += int(count)
+			for key in lots.keys():
+				if excess <= 0: break
+				var lost := mini(excess, int(lots[key]))
+				lots[key] -= lost
+				excess -= lost
+				if lots[key] == 0: lots.erase(key)
 	return n
 
 
@@ -136,12 +148,13 @@ func to_dict() -> Dictionary:
 		"cd": cooldown, "wo": walkers_out, "bo": buyer_out, "idl": idle_days,
 		"ins": in_stock, "fr": fire_risk, "cl": closed, "dmg": dmg, "unit": unit,
 		"tier": tier, "pop": pop, "inc": incoming, "svc": svc, "dv": devolve_days, "hd": hungry_days,
-		"miss": missing,
+		"miss": missing, "ledger": ledger.duplicate(true),
 	}
 
 
 static func from_dict(d: Dictionary) -> Building:
 	var b := Building.new()
+	b.ledger = d.get("ledger", {}).duplicate(true)
 	b.id = d["id"]
 	b.def_id = d["def"]
 	b.def = BuildingDB.get_def(b.def_id)

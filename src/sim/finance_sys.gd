@@ -28,38 +28,28 @@ static func coverage(w: World) -> Dictionary:
 
 
 static func monthly(w: World) -> void:
-	var tax := 0.0
+	const Home = preload("res://src/sim/household.gd")
+	Home.monthly(w)
 	var tiers_sum := 0
 	var houses := 0
 	var hungry := 0
-	var fun_pop := 0
 	for b: Building in w.buildings.values():
 		if not b.def.is_house() or b.pop <= 0:
 			continue
-		var t := b.pop * HousingDB.tax(b.tier)
-		if b.svc.has("tax"):
-			t *= 1.0 + Balance.TAX_OFFICE_BONUS
-		tax += t
 		tiers_sum += mini(b.tier, 4)
 		houses += 1
 		if b.hungry_days > 5:
 			hungry += 1
-		if b.svc.has("fun"):
-			fun_pop += b.pop
-	var tax_income := int(roundf(tax * w.tax_rate / float(Balance.BASE_TAX_RATE) * (1.0 + w.bonus("admin"))))
-	var wages := int(roundf(w.employed * w.wage / 10.0))
+	var tax_income := int(w.ledger.get("tax", 0))
+	var wages := -int(w.ledger.get("wage", 0))
 	var upkeep := World.District.upkeep(w)
 	var monuments := 0
 	for b: Building in w.buildings.values():
-		if not b.paused:
+		if not b.paused and not Home.private_firm(b):
 			upkeep += b.def.upkeep
 		if b.def.effect == "monument":
 			monuments += 1
 	if not w.sandbox:
-		tax_income += World.District.bonus_tax(w)
-		w.earn(tax_income, "tax")
-		w.earn(int(roundf(fun_pop * Balance.TAVERN_INCOME)), "commerce")
-		w.spend(wages, "wage")
 		w.spend(upkeep, "upkeep")
 		var owed := w.loan + maxi(0, -w.money)
 		if owed > 0:

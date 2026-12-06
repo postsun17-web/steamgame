@@ -15,7 +15,7 @@ b.lumber.desc	砍伐附近的森林，產出木材。
 b.quarry	採石場
 b.quarry.desc	從岩山開採石材。
 b.market	市集
-b.market.desc	商販沿街行走，挨家挨戶販售糧食。糧食取自穀倉和糧食倉庫。
+b.market.desc	居民步行來買糧。緊鄰市場會受噪音影響，沿路3至8格最方便。
 b.warehouse	倉庫
 b.warehouse.desc	存放木材、石材等物資。
 b.well	水井
@@ -109,7 +109,7 @@ b.orchard.desc	種植梨、柿等水果，10月採收。食物種類多樣，大
 b.ranch	牧場
 b.ranch.desc	飼養牛和豬，產出肉類。
 b.fishmarket	魚市
-b.fishmarket.desc	開在水邊的小市集。商販只批鮮魚，挨家挨戶販售。
+b.fishmarket.desc	附近居民來買魚的水邊集市。
 b.foodstore	糧食倉庫
 b.foodstore.desc	稻米、鮮魚、肉類、水果，各類糧食皆可存放。
 b.ironmine	鐵礦
@@ -125,9 +125,9 @@ b.weaver.desc	用麻和蠶繭織成布匹。自瓦房起，住戶便需要布料
 b.papermill	造紙坊
 b.papermill.desc	在水邊用木材造紙。藏書閣每月都要用紙。
 b.shop	店鋪
-b.shop.desc	商販挨家挨戶販售布匹和陶瓷。每成交一筆，城邑便有一筆進帳。
+b.shop.desc	居民購買布匹和陶瓷。店鋪用銷售收入進貨並支付工資。
 b.tavern	酒肆
-b.tavern.desc	老闆娘走遍街坊招攬客人。可提升民心，酒錢也會成為城邑的收入。
+b.tavern.desc	店主走訪街坊，娛樂使民心上升。
 b.depot	大倉庫
 b.depot.desc	可在一處存放大量物資。
 b.reservoir	蓄水池
@@ -141,7 +141,7 @@ b.firehouse.desc	救火夫沿街巡視，消除所經建築的火災風險。
 b.guardpost	巡防所
 b.guardpost.desc	巡丁沿街巡邏，守護街坊。升級為瓦房的必要條件，並可減少盜賊。
 b.taxoffice	徵稅所
-b.taxoffice.desc	官吏挨家挨戶上門，一戶不漏地徵收賦稅。到訪過的住戶多繳30%的賦稅。
+b.taxoffice.desc	稅吏到訪後按實際工資足額收稅。
 b.roadoffice	路政所
 b.roadoffice.desc	修整周圍十格內的道路。行人與貨物在這些道路上通行更快。
 b.school	學堂

@@ -52,60 +52,28 @@ static func monthly(w: World) -> void:
 # Labour
 # =======================================================================================
 
-## Hands the workforce out by category priority; within a category every workplace gets
-## the same share when there are not enough hands.
+const LocalLabor = preload("res://src/sim/local_labor.gd")
+const COMMUTE_LIMIT := LocalLabor.LIMIT
+
+
 static func assign_labor(w: World) -> void:
-	w.labor_dirty = false
-	var total_pop := 0
-	for b: Building in w.buildings.values():
-		if b.def.is_house():
-			total_pop += b.pop
-	w.pop = total_pop
-	w.workforce = int(total_pop * Balance.WORKER_RATIO)
-	var remaining := w.workforce
-	var jobs := 0
-	var by_cat := {}
-	for b: Building in w.buildings.values():
-		if b.def.workers <= 0:
-			continue
-		jobs += b.def.workers
-		if b.paused or not b.has_road:
-			b.staff = 0
-			continue
-		if not by_cat.has(b.def.cat):
-			by_cat[b.def.cat] = []
-		(by_cat[b.def.cat] as Array).append(b)
-	var cats: Array = w.labor_priority.duplicate()
-	for c in by_cat:
-		if not cats.has(c):
-			cats.append(c)
-	for cat in cats:
-		if not by_cat.has(cat):
-			continue
-		var list: Array = by_cat[cat]
-		var need := 0
-		for b: Building in list:
-			need += b.def.workers
-		if remaining >= need:
-			for b: Building in list:
-				b.staff = b.def.workers
-			remaining -= need
-		else:
-			var ratio := float(remaining) / float(maxi(1, need))
-			var given := 0
-			for b: Building in list:
-				b.staff = int(floor(b.def.workers * ratio))
-				given += b.staff
-			var spare := remaining - given
-			for b: Building in list:
-				if spare <= 0:
-					break
-				if b.staff < b.def.workers:
-					b.staff += 1
-					spare -= 1
-			remaining = 0
-	w.jobs = jobs
-	w.employed = w.workforce - remaining
+	LocalLabor.assign(w)
+
+
+## Returns the actual door-to-door road length, or -1 on a severed route.
+static func commute(w: World, home: Building, job: Building) -> int:
+	return LocalLabor.commute(w,home,job)
+
+
+static func worker_count(home: Building) -> int:
+	return LocalLabor.worker_count(home)
+
+
+## Effective output per filled post. Health protects workdays, education raises yield.
+static func productivity(site: Building) -> float:
+	var trained := float(site.ledger.get("skill",0.0))
+	var absence := float(site.ledger.get("absence",0.0))
+	return (1.0+0.12*trained)*(1.0-absence)
 
 
 # =======================================================================================
@@ -121,7 +89,7 @@ static func _produce_day(w: World, b: Building) -> void:
 	if COUNTER_GOODS.has(d.produce) and _counter(w, d.produce) >= _counter_cap(d.produce):
 		return
 	if b.prog < 1.0:
-		var rate := b.staff_ratio() / float(d.cycle_days)
+		var rate := b.staff_ratio() * productivity(b) / float(d.cycle_days)
 		if d.produce == "fish" and w.season() == 3:
 			rate *= 0.6
 		b.prog = minf(1.0, b.prog + rate)
@@ -213,7 +181,7 @@ static func _farm_day(w: World, b: Building) -> void:
 	var st := farm_stage(kind, w.month)
 	if st > 0 and b.staff > 0:
 		var season_days := 90.0 if kind == "field" else 180.0
-		var rate := b.staff_ratio() / season_days
+		var rate := b.staff_ratio() * productivity(b) / season_days
 		if w.effects.has("drought") and not w.irrigated(b):
 			rate *= DisasterSys.DROUGHT_GROWTH
 		b.grow = minf(1.0, b.grow + rate)
@@ -284,7 +252,7 @@ static func _dispatch_roamer(w: World, b: Building) -> void:
 	if b.def.workers > 0 and b.staff_ratio() < 0.2:
 		return
 	if WalkerSys.spawn_roamer(w, b) != null:
-		b.cooldown = int(ceil(Balance.ROAMER_COOLDOWN_DAYS / maxf(0.34, b.staff_ratio())))
+		b.cooldown = int(ceil(Balance.ROAMER_COOLDOWN_DAYS / maxf(0.34, b.staff_ratio()*productivity(b))))
 
 
 ## Markets and shops send a buyer to the storehouses when their shelves run low.

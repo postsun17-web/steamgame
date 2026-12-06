@@ -1,0 +1,20 @@
+key	ko	en	ja	zh_CN	zh_TW
+home.cash	가계 잔액  {0}냥	Household savings  {0}	家計残高  {0}両	家庭结余  {0}两	家庭結餘  {0}兩
+home.month	이달 수입 {0} · 지출 {1} · 세금 {2}	This month  +{0}  −{1}  Tax {2}	今月  収入 {0}・支出 {1}・税 {2}	本月收入 {0} · 支出 {1} · 税 {2}	本月收入 {0} · 支出 {1} · 稅 {2}
+home.job	{0}  {1}명 · 도보 {2}칸	{0} ×{1} · {2} tiles	{0}  {1}人・徒歩 {2}マス	{0} {1}人 · 步行 {2}格	{0} {1}人 · 步行 {2}格
+home.nojob	근처 일자리를 찾고 있습니다	Seeking nearby work	近くで求職中	正在附近求职	正在附近求職
+home.market	장터까지 도보 {0}칸	Market · {0} tiles	市場まで徒歩 {0}マス	市场距离 {0}格	市場距離 {0}格
+home.bought	최근 구매  {0} · {1}	Latest purchase  {0} · {1}	最近の購入  {0}・{1}	最近购买  {0} · {1}	最近購買  {0} · {1}
+home.route	걸어갈 수 있는 시장이 없습니다	No market within walking distance	徒歩圏に市場がありません	步行范围内没有市场	步行範圍內沒有市場
+home.stock	가까운 시장에 식량이 없습니다	Nearby markets are out of food	近くの市場は食料切れです	附近市场缺粮	附近市場缺糧
+home.money	식량을 살 돈이 부족합니다	Not enough money for food	食料を買うお金が足りません	买粮的钱不足	買糧的錢不足
+home.firm	민간 운영자금  {0}냥	Working capital  {0}	運転資金  {0}両	营运资金  {0}两	營運資金  {0}兩
+home.sales	지난달 매출 {0} · 비용 {1}	Last month · sales {0} / costs {1}	先月の売上 {0}・費用 {1}	上月销售 {0} · 成本 {1}	上月銷售 {0} · 成本 {1}
+home.rate	이달 매출 {0} · 월급 {1}냥	Sales {0} · wage {1}/mo	今月売上 {0}・月給 {1}両	本月销售 {0} · 月薪 {1}两	本月銷售 {0} · 月薪 {1}兩
+home.price	{0}  한 단위 {1}냥	{0}  {1} per unit	{0}  単価 {1}両	{0} 单价 {1}两	{0} 單價 {1}兩
+home.public	관청 소유 {0} · 민간 보관 {1}	Public {0} · Private {1}	官有 {0}・民間 {1}	官有 {0} · 民间 {1}	官有 {0} · 民間 {1}
+home.noise	장터 소음으로 주거 환경이 나쁩니다	Market noise lowers land value	市場の騒音で地価が低下	市场噪声降低地价	市場噪聲降低地價
+home.to_market	{0} 사러 가는 길	Shopping for {0}	{0}を買いに行く	去买{0}	去買{0}
+home.return	{0} 들고 귀가 중	Bringing home {0}	{0}を持ち帰る	带{0}回家	帶{0}回家
+home.commute	{0} 출근길	Going to work · {0}	出勤中 · {0}	上工路上 · {0}	上工路上 · {0}
+home.wage	공공 임금 기준	Public wage index	公的賃金基準	公共工资基准	公共工資基準

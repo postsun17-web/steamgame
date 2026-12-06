@@ -25,7 +25,8 @@ static func daily(w: World) -> void:
 static func _immigration(w: World) -> void:
 	if w.entry.x < 0 or w.sentiment < 35.0:
 		return
-	var open: Array[Building] = []
+	var scores := EconomySys.LocalLabor.settlement_scores(w)
+	var groups_by_access := [[],[],[],[]]
 	for b: Building in w.buildings.values():
 		if not b.def.is_house() or not b.has_road:
 			continue
@@ -33,9 +34,7 @@ static func _immigration(w: World) -> void:
 			continue
 		if not w.linked_to_entry(b.access):
 			continue
-		open.append(b)
-	if open.is_empty():
-		return
+		groups_by_access[scores.get(b.id,0)].append(b)
 	var groups := 1.0 + w.pop / 150.0
 	if w.season() == 0:
 		groups *= 1.5
@@ -43,11 +42,16 @@ static func _immigration(w: World) -> void:
 	var n_groups := int(groups)
 	if w.rng.randf() < groups - n_groups:
 		n_groups += 1
+	var rank := 3
 	for i in n_groups:
-		if open.is_empty():
-			break
+		# Job and food, job only, food only, then any connected lot.
+		while rank>=0 and groups_by_access[rank].is_empty():
+			rank -= 1
+		if rank<0:
+			return
+		var open: Array = groups_by_access[rank]
 		var k := w.rng.randi() % open.size()
-		var house := open[k]
+		var house: Building = open[k]
 		var room := HousingDB.cap(maxi(1, house.tier)) - house.pop - house.incoming
 		var n := mini(Balance.IMMIGRANT_GROUP, room)
 		if n > 0:
@@ -59,8 +63,16 @@ static func _immigration(w: World) -> void:
 static func _strollers(w: World) -> void:
 	var want := clampi(w.pop / 7, 3, Balance.MAX_VISIBLE_STROLLERS)
 	var have := 0
+	var commuting := {}
 	for wk in w.walkers:
-		if wk.kind == Walker.Kind.STROLLER:
+		if wk.kind == Walker.Kind.STROLLER and not wk.dead:
+			if wk.dest>0:
+				var h := w.buildings.get(wk.home) as Building
+				var job := w.buildings.get(wk.dest) as Building
+				if h==null or job==null or job.paused or not h.ledger.get("jobs",{}).has(str(wk.dest)):
+					WalkerSys.kill(w,wk)
+					continue
+				commuting[wk.home] = true
 			have += 1
 	if have >= want:
 		return
@@ -70,9 +82,40 @@ static func _strollers(w: World) -> void:
 			homes.append(b)
 	if homes.is_empty():
 		return
-	for i in mini(3, want - have):
+	# Replace part of the ambient budget with workers following the real
+	# path to their jobs. These trips never create wages, cargo or services.
+	var budget := mini(3,want-have)
+	var start := (w.months*Balance.DAYS_PER_MONTH+w.day)*2 % homes.size()
+	for i in homes.size():
+		if budget<=0 or commuting.size()>=maxi(1,want*2/3):
+			break
+		var h := homes[(start+i)%homes.size()]
+		if not commuting.has(h.id) and _commute(w,h):
+			commuting[h.id] = true
+			budget -= 1
+	for i in budget:
 		var house := homes[w.rng.randi() % homes.size()]
 		WalkerSys.spawn_stroller(w, house, STROLL_ROLES[w.rng.randi() % STROLL_ROLES.size()])
+
+
+static func _commute(w: World, h: Building) -> bool:
+	for id in h.ledger.get("jobs",{}):
+		var job := w.buildings.get(int(id)) as Building
+		if job==null or job.paused or job.access.x<0 or job.access==h.access:
+			continue
+		var role := job.def.roamer_role
+		if role<0:
+			role = Roles.FARMER if job.def.farm!="" else (Roles.FISHER if job.def.produce=="fish" else Roles.WORKER)
+		var wk := WalkerSys._new_at(w,Walker.Kind.STROLLER,role,h.access,h.id)
+		# BACK is the directed-path mode for a stroller. The destination
+		# and house IDs identify this as a commute when saving or inspecting.
+		wk.state = Walker.State.BACK
+		wk.dest = job.id
+		wk.seed = h.id*997+job.id
+		if WalkerSys._set_path(w,wk,job.access):
+			w.add_walker(wk)
+			return true
+	return false
 
 
 static func monthly(w: World) -> void:

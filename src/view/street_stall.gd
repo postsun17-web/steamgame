@@ -22,6 +22,7 @@ var spec := ""
 var dormant := false
 var festival := false
 var arrival := false
+var customers := 0
 var frame := 0
 var ink := RED
 var plaza := false
@@ -209,6 +210,10 @@ func _draw() -> void:
 			_awning(19,-7)
 		if arrival:
 			_cargo(32,-8)
+		if customers>0:
+			_goods(-16,-4)
+		if customers>1:
+			_goods(17,-5)
 	if festival or stage == 5:
 		var span := 39 if not plaza else 48
 		_pole(-span,-17,33)

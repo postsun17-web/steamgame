@@ -1,0 +1,34 @@
+key	ko	en	ja	zh_CN	zh_TW
+promise.due	약속한 달  ·  {0}	Promised for {0}	約束の月  ·  {0}	约定月份  ·  {0}	約定月份  ·  {0}
+promise.ask	{0} 상인들이 가게를 함께 손보려 합니다. 60냥을 보태 주시면 석 달 뒤 장터가 정상일 때 90냥을 고을에 돌려드리겠습니다.	The merchants of {0} want to repair their stalls. Invest 60 coins and we will return 90 in three months if the market is thriving.	{0}の店を皆で直します。60両をご出資いただければ、三か月後に市が順調なら90両を町にお返しします。	{0}的商户想合力修缮店铺。请出资六十钱，三个月后若市集经营正常，我们会回报九十钱。	{0}的商戶想合力修繕店鋪。請出資六十錢，三個月後若市集經營正常，我們會回報九十錢。
+promise.accepted	{0}에 장터가 정상이라면 {1}냥을 돌려드리겠습니다. 사정이 어려우면 회복하는 달에 갚겠습니다.	We will return {1} coins in {0} if the market is thriving, or as soon as it recovers.	{0}に市が順調なら{1}両をお返しします。不調なら回復した月にお支払いします。	如市集经营正常，我们将在{0}回报{1}两。若有困难，待恢复后再付。	如市集經營正常，我們將在{0}回報{1}兩。若有困難，待恢復後再付。
+promise.declined	이번 일은 저희끼리 해결하겠습니다. 이 청은 여기서 거두겠습니다.	We will manage on our own and withdraw this request.	今回は私たちで何とかします。この願いは取り下げます。	此事由我们自行处理，这份请求就此撤回。	此事由我們自行處理，這份請求就此撤回。
+promise.pending	장터가 정상일 때 약속한 {0}냥을 받습니다.	{0} coins are due if the market is thriving.	市が順調なら{0}両が戻ります。	市集经营正常时将收到{0}两。	市集經營正常時將收到{0}兩。
+promise.paid	약속한 {0}냥을 받았습니다.	The promised {0} coins were paid.	約束の{0}両を受領しました。	已收到约定的{0}两。	已收到約定的{0}兩。
+promise.record	이 거리의 주민 기록입니다.	A resident of this street.	この通りの住人の記録です。	本街居民记录。	本街居民紀錄。
+promise.idle	장터가 쉬고 있어 지급이 늦어졌습니다. 도로와 일손을 확인하세요.	Payment delayed. The market is idle. Check road access and workers.	市が休止中のため支払いが遅れています。道路と人手をご確認ください。	市集停业，付款推迟。请检查道路和人手。	市集停業，付款推遲。請檢查道路和人手。
+promise.small	장터가 다시 3단계에 이르면 지급할 수 있습니다.	Payment awaits the market’s return to stage 3.	市が再び第3段階に達すれば支払えます。	市集恢复到第三级后方可付款。	市集恢復到第三級後方可付款。
+promise.warning	특화 거리의 유지 조건이 회복돼야 지급합니다.	Payment awaits the recovery of the specialist quarter.	専門街の維持条件が回復すれば支払えます。	特色街区恢复维持条件后方可付款。	特色街區恢復維持條件後方可付款。
+district.person.pledged	{0}의 청으로 {1}에 {3}냥을 투자했습니다. {4}냥을 받기로 한 달은 {2}입니다.	{0} received {3} coins for {1}. A return of {4} is due in {2}.	{0}の願いで{1}に{3}両を出資。{4}両の返済予定は{2}です。	应{0}之请，向{1}出资{3}两，约于{2}回报{4}两。	應{0}之請，向{1}出資{3}兩，約於{2}回報{4}兩。
+district.person.delay	{1}의 {0}에게서 소식이 왔습니다. {2}	{0} of {1} sent word. {2}	{1}の{0}からの知らせです。{2}	{1}的{0}来信。{2}	{1}的{0}來信。{2}
+rescue.korea	관아의 임시 구휼	Emergency grain relief	官衙の臨時救済	官署临时赈济	官署臨時賑濟
+rescue.china	관창의 재해 진휼	Granary relief	官倉の災害救済	官仓赈灾	官倉賑災
+rescue.japan	마을의 긴급 쌀 나눔	Town rice relief	町の臨時炊き出し	町内紧急配米	町內緊急配米
+rescue.offer	{0} 피해를 본 {1}가구에 {3}일 안으로 쌀을 한 집당 {2}씩 보내려 합니다. 공공 비축미는 {4}, 남은 예산은 {5}입니다.	After the {0}, we can send {2} rice each to {1} affected households within {3} days. Public rice reserves stand at {4} and the treasury holds {5}.	{0}で被災した{1}世帯に、{3}日以内に米を各{2}ずつ届けます。公の備蓄米は{4}、残りの予算は{5}です。	{0}后，拟在{3}天内向{1}户受灾人家各发米{2}。官粮存量{4}，现有资金{5}。	{0}後，擬在{3}天內向{1}戶受災人家各發米{2}。官糧存量{4}，現有資金{5}。
+rescue.yes	이번 피해에 한해 시행한다	Approve one-time relief	今回に限り実施する	批准本次赈济	批准本次賑濟
+rescue.no	이번 구휼은 보류한다	Decline this round	今回は見送る	暂缓本次赈济	暫緩本次賑濟
+rescue.declined	{0} 피해에 대한 이번 구휼은 보류했습니다.	Relief for this {0} was declined.	今回の{0}の救済は見送りました。	已暂缓本次{0}赈济。	已暫緩本次{0}賑濟。
+rescue.started	피해 {0}가구에 보낼 쌀 {1}단위를 따로 두고 운송비로 {2}냥을 지불했습니다. 하루 한 가구씩 찾아갑니다.	We reserved {1} rice for {0} households and paid {2} for deliveries. One household will receive its share each day.	被災した{0}世帯のため米{1}を確保し、運賃{2}を支払いました。一日一世帯ずつ届けます。	已为{0}户灾民预留稻米{1}，支付运费{2}，每天送达一户。	已為{0}戶災民預留稻米{1}，支付運費{2}，每天送達一戶。
+rescue.progress	임시 구휼  ·  전달 {0}가구  ·  남은 {1}가구  ·  쌀 {2}  ·  기한 {3}일	Relief  ·  Served {0}  ·  Remaining {1}  ·  Rice {2}  ·  {3} days left	臨時救済  ·  配達済み{0}世帯  ·  残り{1}世帯  ·  米{2}  ·  あと{3}日	赈济  ·  已送{0}户  ·  还余{1}户  ·  米{2}  ·  还剩{3}天	賑濟  ·  已送{0}戶  ·  還餘{1}戶  ·  米{2}  ·  還剩{3}天
+rescue.done	구휼을 마쳤습니다. {0}가구에 쌀 {1}단위를 전달하고 {2}단위를 창고에 돌려놓았습니다.	Relief ended. {0} households received {1} rice in total. {2} went back into storage.	救済終了。{0}世帯に米を計{1}届け、{2}を蔵に戻しました。	赈济结束，向{0}户共发米{1}，退回仓库{2}。	賑濟結束，向{0}戶共發米{1}，退回倉庫{2}。
+rescue.expired	구휼 신청 기한이 지났습니다.	The emergency relief window closed.	救済の申請期限が過ぎました。	赈济申请已到期。	賑濟申請已到期。
+rescue.spoiled	창고에 빈자리가 없어 남은 쌀 {0}단위가 상했습니다.	{0} rice spoiled because storage was full.	蔵に空きがなく、残った米{0}が傷みました。	仓库已满，余米{0}已霉坏。	倉庫已滿，餘米{0}已霉壞。
+landing.start	출발지 {0}	Start · {0}	出発地 {0}	起点 {0}	起點 {0}
+landing.korea	{0} #{1}에서 시작하세요. 운항표에서 보급선 먼저 입항을 고른 뒤 쌀이 들어오는지 확인하세요.	Begin at {0} #{1}. Choose Prioritize grain in Schedule and watch for the rice delivery.	{0} #{1}から始めましょう。運航表で補給船を優先し、米の入荷を確認します。	从{0} #{1}开始。在航程表选择补给船优先，查看稻米入库情况。	從{0} #{1}開始。在航程表選擇補給船優先，查看稻米入庫情況。
+landing.china	{0} #{1}의 쌀을 확인하세요. 관청 장부에서 관창 비축을 선택하면 첫 업무가 시작됩니다.	Check rice at {0} #{1}. Choose Build reserves in the granary ledger to start your first order.	{0} #{1}の米を確認し、官の帳簿で官倉に備蓄を選びましょう。	查看{0} #{1}的稻米，在官仓账簿中选择官仓储备，开始首项事务。	查看{0} #{1}的稻米，在官倉帳簿中選擇官倉儲備，開始首項事務。
+landing.japan	{0} #{1} 근처에 집터를 놓으세요. 계약서에서 상인에게 선납하면 첫 거래를 시작할 수 있습니다.	Place homes near {0} #{1}. Select Advance payment in Contracts to start your first deal.	{0} #{1}の近くに宅地を置き、契約書で商人に前払いを選びましょう。	在{0} #{1}附近规划宅地，再到契约中选择预付商人。	在{0} #{1}附近規劃宅地，再到契約中選擇預付商人。
+landing.title	첫 수입품의 행방	First imports	初めての輸入品	首批进口货物	首批進口貨物
+landing.first	{0}에서 돌아온 배가 {1} {2}개를 {3} #{4}에 내렸습니다.	A ship from {0} unloaded {2} {1} at {3} #{4}.	{0}から戻った船が{3} #{4}に{1}を{2}荷揚げしました。	从{0}返航的船将{2}份{1}卸入{3} #{4}。	從{0}返航的船將{2}份{1}卸入{3} #{4}。
+landing.shop	이후 #{0}에서 같은 품목인 {1} {2}개를 {3} #{4}에 납품했습니다.	Store #{0} later supplied {3} #{4} with {2} of the same good, {1}.	その後、#{0}から{3} #{4}へ同じ品目の{1}を{2}納めました。	随后，#{0}将同类货物{1}共{2}份送至{3} #{4}。	隨後，#{0}將同類貨物{1}共{2}份送至{3} #{4}。
+landing.wait	이 창고에서 같은 품목을 가게에 보낸 기록은 아직 없습니다.	No delivery of this good from that store to a shop has been recorded yet.	この蔵から店へ同じ品目を納めた記録はまだありません。	尚无此仓向店铺配送同类货物的记录。	尚無此倉向店鋪配送同類貨物的紀錄。
+district.person.repaid	{1}의 {0}에게 약속한 {2}냥을 돌려받았습니다.	{0} of {1} repaid the promised {2} coins.	{1}の{0}から約束の{2}両を受け取りました。	{1}的{0}如约归还了{2}两。	{1}的{0}如約歸還了{2}兩。
