@@ -1,6 +1,7 @@
 extends Dialog
 ## A paused snapshot. Reopening reads the live city, including after a save/load.
 const PAGES := ["guide", "history", "buildings", "people", "honours"]
+const Life = preload("res://src/sim/house_life.gd")
 const STEPS := [["build", "house", 7], ["pop", 45], ["tier", 3, 2], ["ships", 1], ["trade", 100]]
 var world: World
 var tabs: Array[Button] = []
@@ -57,7 +58,7 @@ func display(id: String) -> void:
 	search_rows.clear()
 	year_rules.clear()
 	search.clear()
-	search.visible = id == "buildings" or (id == "history" and not world.chronicle.is_empty())
+	search.visible = id == "buildings" or (id == "history" and (not world.chronicle.is_empty() or not world.life_milestones.is_empty()))
 	search.placeholder_text = Lang.t("atelier.find." + id) if search.visible else ""
 	no_matches.hide()
 	scroll.show()
@@ -163,8 +164,41 @@ func _guide() -> void:
 		list.add_child(group)
 
 
+func _household_news(news: Array[Dictionary]) -> void:
+	var panel := UI.panel("lining",12)
+	panel.name = "HouseholdNews"
+	list.add_child(panel)
+	var stack := UI.vbox(5)
+	panel.add_child(stack)
+	var title := UI.heading(Lang.t("life.news"),17)
+	stack.add_child(title)
+	for item in news:
+		var row := UI.hbox(10)
+		var role := Roles.CITIZEN
+		match item.key:
+			"life.city.shop": role = Roles.VENDOR
+			"life.city.wage": role = Roles.WORKER
+			"life.city.recovered": role = Roles.FARMER
+		row.add_child(UI.icon_rect(Assets.walker_icon(role),Vector2(24,30)))
+		var date := Lang.date(item.y,item.m)
+		var when := UI.label(date,14,UI.GOLD)
+		when.custom_minimum_size.x = 132
+		when.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(when)
+		var line := Lang.t(item.key,item.args)
+		var text := UI.text(line,480,15,UI.PAPER)
+		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(text)
+		stack.add_child(row)
+		search_rows.append([row," ".join([title.text,date,line]),panel])
+
+
 func _history() -> void:
-	if world.chronicle.is_empty():
+	var news := Life.highlights(world,3)
+	if not news.is_empty():
+		_household_news(news)
+	elif world.chronicle.is_empty():
 		list.add_child(UI.text(Lang.t("folio.chronicle.empty"), 690, 15, UI.DIM))
 		return
 	var paper := UI.paper(14)
@@ -174,6 +208,10 @@ func _history() -> void:
 	var last_year := -1
 	for i in range(world.chronicle.size() - 1, -1, -1):
 		var entry := world.chronicle[i]
+		# Featured rows are already searchable above. Keep older firsts in
+		# chronological order without showing the same entry twice.
+		if entry.has("home") and news.has(entry):
+			continue
 		var row := UI.hbox(12)
 		if last_year != entry["y"] and last_year >= 0:
 			var rule := ColorRect.new()
@@ -189,7 +227,8 @@ func _history() -> void:
 		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(detail)
 		ledger.add_child(row)
-		search_rows.append([row, when.text + " " + detail.text])
+		search_rows.append([row, when.text + " " + detail.text, paper])
+	paper.visible = ledger.get_child_count()>0
 
 
 func _buildings() -> void:

@@ -6,15 +6,23 @@ static func _terms(w: World, kind: String) -> String:
 	return Lang.t("legacy.terms", ["legacy.gift." + kind, LegacySys.task(w, kind)])
 
 
+static func pledge(w: World) -> String:
+	var kind: String = w.legacy.get("active", "")
+	if kind == "" or w.mission_state != "":
+		return ""
+	var left := Balance.MONTHS_PER_YEAR - w.months % Balance.MONTHS_PER_YEAR
+	return Lang.t("growth.kept" if LegacySys.progress(w) > 0 else "growth.pending",
+		[LegacySys.title(w, kind), LegacySys.task(w, kind), left])
+
+
 static func active(w: World, parent: Control, width: float) -> void:
 	var kind: String = w.legacy.get("active", "")
 	if kind == "":
 		return
 	parent.add_child(UI.heading(Lang.t("legacy.inherited", [LegacySys.title(w, kind)]), 16))
 	parent.add_child(UI.text(_terms(w, kind), width, 14))
-	var left := Balance.MONTHS_PER_YEAR - w.months % Balance.MONTHS_PER_YEAR
-	var done := LegacySys.progress(w)
-	parent.add_child(UI.text(Lang.t("legacy.progress", [done, left]), width, 13, UI.GREEN if done > 0 else UI.YELLOW))
+	if w.mission_state == "":
+		parent.add_child(UI.text(pledge(w), width, 13, UI.GREEN if LegacySys.progress(w) > 0 else UI.YELLOW))
 
 
 ## Illustrate the legacy with an object from the city the player is leaving.
@@ -47,6 +55,7 @@ static func chooser(w: World, on_choose: Callable) -> Dialog:
 		passage.add_child(heading)
 	d.body.add_child(passage)
 	d.body.add_child(UI.text(Lang.t("legacy.explain"), 732, 14))
+	d.body.add_child(UI.text(Lang.t("growth.pledge_tip"), 732, 14, UI.GOLD))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(732, mini(w.legacy.options.size() * 112, 388))

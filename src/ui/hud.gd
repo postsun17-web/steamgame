@@ -664,6 +664,9 @@ func _set_stat(id: String, value: String, color: Color) -> void:
 	var history := world().history
 	var key := "sent" if id == "mood" else id
 	b.tooltip_text = str(b.get_meta("label")) + "   " + value
+	if id == "food":
+		var depot := world().food_stock()
+		b.tooltip_text += "\n"+Lang.t("voice.food",[depot,world().food_total()-depot,world().stock("rice")])
 	if not history.is_empty() and history.back().has(key):
 		var now := int(world().sentiment) if id == "mood" else (world().food_total() if id == "food" else int(world().get(id)))
 		var delta := now-int(history.back()[key])
@@ -799,6 +802,9 @@ func _refresh_selection() -> void:
 		game.selected_building = null
 		b = null
 	if wk != null and (wk.dead or not world().walkers.has(wk)):
+		# Hold the last conversation while the player reads it, even at 10x.
+		game.map.selected_walker = null
+		if _selected_key == wk.get_instance_id(): return
 		game.selected_walker = null
 		wk = null
 	if b == null and wk == null and sq == null:
@@ -845,6 +851,118 @@ func _head(title: String, tex: Texture2D) -> void:
 const HomeEconomy = preload("res://src/sim/household.gd")
 
 
+const LocalVoice = preload("res://src/sim/local_voice.gd")
+const HouseLife = preload("res://src/sim/house_life.gd")
+
+
+func _focus_local(id: int, overlay: String = "") -> void:
+	var site := world().buildings.get(id) as Building
+	if site == null: return
+	game.tools.set_select()
+	if overlay != "": _show_overlay(overlay)
+	game.select_building(site)
+	game.cam.focus_tile(Vector2i(site.x,site.y) + Vector2i.ONE * (site.def.size / 2))
+
+
+func _voice_note(words: String) -> void:
+	if words.is_empty(): return
+	var panel := PanelContainer.new()
+	panel.name = "LocalOpinion"
+	var style := UI.surface(UI.lacquer().lightened(0.065), UI.GOLD, 7, 9)
+	style.set_border_width_all(0)
+	style.border_width_left = 2
+	panel.add_theme_stylebox_override("panel",style)
+	panel.add_child(UI.text("“" + words + "”", 278, 14, UI.PAPER))
+	_sel_body.add_child(panel)
+
+
+func _opinion(b: Building) -> String:
+	var w := world()
+	var d := b.def
+	if b.paused: return ""
+	if d.needs_road and not b.has_road: return Lang.t("voice.road")
+	if d.is_house():
+		if b.pop <= 0: return ""
+		if not w.linked_to_entry(b.access): return Lang.t("voice.entry")
+		var reason := LocalVoice.problem(w,b)
+		if reason == "money" and EconomySys.worker_count(b) > 0:
+			return Lang.t("voice.payday")
+		if reason != "": return Lang.t("voice." + reason)
+		if not HousingSys.watered(w,b): return Lang.t("voice.water")
+		if b.ledger.has("shopping"): return Lang.t("voice.shopping")
+		if EconomySys.worker_count(b) == 0: return Lang.t("voice.jobless")
+		if b.tier < HousingDB.MAX_TIER:
+			for need: String in HousingDB.tier(b.tier+1).needs:
+				if HousingSys.met(w,b,need,b.tier+1): continue
+				if Lang.has("voice.want."+need): return Lang.t("voice.want."+need)
+				return Lang.t("voice.need",[Lang.t("need."+need)])
+		if w.pop >= w.housing_cap: return Lang.t("voice.full")
+		return Lang.t("voice.settled")
+	if d.workers > 0 and b.staff == 0: return ""
+	if b.closed: return Lang.t("voice.closed")
+	if d.consume != "" and b.in_stock < d.consume_n: return Lang.t("voice.input",[Goods.name_key(d.consume)])
+	if b.def_id == "market":
+		return Lang.t("voice.empty" if b.stored_food() == 0 else "voice.market")
+	if d.workers > b.staff: return Lang.t("voice.short",[d.workers-b.staff])
+	if b.def_id == "dock" and w.pop > 0: return Lang.t("voice.dock",[w.food_stock() * Balance.DAYS_PER_MONTH / maxi(1,w.pop)])
+	if d.is_depot(): return Lang.t("voice.depot",[b.stored("rice"),w.stock("rice")])
+	if d.farm != "": return Lang.t("voice.crop",[int(b.grow*100)])
+	if d.produce != "": return Lang.t("voice.craft",[Goods.name_key(d.produce)])
+	if d.workers > 0: return Lang.t("voice.team",[b.staff])
+	return ""
+
+
+func _local_goal(b: Building) -> void:
+	var w := world()
+	var goal := LocalVoice.objective(w,b)
+	if goal.is_empty(): return
+	var line := Screens.goal_text(goal)+"  ·  "+Lang.t("camp.count",[MissionSys.value(w,goal),MissionSys.target(goal)])
+	var action := open_mission
+	match goal[0]:
+		"civic", "civic_path":
+			action = open_civic
+			if goal[0] == "civic" and w.civic.get("done",0) == 0 and w.civic.get("jobs",[]).is_empty():
+				var nation := SettingDB.nation_of(w.setting_id)
+				var source: String = {"korea":"dock","japan":"market","china":"office"}[nation]
+				if b.def_id == source: _line(Lang.t("voice.first."+nation),UI.GOLD,13)
+		"stock": action = open_world.bind("goods")
+		"pop":
+			if b.def.is_house() and (b.pop <= 0 or LocalVoice.problem(w,b) != "" or not HousingSys.watered(w,b)):
+				return
+			if w.housing_cap < MissionSys.target(goal):
+				line = Lang.t("voice.capacity",[w.housing_cap,MissionSys.target(goal)-w.housing_cap])
+				action = game.tools.set_build.bind("house")
+			else:
+				action = _show_overlay.bind("growth")
+		"tier": action = _show_overlay.bind("growth")
+	var link := UI.button(line,action)
+	link.name = "LocalGoal"
+	link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	link.custom_minimum_size.x = 287
+	link.add_theme_color_override("font_color",UI.GOLD)
+	_sel_body.add_child(link)
+
+
+func _market_neighbours(b: Building) -> void:
+	var report := LocalVoice.scan(world(),b.id)
+	_line(Lang.t("voice.customers",[report.customers]),UI.GOLD)
+	_line(Lang.t("voice.census"),UI.DIM,13)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.name = "MarketHouseholds"
+	_sel_body.add_child(grid)
+	for reason: String in LocalVoice.FILTERS:
+		var ids: Array = report[reason]
+		var btn := UI.button(Lang.t("overlay.need_"+reason)+"  "+str(ids.size()),_focus_local.bind(int(ids.front()) if ids else 0,"need_"+reason))
+		btn.name = "Find_"+reason
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.custom_minimum_size.x = 145
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.disabled = ids.is_empty()
+		if not btn.disabled: btn.add_theme_color_override("font_color",UI.YELLOW)
+		grid.add_child(btn)
+
+
 func _house_account(w: World, b: Building) -> void:
 	var a := b.ledger
 	_line(Lang.t("home.cash", ["%.1f" % float(a.get("cash", b.pop * HomeEconomy.SAVINGS))]), UI.GOLD)
@@ -860,8 +978,11 @@ func _house_account(w: World, b: Building) -> void:
 	var seller := w.buildings.get(int(a.get("last_shop", -1))) as Building
 	if seller != null:
 		_line(Lang.t("home.bought", [Goods.name_key(a.last_good),seller.def.name_key()]), UI.GREEN, 13)
-	var issue := str(a.get("issue",""))
-	if issue != "": _line(Lang.t("home."+issue),UI.YELLOW,13)
+	var memories := HouseLife.entries(b,2)
+	if not memories.is_empty():
+		_line(Lang.t("voice.memory"), UI.GOLD)
+		for event: Dictionary in memories:
+			_line(Lang.date(event.y,event.m)+"  ·  "+Lang.t(event.key,event.args),UI.PAPER,13)
 	for market: Building in w.buildings.values():
 		if market.def_id == "market" and not market.paused and market.rect().grow(2).intersects(b.rect()):
 			_line(Lang.t("home.noise"),UI.YELLOW,13)
@@ -891,11 +1012,14 @@ func _fill_building(b: Building) -> void:
 	var d := b.def
 	var title := Lang.t(HousingDB.tier(b.tier)["key"]) if d.is_house() else Lang.t(d.name_key())
 	_head(title, Assets.sprite(game.map.sprite_name(b)))
+	_voice_note(_opinion(b))
+	_local_goal(b)
 	if b.def_id == "market":
 		var district := UI.button(Lang.t("district.ui.open"),open_district.bind(b.id))
 		district.name = "OpenDistrict"
 		district.add_theme_color_override("font_color",UI.GOLD)
 		_sel_body.add_child(district)
+		_market_neighbours(b)
 	if not d.is_house():
 		_line(Lang.t(d.desc_key()), UI.DIM, 13)
 	if d.needs_road and not b.has_road:
@@ -1039,6 +1163,16 @@ func _fill_walker(wk: Walker) -> void:
 	_line(Lang.t("info.age_job", [str(who["age"]), "role." + Roles.id_of(wk.role)]))
 	var home: Building = w.buildings.get(wk.home)
 	var dest: Building = w.buildings.get(wk.dest)
+	var words := ""
+	if wk.kind == Walker.Kind.SHOPPER:
+		words = Lang.t("voice.basket" if wk.state == Walker.State.BACK else "voice.buy",[Goods.name_key(wk.good)])
+	elif home != null and home.def.is_house() and wk.kind == Walker.Kind.STROLLER:
+		words = _opinion(home)
+	_voice_note(words if words != "" else say_line(wk))
+	if home != null and home.def.is_house():
+		var visit := UI.button(Lang.t("voice.visit"),_focus_local.bind(home.id))
+		visit.name = "VisitHome"
+		_sel_body.add_child(visit)
 	match wk.kind:
 		Walker.Kind.STROLLER, Walker.Kind.EMIGRANT, Walker.Kind.SHOPPER:
 			if home != null:
@@ -1103,7 +1237,7 @@ func _fill_walker(wk: Walker) -> void:
 	_line(Lang.t("info.mood", [mood_key]), UI.RED if mood < 35.0 else UI.PAPER)
 	if not complaints.is_empty():
 		_line(Lang.t("info.gripes", [" / ".join(complaints.slice(0, 3))]), UI.YELLOW, 13)
-	_line("“%s”" % say_line(wk), UI.DIM, 13)
+
 
 
 ## A line of speech for the walker; changes every few game days.
@@ -1268,8 +1402,7 @@ func open_stats() -> void:
 	d.body.add_child(notes)
 	var letter := UI.hbox(16)
 	notes.add_child(letter)
-	var face := UI.icon_rect(null, Vector2(100, 120))
-	letter.add_child(_mounted_portrait(face))
+	letter.add_child(UI.icon_rect(UI.crest(),Vector2(48,48)))
 	var entries := UI.vbox(4)
 	entries.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	letter.add_child(entries)
@@ -1318,17 +1451,11 @@ func open_stats() -> void:
 		var w := world()
 		var issues := AdvisorReport.priorities(w)
 		_priorities(priorities, issues)
-		var adviser := OfficerSys.holder(w, "admin")
-		author.text = Lang.t("atelier.clerk_report") if adviser.is_empty() else Lang.t("atelier.adviser") + "   ·   " + _officer_name(adviser)
-		var mood := Portrait.report_mood(w,issues)
-		var next_face := Portrait.sitter(adviser,w.setting_id,w.map_seed,100,mood)
-		if face.texture != next_face:
-			Portrait.transition(face,face.texture,next_face)
-			face.set_meta("expression",mood)
+		author.text = Lang.t("voice.city")
 		var jobs: Array = w.civic.get("jobs", [])
 		var info := CivicSys.lines(w, 0 if jobs.is_empty() else int(jobs[0].target))
 		line.text = info[0]
-		advice.text = info[1] if jobs.is_empty() else info[2]
+		advice.text = Lang.t("voice.click") if jobs.is_empty() else info[2]
 		UI.clear(grid)
 		UI.clear(services)
 		UI.clear(goods)

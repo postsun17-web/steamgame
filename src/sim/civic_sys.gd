@@ -138,6 +138,7 @@ static func _quote(w: World, a: int, target: int, terms: int = 0) -> Dictionary:
 	# Quotes are locked when signed. A later change of season or terms
 	# only affects the next booking, including after a reload.
 	if terms == 1:
+		var done := int(w.civic.get("done", 0))
 		match nation:
 			"korea":
 				if a == 1:
@@ -146,12 +147,18 @@ static func _quote(w: World, a: int, target: int, terms: int = 0) -> Dictionary:
 				else:
 					q.cost *= 2
 					q.rice *= 2
-				q.days += 3
+				q.days += 1 if done >= 1 else 3
+				if done >= 3 and a == 1:
+					q.pay += 30
 			"china":
 				q.qty *= 2
 				q.rice *= 2
 				q.cost *= 2
 				q.pay *= 2
+				if done >= 1 and a == 0:
+					q.rice += 10
+				if done >= 3 and a == 2:
+					q.pay += 30
 				q.days += 2
 				if _depot(w,target).stored("rice") < q.qty and q.reason == "":
 					q.reason = "civic.short"
@@ -159,6 +166,10 @@ static func _quote(w: World, a: int, target: int, terms: int = 0) -> Dictionary:
 				# Pay the workshops up front. The delivery premium recovers
 				# only part of this fee, and only on a successful delivery.
 				q.cost += 25 if a == 0 else 50
+				if done >= 1:
+					q.cost -= 10
+				if done >= 3:
+					q.trust_bonus = 2
 				if a != 0:
 					q.pay += 35
 				q.days = maxi(2, int(q.days) / 2)
@@ -168,6 +179,9 @@ static func _quote(w: World, a: int, target: int, terms: int = 0) -> Dictionary:
 	if nation == "korea" and q.reason == "" and w.stock(q.good) < int(q.qty):
 		q.reason = "civic.short"
 	q.days = maxi(1, roundi(float(q.days) * (1.0 - w.bonus(post))))
+	if q.days > 1 and LegacySys.matches(w, a) and LegacySys.progress(w) > 0:
+		q.days -= 1
+		q.pledge_fast = true
 	return q
 
 
@@ -258,6 +272,11 @@ static func prioritize(w: World, target: int) -> bool:
 	return true
 
 
+static func _trust_gain(q: Dictionary) -> int:
+	var gain := (8 if q.get("express", false) else 5) + int(q.get("trust_bonus", 0))
+	return mini(gain, 100 - int(q.get("trust", 50)))
+
+
 static func daily(w: World) -> void:
 	var jobs := _jobs(w)
 	if jobs.is_empty():
@@ -299,7 +318,7 @@ static func daily(w: World) -> void:
 				w.post("warn", "civic.failed", [q.key])
 				continue
 			w.take_stock(q.good, q.qty)
-			w.civic[key] = mini(100, int(q.trust) + (8 if q.get("express", false) else 5))
+			w.civic[key] = int(q.trust) + _trust_gain(q)
 		if nation == "china":
 			if q.a == 1:
 				w.sentiment = minf(100.0, w.sentiment + 2.0)
@@ -315,6 +334,12 @@ static func daily(w: World) -> void:
 			w.civic[key] = int(w.civic.get(key, 0)) + 1
 		w.post("good", "civic.arrived", [q.key])
 		w.log_chronicle("civic.arrived", [q.key])
+		# The saved delivery count also gives old cities their unlocked terms.
+		if int(w.civic.done) in [1, 3]:
+			var args := ["growth.%s.%d" % [nation, w.civic.done]]
+			w.post("good", "growth.unlocked", args)
+			w.log_chronicle("growth.unlocked", args)
+		LegacySys.on_delivery(w, int(q.a))
 
 
 static func lines(w: World, target: int = 0) -> Array[String]:
@@ -373,5 +398,9 @@ static func actions(w: World, target: int = 0, terms: int = 0) -> Array[Dictiona
 			parts.append(_t("good.rice") + " +%d" % int(q.rice))
 		if _nation(w) == "china" and a > 0:
 			parts.append(_t("civic.benefit%d" % a))
+		if _nation(w) == "japan":
+			parts.append(_t("growth.trust", [_trust_gain(q)]))
+		if q.get("pledge_fast", false):
+			parts.append(_t("growth.fast"))
 		out.append({"active":int(_find(w, q.target).get("a",-1)) == a, "title":_t(q.key), "detail":" · ".join(parts), "reason":_t(q.reason) if q.reason != "" else ""})
 	return out

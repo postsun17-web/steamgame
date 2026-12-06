@@ -107,6 +107,8 @@ func _run() -> void:
 			await _battle()
 		"campaign":
 			await _campaign()
+		"voices":
+			await _local_voices()
 		"input":
 			await _scenario_input()
 		"journal":
@@ -482,6 +484,66 @@ func _free_strip(len: int, min_dist: int) -> Vector2i:
 				if ok:
 					return Vector2i(i, j)
 	return Vector2i(-1, -1)
+
+
+func _local_voices() -> void:
+	var w := Scenario.new_game(CampaignDB.start_opts("korea_silla_1","청해진"))
+	main.start_world(w)
+	_calm()
+	main.call("_close_dialogs")
+	var g: Game = main.game
+	g.set_speed_index(0)
+	var h := g.hud
+	await frames(5)
+	var resident: Walker
+	for day in 16:
+		fast_forward(1)
+		for wk in w.walkers:
+			var home := w.buildings.get(wk.home) as Building
+			if home != null and home.def.is_house() and wk.kind in [Walker.Kind.STROLLER,Walker.Kind.SHOPPER]:
+				resident = wk
+				break
+		if resident != null: break
+	_check(resident != null,"resident on foot")
+	if resident == null: return
+	g.cam.focus_tile(Vector2i(resident.x,resident.y))
+	await frames(4)
+	await _click(g.cam.map_to_screen(g.map.walker_pos(resident)-Vector2(0,9)))
+	_check(g.selected_walker != null and h._sel_body.has_node("LocalOpinion"),"click walker for local opinion")
+	await shot("walker")
+	var visit := h._sel_body.get_node_or_null("VisitHome") as Button
+	_check(visit != null,"link to own home")
+	if visit == null: return
+	var id := g.selected_walker.home
+	await _click(_centre(visit))
+	_check(g.selected_building == w.buildings.get(id),"visit selected household")
+	await shot("house")
+	var market := _find("market")
+	var poor := w.buildings.get(id) as Building
+	poor.ledger.erase("shopping")
+	poor.store.clear()
+	poor.ledger.cash = 0
+	market.store.rice = 25
+	market.staff = 3
+	g.select_building(market)
+	await frames(6)
+	var find := h._sel_body.find_child("Find_money",true,false) as Button
+	_check(find != null and not find.disabled,"market finds cash barrier")
+	await shot("market")
+	if find == null: return
+	await _click(_centre(find))
+	_check(g.selected_building == poor and g.map.overlay == "need_money","locate affected home")
+	await shot("shortfall")
+	g.clear_selection()
+	h._show_overlay("none")
+	g.select_building(_find("dock"))
+	await frames(5)
+	var link := h._sel_body.get_node_or_null("LocalGoal") as Button
+	_check(link != null,"local harbour objective")
+	if link != null:
+		await _click(_centre(link))
+		_check(h.has_report(),"open schedule")
+		await shot("schedule")
 
 
 func _scenario_input() -> void:

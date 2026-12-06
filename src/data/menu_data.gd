@@ -10,6 +10,7 @@ const CATS: Array[String] = ["road", "housing", "food", "industry", "commerce", 
 const OVERLAYS: Array[String] = [
 	"none", "water", "food", "edu", "health", "religion", "safety", "fire", "des", "road",
 	"pol", "labor", "growth", "fert",
+	"need_money", "need_stock", "need_route", "need_jobless",
 ]
 
 ## Services listed with their coverage in the city statistics.

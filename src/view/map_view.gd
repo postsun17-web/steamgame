@@ -532,8 +532,15 @@ func clear_range() -> void:
 		_overlay_dirty = true
 
 
+var _problem_homes := {}
+
 func _paint_overlay() -> void:
 	tint.clear()
+	_problem_homes.clear()
+	if overlay.begins_with("need_"):
+		var survey := preload("res://src/sim/local_voice.gd").scan(world)
+		for id in survey.get(overlay.trim_prefix("need_"), []):
+			_problem_homes[id] = true
 	var white := Assets.MARK_WHITE
 	if overlay != "none":
 		for y in world.h:
@@ -585,6 +592,9 @@ func _overlay_source(b: Building) -> bool:
 
 
 func _overlay_alt(x: int, y: int) -> int:
+	if overlay.begins_with("need_"):
+		var home := world.building_at(x,y)
+		return 6 if home != null and _problem_homes.has(home.id) else 0
 	var i := y * world.w + x
 	var t := world.terrain[i]
 	match overlay:

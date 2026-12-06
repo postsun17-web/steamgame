@@ -11,6 +11,8 @@ static func value(w: World, goal: Array) -> int:
 	match str(goal[0]):
 		"civic":
 			return int(w.civic.get("done", 0))
+		"civic_path":
+			return _path_progress(w, str(goal[1]))
 		"pop":
 			return w.pop
 		"tier":
@@ -65,7 +67,62 @@ static func met(w: World, goal: Array) -> bool:
 static func goals(w: World) -> Array:
 	if w.mode == "challenge":
 		return CHALLENGE_GOALS
-	return CampaignDB.get_mission(w.mission).get("goals", [])
+	var base: Array = CampaignDB.get_mission(w.mission).get("goals", [])
+	if w.mode == "campaign" and w.civic.get("use_path", false):
+		for i in base.size():
+			var g: Array = base[i]
+			# The original route always counts. Never rewrite the shared campaign
+			# table, completed-order counters or inherited pledge progress.
+			if g[0] != "civic" or target(g) <= 1:
+				continue
+			var result: Dictionary = w.legacy.get("result", {})
+			if result.get("civic_path", not met(w, g)):
+				var selected := base.duplicate()
+				selected[i] = ["civic_path", SettingDB.nation_of(w.setting_id), 2]
+				return selected
+	return base
+
+
+## One completed specialty order plus one independent city achievement.
+## Use current city conditions, just like the existing stock/building goals.
+static func _path_progress(w: World, nation: String) -> int:
+	var progress := int(int(w.civic.get("a2" if nation == "china" else "a1", 0)) > 0)
+	match nation:
+		"korea":
+			var initial := TradeSys.starting_ports(w)
+			for port: String in w.known_ports:
+				if port not in initial and TradeSys.port_open(w, port):
+					return progress + 1
+		"china":
+			var rice := 0
+			for depot: Building in w.depots:
+				rice += preload("res://src/sim/household.gd").public_units(depot, "rice")
+				if rice >= 40:
+					return progress + 1
+		"japan":
+			for b: Building in w.buildings.values():
+				if b.def_id == "shop" and b.has_road and b.staff > 0 and not b.paused:
+					return progress + 1
+	return progress
+
+
+static func civic_option(w: World) -> Dictionary:
+	if w.mode != "campaign" or w.mission_state != "":
+		return {}
+	for g: Array in CampaignDB.get_mission(w.mission).get("goals", []):
+		if g[0] == "civic" and target(g) > 1 and not met(w, g):
+			var nation := SettingDB.nation_of(w.setting_id)
+			return {"active":bool(w.civic.get("use_path", false)), "help":"path.goal." + nation,
+				"ready":_path_progress(w, nation) >= 2, "count":value(w,g), "target":target(g)}
+	return {}
+
+
+static func choose_civic(w: World, enabled: bool) -> bool:
+	var opt := civic_option(w)
+	if opt.is_empty() or opt.active == enabled:
+		return false
+	w.civic["use_path"] = enabled
+	return true
 
 
 static func met_count(w: World) -> int:
@@ -76,14 +133,28 @@ static func met_count(w: World) -> int:
 	return n
 
 
-## Chapter two can advance its first scheduled event without skipping any
-## preparation time, simulating time, or awarding the remaining objective.
+## Offer a calendar change only for an outstanding campaign objective.
+## One request per event, including after a reload. Chapter two keeps its
+## original first-event restriction and its old save marker.
+static func event_pending(w: World) -> bool:
+	if w.mode != "campaign" or w.mission_state != "" or w.threat <= 0 or not w.raid.is_empty():
+		return false
+	if w.mission == "korea_silla_2" and w.raid_count > 0:
+		return false
+	for goal: Array in goals(w):
+		if goal[0] == "repel":
+			return not met(w, goal)
+	return false
+
+
+static func event_requested(w: World) -> bool:
+	if w.mission == "korea_silla_2":
+		return w.legacy.get("early_call", false)
+	return int(w.legacy.get("advanced_event", -1)) == w.raid_count
+
+
 static func can_advance_event(w: World) -> bool:
-	if w.mode != "campaign" or w.mission != "korea_silla_2" or w.mission_state != "":
-		return false
-	if w.raid_cd <= 1 or w.threat <= 0 or not w.raid.is_empty() or w.raid_count > 0 or w.raids_repelled > 0:
-		return false
-	if w.legacy.get("early_call", false):
+	if w.raid_cd <= 1 or not event_pending(w) or event_requested(w):
 		return false
 	for goal: Array in goals(w):
 		if goal[0] != "repel" and not met(w, goal):
@@ -95,8 +166,12 @@ static func advance_event(w: World) -> bool:
 	if not can_advance_event(w):
 		return false
 	w.raid_cd = 1
-	w.legacy["early_call"] = true
-	w.log_chronicle("depth.advanced")
+	if w.mission == "korea_silla_2":
+		w.legacy["early_call"] = true
+		w.log_chronicle("depth.advanced")
+	else:
+		w.legacy["advanced_event"] = w.raid_count
+		w.log_chronicle("path.advanced")
 	return true
 
 
@@ -139,6 +214,8 @@ static func bonuses(w: World) -> Array:
 static func _finish(w: World) -> void:
 	LegacySys.finish(w)
 	if w.mode == "campaign" and w.legacy.has("result") and not w.legacy.result.has("bonuses"):
+		if w.civic.get("use_path", false):
+			w.legacy.result["civic_path"] = goals(w).any(func(g: Array) -> bool: return g[0] == "civic_path")
 		w.legacy.result["bonuses"] = bonuses(w)
 
 
@@ -156,6 +233,8 @@ static func months_left(w: World) -> int:
 static func describe(goal: Array) -> Array:
 	var kind := str(goal[0])
 	match kind:
+		"civic_path":
+			return ["path.goal." + str(goal[1]), []]
 		"tier":
 			return ["goal.tier", [target(goal), HousingDB.tier(int(goal[1]))["key"]]]
 		"build":

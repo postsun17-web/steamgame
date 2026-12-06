@@ -151,6 +151,7 @@ var ledger: Dictionary = {}
 var last_ledger: Dictionary = {}
 var history: Array[Dictionary] = []  # one snapshot per month
 var chronicle: Array[Dictionary] = []
+var life_milestones: Dictionary = {}
 
 # ---- Internal -------------------------------------------------------------------------
 var astar := AStarGrid2D.new()
@@ -1090,6 +1091,7 @@ func to_dict() -> Dictionary:
 		"dens": dens, "fleet": fleet, "voyage_log": voyage_log, "comforts": comforts,
 		"dens_cleared": dens_cleared, "request": request, "request_cd": request_cd, "requests_met": requests_met,
 		"ledger": ledger, "last_ledger": last_ledger, "history": history, "chronicle": chronicle,
+		"life_milestones": life_milestones.duplicate(true),
 	}
 
 
@@ -1130,7 +1132,11 @@ static func from_dict(d: Dictionary) -> World:
 	for bd: Dictionary in d["buildings"]:
 		if not BuildingDB.has(bd["def"]):
 			continue
-		wd._register_building(Building.from_dict(bd))
+		var restored := Building.from_dict(bd)
+		if not d.has("life_milestones"):
+			preload("res://src/sim/house_life.gd").seed_old(restored)
+		wd._register_building(restored)
+	wd.life_milestones = d.get("life_milestones",{}).duplicate(true)
 	for wdict: Dictionary in d.get("walkers", []):
 		wd.walkers.append(Walker.from_dict(wdict))
 	wd.next_bid = d.get("next_bid", 1)

@@ -49,6 +49,21 @@ static func progress(w: World) -> int:
 	return maxi(0, int(w.civic.get(key, 0)) - int(w.legacy.get("baseline", 0)))
 
 
+static func matches(w: World, action: int) -> bool:
+	var kind: String = w.legacy.get("active", "")
+	return w.mission_state == "" and (kind == "renown" or kind == "a%d" % action)
+
+
+## The annual review alone settles favour. The first delivery instead opens
+## an expedited route for the rest of this review period.
+static func on_delivery(w: World, action: int) -> void:
+	if not matches(w, action) or progress(w) != 1:
+		return
+	var args := [title(w, w.legacy.active), task(w, w.legacy.active)]
+	w.post("good", "growth.pledged", args)
+	w.log_chronicle("growth.pledged", args)
+
+
 static func monthly(w: World) -> void:
 	var kind: String = w.legacy.get("active", "")
 	if kind == "" or w.mission_state != "" or w.months <= 0:
@@ -126,6 +141,14 @@ static func finish(w: World) -> void:
 	for g: Array in MissionSys.goals(w):
 		values.append(MissionSys.value(w, g))
 	w.legacy["result"] = {"months": w.months, "values": values}
+	if w.mission_state == "won":
+		var empty := 0
+		var idle := 0
+		for h: Building in w.buildings.values():
+			if not h.def.is_house() or h.pop <= 0: continue
+			if h.stored_food() == 0: empty += 1
+			if EconomySys.worker_count(h) == 0: idle += 1
+		w.legacy.result.city_check = [empty, idle, int(w.sentiment)]
 	if w.mission_state != "won":
 		return
 	var row := {"months": w.months, "trade": w.trade_total, "done": int(w.civic.get("done", 0))}

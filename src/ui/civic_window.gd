@@ -18,6 +18,10 @@ var prev: Button
 var next: Button
 var when: Label
 var entries: Array[Label] = []
+var benefits: Array[Label] = []
+var growth: Label
+var pledge: Label
+var special: Button
 var actions: Array[Button] = []
 var details: Array[Label] = []
 var reasons: Array[Label] = []
@@ -52,7 +56,7 @@ func _init(w: World) -> void:
 		margin.add_theme_constant_override("margin_" + side, 14)
 	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(margin)
-	var records := UI.vbox(9)
+	var records := UI.vbox(5)
 	margin.add_child(records)
 	when = UI.heading("", 16)
 	when.add_theme_color_override("font_color", SEAL)
@@ -69,6 +73,15 @@ func _init(w: World) -> void:
 			entry.add_theme_font_override("font", UI.font_bold)
 		records.add_child(entry)
 		entries.append(entry)
+	growth = UI.ink("", 14, true)
+	growth.name = "LocalTerms"
+	growth.add_theme_color_override("font_color", SEAL)
+	records.add_child(growth)
+	for mark in [1, 3]:
+		var benefit := UI.ink_text("", 346, 14)
+		benefit.name = "Benefit%d" % mark
+		records.add_child(benefit)
+		benefits.append(benefit)
 
 	var right := UI.vbox(10)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -91,7 +104,7 @@ func _init(w: World) -> void:
 	right.add_child(row)
 	var offers := UI.hbox(6)
 	var normal := UI.button(Lang.t("civic.standard"), _terms.bind(0))
-	var special := UI.button(Lang.t("civic.terms." + nation), _terms.bind(1))
+	special = UI.button(Lang.t("civic.terms." + nation), _terms.bind(1))
 	special.name = "CivicTerms"
 	var group := ButtonGroup.new()
 	for opt in [normal, special]:
@@ -126,6 +139,11 @@ func _init(w: World) -> void:
 		var reason := UI.text("", 315, 14, UI.RED)
 		notes.add_child(reason)
 		reasons.append(reason)
+	pledge = UI.text("", 872, 14, UI.GOLD)
+	pledge.name = "AnnualPledge"
+	pledge.mouse_filter = Control.MOUSE_FILTER_PASS
+	pledge.tooltip_text = Lang.t("growth.pledge_tip")
+	body.add_child(pledge)
 	schedule = UI.hbox(6)
 	body.add_child(schedule)
 	for i in 3:
@@ -256,7 +274,23 @@ func _show_site() -> void:
 	locate.emit(site, _site_type())
 
 
+func _refresh_benefits() -> void:
+	var done := int(world.civic.get("done", 0))
+	growth.text = Lang.t("growth.heading", [done])
+	for i in benefits.size():
+		var mark := 1 if i == 0 else 3
+		var key := "growth.%s.%d" % [nation, mark]
+		benefits[i].text = Lang.t("growth.on", [key]) if done >= mark else Lang.t("growth.next", [mark - done, key])
+		benefits[i].add_theme_color_override("font_color", Color("185744") if done >= mark else INK)
+	if nation == "korea":
+		special.text = Lang.t("growth.double" if done >= 1 else "civic.terms.korea")
+	pledge.text = LegacyWindow.pledge(world)
+	pledge.visible = not pledge.text.is_empty()
+	pledge.add_theme_color_override("font_color", UI.GREEN if LegacySys.progress(world) > 0 else UI.YELLOW)
+
+
 func refresh() -> void:
+	_refresh_benefits()
 	var options := CivicSys.options(world)
 	if options != _choices:
 		_choices = options.duplicate(true)

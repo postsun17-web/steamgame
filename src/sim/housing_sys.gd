@@ -6,6 +6,7 @@ extends RefCounted
 
 const BLOCK_OFFSETS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1)]
 const ACCOUNT_FIELDS := ["cash","income","tax","spent","last_income","last_tax","last_spent"]
+const Life = preload("res://src/sim/house_life.gd")
 
 
 ## A single wave from all markets. Noise at the frontage is already included
@@ -66,7 +67,10 @@ static func daily(w: World) -> void:
 				else:
 					b.svc[k] = left
 		if b.pop > 0:
+			var hungry := b.hungry_days
 			_eat(b)
+			if hungry != b.hungry_days:
+				Life.meal(w,b,hungry)
 		if (w.day + b.id) % Balance.EVOLVE_CHECK_DAYS == 0:
 			_evolve(w, b)
 
@@ -237,6 +241,7 @@ static func _evolve(w: World, b: Building) -> void:
 				_merge(w, group)
 			return
 		b.tier += 1
+		Life.upgraded(w,b)
 		b.devolve_days = 0
 		b.variant = (b.id + b.tier) % int(HousingDB.tier(b.tier)["variants"])
 		w.layout_dirty = true
@@ -300,6 +305,8 @@ static func _merge(w: World, group: Array[Building]) -> void:
 	m.tier = HousingDB.BIG_TIER
 	m.pop = total
 	m.ledger = account
+	Life.inherit(m,group)
+	Life.upgraded(w,m)
 	m.store = store
 	m.svc = svc
 	m.incoming = incoming
@@ -338,6 +345,7 @@ static func _split(w: World, m: Building) -> void:
 		left -= n
 		h.pop = n
 		h.ledger = {"jobs":{}}
+		Life.inherit(h,[m])
 		# Divide by residents, carrying forward the remainder so the final
 		# household receives every last fraction of a coin.
 		for field in ACCOUNT_FIELDS:

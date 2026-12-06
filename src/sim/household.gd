@@ -4,6 +4,7 @@ extends RefCounted
 const SHOP_LIMIT := 22
 const SAVINGS := 8.0
 const CAPITAL_MONTHS := 13.0
+const Life = preload("res://src/sim/house_life.gd")
 
 static func private_firm(b: Building) -> bool:
 	return b.def.is_vendor() or (b.def.produce != "" and not b.def.produce in ["tools","materials","weapons"])
@@ -121,6 +122,8 @@ static func daily(w: World) -> void:
 			else:
 				treasury(w, "wage", -pay)
 			earned += pay
+			if pay > 0 and not (int(h.ledger.get("life_seen",0)) & Life.WAGE):
+				Life.paid(w,h,job)
 		var tax := earned * w.tax_rate / 100.0
 		if not h.svc.has("tax"): tax /= 1.0 + Balance.TAX_OFFICE_BONUS
 		add(h.ledger, "income", earned)
@@ -237,6 +240,8 @@ static func arrived(w: World, wk: Walker) -> void:
 	h.svc["market" if Goods.is_food(wk.good) else "goods"] = World.District.service_days(w,shop.id,h.id,"market" if Goods.is_food(wk.good) else "goods")
 	h.ledger.last_shop = shop.id
 	h.ledger.last_good = wk.good
+	if wk.amount>0 and due>0 and not (int(h.ledger.get("life_seen",0)) & Life.SHOP):
+		Life.bought(w,h,shop,wk)
 	h.ledger.issue = ""
 	h.ledger.erase("shopping")
 	wk.amount = 0

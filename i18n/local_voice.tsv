@@ -1,0 +1,50 @@
+key	ko	en	ja	zh_CN	zh_TW
+overlay.need_money	구매력 부족	Short of cash	購入資金不足	买不起粮	買不起糧
+overlay.need_stock	식량 품절	Empty stalls	食料品切れ	缺货	缺貨
+overlay.need_route	시장 접근 불가	No access	市場に行けない	市场不可达	市場不可達
+overlay.need_jobless	취업자 없음	No workers	就業者なし	无人就业	無人就業
+voice.road	이 앞까지 길이 나면 오가기 수월할 텐데요.	We need a road to our door.	ここまで道が通ると助かります。	盼着门前能通路。	盼著門前能通路。
+voice.entry	이 길로는 마을 어귀까지 갈 수 없어요.	Our road stops short of the town entrance.	この道は町の入口まで通じていません。	这条路走不到城门。	這條路走不到城門。
+voice.money	장에 먹을 건 있어도 지갑이 비었어요. 근처에 일거리가 더 있을까요?	There’s food at the stalls, but we can’t afford it. Any work nearby?	市に食べ物はあっても手が届きません。近くに働き口は？	市上有粮，可我们买不起。附近有活干吗？	市上有糧，可我們買不起。附近有活幹嗎？
+voice.route	걸어서 갈 만한 장이 없어요. 길을 따라 스물두 칸까지는 다녀올 수 있어요.	We can walk 22 road tiles to shop, but no open market is in reach.	道沿いに22マスまで歩けますが、開いている市がありません。	沿路走22格也找不到营业的集市。	沿路走22格也找不到營業的市集。
+voice.stock	가까운 장마다 먹을 게 동났어요. 창고에서 언제쯤 가져올까요?	Nearby stalls are out of food. When will supplies arrive?	近くの市は食料が売り切れです。次の入荷はいつでしょう。	附近集市都断粮了，何时补货？	附近市集都斷糧了，何時補貨？
+voice.water	물 길으러 가는 길이 너무 멀어요. 집 근처에 우물이 있으면 좋겠어요.	We have so far to go for water. A well near home would help.	水くみが遠くて。家の近くに井戸が欲しいです。	挑水太远了，家边有口井就好了。	挑水太遠了，家邊有口井就好了。
+voice.shopping	식구가 장에 갔어요. 돌아와야 찬거리가 들어와요.	Someone’s out shopping. We’ll put things away when they get back.	家族が買い物中です。戻れば食料棚に入ります。	家人赶集去了，回来才能入柜。	家人趕集去了，回來才能入櫃。
+voice.jobless	우리 식구는 아직 일자리를 못 구했어요. 걸어서 갈 만한 곳을 찾아요.	None of us has found work within walking distance yet.	家族みんな、歩いて通える働き口を探しています。	家里还没人找到能步行去的差事。	家裡還沒人找到能步行去的差事。
+voice.need	요즘 우리 집에 가장 필요한 건 ‘{0}’예요.	To improve this home, we still need {0}.	住まいを良くするには、まだ{0}が必要です。	想改善住处，还缺{0}。	想改善住處，還缺{0}。
+voice.full	마을에 빈방이 없대요. 새 이웃이 오려면 집이 더 있어야겠죠.	There’s no room left in town for new neighbours.	町は満室です。新しい隣人には家が必要ですね。	城里住满了，新邻居还得有新屋。	城裡住滿了，新鄰居還得有新屋。
+voice.settled	요즘은 식구들이 일하러 가는 길도 익숙해졌어요.	We’re getting used to the walk to work.	家族も通い慣れてきました。	家里人渐渐走熟了上工的路。	家裡人漸漸走熟了上工的路。
+voice.closed	필요한 물자가 들어오면 다시 문을 열 수 있어요.	We can reopen once supplies arrive.	物資が届けば再開できます。	物资一到就能重新开门。	物資一到就能重新開門。
+voice.input	{0} 재료가 모자라 다음 일감을 시작하기 어려워요.	We need more {0} for the next batch.	次の仕事には{0}が足りません。	下一批还缺{0}。	下一批還缺{0}。
+voice.empty	오늘은 먹을 게 다 떨어졌어요. 창고에 남은 게 있을까요?	We’re out of food today. Is there any left in storage?	今日は食料が尽きました。蔵に残っていますか。	今天的粮卖完了，仓里还有吗？	今天的糧賣完了，倉裡還有嗎？
+voice.market	먹을 건 있어요. 그래도 장을 못 보는 집이 있는지 살펴봐 주세요.	We have food on the stalls. Can every family shop here?	食料はありますが、買いに来られない家はありませんか。	摊上有粮，还有哪家买不到吗？	攤上有糧，還有哪家買不到嗎？
+voice.short	{0}명이 더 오면 한결 수월하겠어요.	Another {0} workers would help us here.	あと{0}人いると助かります。	再来{0}人就轻松些了。	再來{0}人就輕鬆些了。
+voice.dock	창고에 {0}일치 식량이 남았어요. 배를 어느 순서로 댈까요?	Stores hold {0} days of food. Which ship goes first?	蔵には食料が{0}日分。どの船を先に着けますか。	仓里有{0}天口粮，先让哪艘船靠岸？	倉裡有{0}天口糧，先讓哪艘船靠岸？
+voice.depot	이곳에 쌀이 {0}만큼 있어요. 온 마을 창고를 합치면 {1}이지요.	This store holds {0} rice, out of {1} in town storage.	ここの米は{0}、町の蔵を合わせると{1}です。	这里存米{0}，全城仓库共{1}。	這裡存米{0}，全城倉庫共{1}。
+voice.crop	작물이 벌써 {0}%나 자랐어요. 좋은 수확을 기대해 봐야죠.	The crop is {0}% grown. Here’s hoping for a good harvest.	作物は{0}%育ちました。豊作を願います。	庄稼已长成{0}%，盼个好收成。	莊稼已長成{0}%，盼個好收成。
+voice.craft	오늘도 작업장에서 손을 보태고 있어요. 맡은 일은 {0} 생산이에요.	We’re working on {0} today.	今日も{0}の生産を手伝っています。	今天也在忙着生产{0}。	今天也在忙著生產{0}。
+voice.team	오늘은 {0}명이 함께 일하고 있어요.	There are {0} of us working today.	今日は{0}人で働いています。	今天有{0}人一起做事。	今天有{0}人一起做事。
+voice.basket	{0} 사서 집에 돌아가는 길이에요.	I’m taking {0} home.	{0}を買って帰るところです。	买了{0}，正往家走。	買了{0}，正往家走。
+voice.buy	장에 {0} 사러 가요. 좋은 게 남아 있으면 좋겠네요.	I’m off to buy {0}. Hope there’s some left.	{0}を買いに行きます。まだあるといいな。	正去买{0}，但愿还有。	正去買{0}，但願還有。
+voice.visit	이 주민의 집 보기	Visit this home	この家を見る	查看住家	查看住家
+voice.capacity	정원 {0}명 · {1}자리 부족  ›  집터	Capacity {0} · {1} short  ›  Homes	定員{0}・あと{1}人分  ›  住宅地	可住{0}人 · 缺{1}位  ›  宅地	可住{0}人 · 缺{1}位  ›  宅地
+voice.customers	최근 이곳에서 장본 가구  {0}	Last purchase here · {0} homes	直近の買い物先がここ  {0}世帯	上次在此购物  {0}户	上次在此購物  {0}戶
+voice.census	도시 전체 · 식량 한 달 미만인 집의 장보기 문제와 무직 가구 (중복 가능)	Citywide · Shopping barriers below a month of food, plus homes without jobs. Counts can overlap.	全市・食料1か月未満の買い物難と無職世帯（重複あり）	全城 · 口粮不足一月的购物困难及无业家庭（可重叠）	全城 · 口糧不足一月的購物困難及無業家庭（可重疊）
+voice.memory	이 집의 발자취	Household history	この家の歩み	这户人家的足迹	這戶人家的足跡
+voice.review	승급 조건을 갖췄습니다. 다음 월말에 다시 판정합니다.	Requirements met. Reviewed at month end.	条件達成。月末に再判定します。	条件已满足，月底复核。	條件已滿足，月底複核。
+voice.city	도시 생활 지표	City conditions	町の暮らし	城市民生	城市民生
+voice.area	장터 현황	Market status	市の状況	集市概况	市集概況
+voice.click	주민과 건물을 누르면 현장의 이야기를 볼 수 있습니다.	Select a resident or building to hear from the neighbourhood.	住民や建物を選ぶと地域の声を聞けます。	点选居民或建筑查看当地心声。	點選居民或建築查看當地心聲。
+voice.food	창고 {0} · 판매처 {1}\n임무용 창고 쌀 {2}	Stores {0} · Stalls {1}\nRice in stores for goals {2}	蔵 {0}・売り場 {1}\n任務用の蔵の米 {2}	仓库 {0} · 摊位 {1}\n任务计入仓米 {2}	倉庫 {0} · 攤位 {1}\n任務計入倉米 {2}
+voice.payday	품삯은 벌고 있지만 지금 가진 돈으로는 한 끼 장보기도 빠듯해요.	We have work, but right now we can’t afford even one item of food.	働いてはいますが、今は食べ物を買うお金が足りません。	虽有活干，眼下连一份粮食也买不起。	雖有活幹，眼下連一份糧食也買不起。
+voice.want.health	식구가 아플 때 가까이서 의원을 만날 수 있으면 좋겠어요.	I wish we had a physician nearby when someone falls ill.	家族が病気の時、近くで医者に診てもらえたら。	家人病了，盼着附近有郎中。	家人生病時，希望附近有大夫。
+voice.want.market	이 동네에서도 장을 자주 볼 수 있으면 좋겠어요.	I wish we could shop here more often.	この近くでもっと買い物ができれば。	希望在附近就能常常赶集。	希望在附近就能常常趕集。
+voice.want.safety	해가 지면 골목길이 불안해요. 가끔이라도 순찰을 돌아주면 좋겠어요.	The lanes feel unsafe at dusk. I wish someone patrolled here.	日が暮れると路地が心配です。見回りに来てほしいですね。	天黑后巷里不太平，盼着有人巡夜。	天黑後巷裡不太平，盼著有人巡夜。
+voice.want.edu	아이들이 멀리 가지 않고 글을 배울 곳이 있으면 좋겠어요.	I wish the children could learn to read close to home.	子どもが近所で読み書きを習えるといいですね。	盼孩子在家附近就能读书。	盼孩子在家附近就能讀書。
+voice.want.des	집 앞에 나무도 심고 작은 정원도 하나 가꾸고 싶어요.	I’d like trees and a little garden near the house.	家の前に木を植えて小さな庭を造りたいですね。	想在门前种些树，修个小花园。	想在門前種些樹，修個小花園。
+voice.want.block	이웃 네 집이 네모나게 모이면 큰집을 지을 수 있을 텐데요.	Four neighbouring homes in a square could grow into a manor.	四軒が正方形に並べば、大きな屋敷にできますね。	四户凑成方块，就能建大宅了。	四戶排成方塊，就能建大宅了。
+voice.first.korea	첫 하역은 운항표에서 보급선을 먼저 들일 수 있어요.	For a first delivery, prioritise grain in the schedule.	初荷は運航表で補給船を優先できます。	首次卸货可在航程表中优先安排补给船。	首次卸貨可在航程表中優先安排補給船。
+voice.first.china	관청 장부에서 비축할 쌀을 배정할 수 있어요.	Allocate rice for storage in the office ledger.	役所の帳簿で備蓄米を割り当てられます。	可在官署账簿划拨储备米。	可在官署帳簿劃撥儲備米。
+voice.first.japan	계약서에서 장인 납품을 맡으면 거리의 신뢰가 쌓여요.	Complete an artisan delivery to build street trust.	職人の納品で通りの信用が高まります。	完成匠人交货，积累街区信誉。	完成匠人交貨，累積街區信譽。
+voice.inspect	{0} 또는 주민과 집을 누르면 그곳의 이야기와 관련 목표를 볼 수 있습니다.	Select the {0}, a resident or a home for local stories and related goals.	{0}や住民、家を選ぶと、街の声や関連目標を確認できます。	点选{0}、居民或住宅，查看当地心声与相关目标。	點選{0}、居民或住宅，查看當地心聲與相關目標。
+voice.outlook	승리 당시  ·  집에 식량이 없는 가구 {0}  ·  취업자가 없는 가구 {1}  ·  민심 {2}	At victory · Homes without food {0} · Without work {1} · Mood {2}	勝利時・食料なし {0}世帯・就業者なし {1}世帯・民心 {2}	胜利时 · 家中无粮 {0}户 · 无人就业 {1}户 · 民心 {2}	勝利時 · 家中無糧 {0}戶 · 無人就業 {1}戶 · 民心 {2}

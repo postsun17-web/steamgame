@@ -258,11 +258,22 @@ static func mission_extras(w: World, parent: Control, on_change: Callable = Call
 	var entries := MissionSys.bonuses(w)
 	if entries.is_empty():
 		return
-	if CampaignDB.number(w.mission)==1 and w.mission_state=="":
-		_starting_place(w,parent)
 	var band := UI.vbox(3)
 	band.name = "MissionExtras"
 	parent.add_child(band)
+	var opt := MissionSys.civic_option(w)
+	if not opt.is_empty():
+		var choice := UI.hbox(8)
+		band.add_child(choice)
+		var caption := Lang.t("path.standard", [opt.count, opt.target]) if opt.active else Lang.t(opt.help)
+		var detail := UI.text(caption, 370, 13, UI.GREEN if opt.ready and not opt.active else UI.PAPER)
+		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.add_child(detail)
+		var toggle := UI.button(Lang.t("path.return" if opt.active else "path.choose"), func() -> void:
+			if MissionSys.choose_civic(w, not opt.active) and on_change.is_valid():
+				on_change.call())
+		toggle.name = "CivicPath"
+		choice.add_child(toggle)
 	band.add_child(UI.heading(Lang.t("depth.bonus"), 14))
 	var strip := UI.hbox(10)
 	band.add_child(strip)
@@ -272,26 +283,27 @@ static func mission_extras(w: World, parent: Control, on_change: Callable = Call
 		var label := UI.label(("● " if earned else "○ ") + text, 14, UI.GREEN if earned else UI.DIM)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		strip.add_child(label)
-	if w.mission != "korea_silla_2" or w.mission_state != "" or w.raids_repelled > 0:
+	if not MissionSys.event_pending(w):
 		return
+	var prefix := "depth." if w.mission == "korea_silla_2" else "path."
 	if MissionSys.can_advance_event(w):
 		var action := UI.hbox(10)
 		band.add_child(action)
-		var hint := UI.text(Lang.t("depth.early_help"), 395, 13, UI.DIM)
+		var hint := UI.text(Lang.t(prefix + "early_help"), 370, 13, UI.DIM)
 		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		action.add_child(hint)
-		var b := UI.button(Lang.t("depth.advance"), func() -> void:
+		var b := UI.button(Lang.t(prefix + "advance"), func() -> void:
 			if MissionSys.advance_event(w):
 				UI.clear(action)
-				action.add_child(UI.label(Lang.t("depth.advanced"), 14, UI.GREEN))
+				action.add_child(UI.label(Lang.t(prefix + "advanced"), 14, UI.GREEN))
 				if on_change.is_valid():
 					on_change.call())
 		b.name = "AdvanceEvent"
 		action.add_child(b)
-	elif w.legacy.get("early_call", false) and w.raid.is_empty() and w.raid_cd == 1:
-		band.add_child(UI.label(Lang.t("depth.advanced"), 14, UI.GREEN))
-	elif w.raid.is_empty() and w.raid_cd > 1 and w.raid_count == 0 and not w.legacy.get("early_call", false):
-		band.add_child(UI.text(Lang.t("depth.unlock"), 590, 13, UI.DIM))
+	elif MissionSys.event_requested(w) and w.raid_cd == 1:
+		band.add_child(UI.label(Lang.t(prefix + "advanced"), 14, UI.GREEN))
+	elif w.raid_cd > 1 and not MissionSys.event_requested(w):
+		band.add_child(UI.text(Lang.t(prefix + "unlock"), 590, 13, UI.DIM))
 
 
 ## The terms of a mission as lines of text: terrain, purse, time limit, raiders.
@@ -579,7 +591,7 @@ static func _starting_place(w: World, parent: Control) -> void:
 		var row := UI.hbox(12)
 		row.name = "StartingPlace"
 		row.add_child(UI.icon_rect(Assets.sprite(b.def.sprite+"_0"),Vector2(70,48)))
-		var tip := UI.text(Lang.t("landing."+nation,["b."+target, b.id]),545,14,UI.GOLD)
+		var tip := UI.text(Lang.t("voice.inspect",["b."+target]),545,14,UI.GOLD)
 		tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(tip)
@@ -640,6 +652,9 @@ static func mission_result(w: World, won: bool, actions: Array) -> Dialog:
 	if won:
 		var summary := Lang.t("camp.result.won_text", [name_key, months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR])
 		d.body.add_child(_record(w, summary, "temple_0" if last else "office_0", 654))
+		if result.has("city_check"):
+			var snapshot: Array = result.city_check
+			d.body.add_child(UI.text(Lang.t("voice.outlook",snapshot),610,13,UI.DIM))
 		if last:
 			var archive := ScrollContainer.new()
 			archive.custom_minimum_size.y = 174

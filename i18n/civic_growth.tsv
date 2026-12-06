@@ -1,0 +1,18 @@
+key	ko	en	ja	zh_CN	zh_TW
+growth.korea.1	두 배 선적 시 추가 기간 3일 → 1일	Double loads take 1 extra day, down from 3	積荷2倍の追加日数が3日から1日に	双倍装载额外用时从3天减至1天	雙倍裝載額外用時從3天減至1天
+growth.korea.3	수출품 두 배 선적 시 대금 +30냥	Double exports earn 30 extra coins	輸出品の積荷2倍で代金＋30両	双倍出口多收30两	雙倍出口多收30兩
+growth.china.1	쌀 40 배정 시 관창 비축량 +10	Reserve 40 rice to receive 10 extra	米40の配分で官倉への備蓄＋10	调拨40米备储，官仓额外入库10米	調撥40米備儲，官倉額外入庫10米
+growth.china.3	쌀 40 납부 시 대금 +30문	Remit 40 rice for 30 extra coins	米40を納付すると代金＋30文	上缴40米多收30文	上繳40米多收30文
+growth.japan.1	급행 계약 시 선금 10몬 절감	Express fees drop by 10 coins	特急契約の前金を10文軽減	加急合约少付10文	加急合約少付10文
+growth.japan.3	급행 계약 이행 시 신뢰 +8 → +10	Express deliveries gain 10 trust, up from 8	特急契約の履行で信用＋8から＋10に	加急履约所得信用从8增至10	加急履約所得信用從8增至10
+growth.unlocked	새 계약 혜택  ·  {0}	New terms  ·  {0}	新たな契約特典  ·  {0}	新合约优惠  ·  {0}	新合約優惠  ·  {0}
+growth.heading	이 도시의 계약 혜택  ·  {0}건 완료	Local terms  ·  {0} completed	この町の契約特典  ·  {0}件完了	本城合约优惠  ·  已完成{0}次	本城合約優惠  ·  已完成{0}次
+growth.next	{0}건 더  ·  {1}	{0} more  ·  {1}	あと{0}件  ·  {1}	再完成{0}次  ·  {1}	再完成{0}次  ·  {1}
+growth.on	적용  ·  {0}	Active  ·  {0}	適用中  ·  {0}	已生效  ·  {0}	已生效  ·  {0}
+growth.double	두 배 선적 · 1일 추가	Double load · +1 d	積荷2倍 · 1日追加	双倍装载 · 多1天	雙倍裝載 · 多1天
+growth.trust	신뢰 +{0}	Trust +{0}	信用＋{0}	信用+{0}	信用+{0}
+growth.fast	유산 −1일	Legacy −1 d	遺産 −1日	传承−1天	傳承−1天
+growth.pledged	「{0}」 약속 이행  ·  결산까지 「{1}」 1일 단축	{0} honoured  ·  {1} takes one day less until review	「{0}」の約束を果たし、査定まで「{1}」を1日短縮	已履行「{0}」之约，考核前「{1}」缩短1天	已履行「{0}」之約，考核前「{1}」縮短1天
+growth.pledge_tip	약속을 지키면 다음 결산까지 같은 업무가 하루 빨라집니다. 최소 1일이 걸립니다.	After the first fulfilment, matching orders take one day less until review, with a one-day minimum.	約束を果たすと次の査定まで同じ国務を1日短縮します。最短1日です。	首次履约后至下次考核，同类政务缩短1天，最短1天。	首次履約後至下次考核，同類政務縮短1天，最短1天。
+growth.pending	{0}  ·  「{1}」 0/1  ·  {2}개월 뒤 신임 −3 예정  ·  이행 후 같은 업무 1일 단축	{0}  ·  {1} 0/1  ·  Favour −3 in {2} mo.  ·  Fulfil to shorten repeat orders by 1 day	{0}  ·  「{1}」0/1  ·  {2}か月後に信任−3の見込み  ·  履行後は同じ国務を1日短縮	{0}  ·  「{1}」0/1  ·  {2}个月后预计信任−3  ·  履约后同类政务缩短1天	{0}  ·  「{1}」0/1  ·  {2}個月後預計信任−3  ·  履約後同類政務縮短1天
+growth.kept	{0}  ·  「{1}」 이행  ·  {2}개월 뒤 신임 +3 예정  ·  같은 업무 1일 단축 중	{0}  ·  {1} fulfilled  ·  Favour +3 in {2} mo.  ·  Repeat orders now take 1 day less	{0}  ·  「{1}」履行済み  ·  {2}か月後に信任＋3の見込み  ·  同じ国務を1日短縮中	{0}  ·  已履行「{1}」  ·  {2}个月后预计信任+3  ·  同类政务已缩短1天	{0}  ·  已履行「{1}」  ·  {2}個月後預計信任+3  ·  同類政務已縮短1天

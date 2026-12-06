@@ -171,7 +171,7 @@ func _summary() -> void:
 	titles.alignment = BoxContainer.ALIGNMENT_CENTER
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(titles)
-	var author := Lang.t("atelier.clerk_report") if officer.is_empty() else Lang.t("atelier.adviser")+"  ·  "+OfficerSys.name_of(officer,Lang.locale,Assets.skin)
+	var author := Lang.t("voice.area")
 	titles.add_child(UI.text(author,230,14,OCHRE))
 	var stage := UI.ink("%d   %s" % [report.stage,Lang.t("district.stage."+str(report.stage))],18,true)
 	stage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -257,6 +257,8 @@ func _plan() -> void:
 	var advice: String
 	if report.build > 0:
 		advice = Lang.t("district.ui.rebuilding",["district.spec."+str(report.pending),report.build])
+	elif report.active and int(report.base) > stage and stage <= 2:
+		advice = Lang.t("voice.review")
 	elif stage <= 2:
 		advice = Lang.t("district.ui.next2" if stage==1 else "district.ui.next3")
 	elif stage == 3:

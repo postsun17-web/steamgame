@@ -1,0 +1,11 @@
+key	ko	en	ja	zh_CN	zh_TW
+path.choose	대안 선택	Use this route	別の道を選ぶ	选择此途径	選擇此途徑
+path.return	횟수 목표로 돌아가기	Use order count	回数目標に戻す	恢复次数目标	恢復次數目標
+path.standard	기존 특화 업무 횟수로도 달성 가능  {0} / {1}	Orders still count toward victory  {0} / {1}	従来の業務回数でも達成可  {0} / {1}	完成原定特色事务次数也可达成  {0} / {1}	完成原定特色事務次數也可達成  {0} / {1}
+path.goal.korea	수출품 선적 완료 · 새 항구 1곳 발견	Complete an export and discover a new port	輸出品の船積みを終え、新しい港を1か所発見	完成出口装运并发现一座新港	完成出口裝運並發現一座新港
+path.goal.china	조정 납부 완료 · 창고에 관곡 40 이상 비축	Remit grain and keep 40 public rice in storage	朝廷への納付を終え、倉に官米を40以上備蓄	完成上缴朝廷并在仓内保有40份官粮	完成上繳朝廷並在倉內保有40份官糧
+path.goal.japan	장인 납품 완료 · 일꾼이 있는 상점 1곳 영업	Complete a workshop delivery and run a staffed shop	職人の納品を終え、働き手のいる店を1軒営業	完成工匠交货并经营一家有雇工的商店	完成工匠交貨並經營一家有雇工的商店
+path.unlock	다른 목표를 모두 달성하면 다음 습격 일정을 앞당길 수 있습니다.	Meet all other goals to bring the next raid forward.	他の目標をすべて達成すると、次の襲来を早められます。	达成其他所有目标后，可提前下一次袭击。	達成其他所有目標後，可提前下一次襲擊。
+path.advance	다음 습격 앞당기기	Bring next raid forward	次の襲来を早める	提前下次袭击	提前下次襲擊
+path.early_help	다음 달에 일정을 잡습니다. 준비 기간은 그대로입니다.	Schedule it next month with the full preparation period.	来月に日程が決まり、準備期間は変わりません。	下月安排日程，准备时间不变。	下月安排日程，準備時間不變。
+path.advanced	다음 습격 일정을 앞당겼습니다.	Next raid brought forward.	次の襲来を早めました。	已提前下次袭击。	已提前下次襲擊。
