@@ -45,6 +45,10 @@ func _init() -> void:
 		var style := SpriteStyle.get_style(id)
 		var shared := id == SpriteStyle.IDS[0]
 		var sprites := _build_objects(style, filter, shared or filter != "")
+		if filter == "" and (sprites.is_empty() or not _complete(sprites, shared)):
+			push_error("Incomplete object atlas for " + id)
+			quit(1)
+			return
 		total += sprites.size()
 		_contact_sheet(style, sprites, "sprites_%s%s.png" % [id, ("_" + filter) if filter != "" else ""])
 		if filter != "":
@@ -287,3 +291,12 @@ func _write_preview(style: Dictionary, sprites: Array[Dictionary], id: String) -
 		var at := origin + Vector2i((int(e[1]) - int(e[2])) * 32 - int(s["ax"]), (int(e[1]) + int(e[2])) * 16 - int(s["ay"]))
 		img.blend_rect(sp, Rect2i(0, 0, sp.get_width(), sp.get_height()), at)
 	img.save_png(OUT_DIR + "preview_%s.png" % id)
+
+
+func _complete(sprites: Array[Dictionary], shared: bool) -> bool:
+	var expected := 0
+	for entry in SpriteCatalog.entries():
+		if not shared and entry.get("nature", false) and entry.name not in ["pine", "tree"]:
+			continue
+		expected += int(entry.variants)
+	return sprites.size() == expected

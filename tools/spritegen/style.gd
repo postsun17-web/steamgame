@@ -131,21 +131,21 @@ static func get_style(id: String) -> Dictionary:
 		"korea_goryeo":
 			_tint(s, {"tile": "#4f6a72", "tile_ridge": "#c2cbc3", "thatch": "#cdb068", "plaster": "#eee6d2",
 				"red": "#9e4030", "green": "#3f8a76", "flag": "#3f8a76", "cloth_b": "#4f9a8a", "wood": "#855a3a", "wood_h": "#855a3a"})
-			_roofs(s, 1.5, 3.9, 4.6, 12.5)
+			_roofs(s, 1.65, 5.0, 5.3, 14.0, 2.4, 0.68)
 		# Early Joseon: rice-straw thatch, ochre earth walls, dark tile, restrained paint.
 		"korea_joseon1":
 			_tint(s, {"thatch": "#d4b565", "thatch_old": "#b59c5c", "mud": "#cdb083", "plaster": "#f2ecdc",
 				"tile": "#4c5058", "tile_ridge": "#bdbcb4", "wood": "#74502f", "wood_h": "#74502f", "wood_dark": "#4f3723",
 				"red": "#8f3d2c", "green": "#4c7c60", "flag": "#a8392c", "cloth_a": "#a8392c", "cloth_b": "#35608a",
 				"stone_wall": "#a8a08f"})
-			_roofs(s, 1.35, 2.6, 4.4, 12.0)
+			_roofs(s, 1.22, 2.0, 3.8, 10.0, 1.8, 0.34)
 		# Late Joseon: darker tile and timber, indigo cloth, busier market colours.
 		"korea_joseon2":
 			_tint(s, {"thatch": "#d0b060", "thatch_old": "#b0975a", "mud": "#c9ab7c", "plaster": "#efe9da",
 				"tile": "#41454d", "tile_ridge": "#b1b0aa", "wood": "#6b4a2e", "wood_h": "#6b4a2e", "wood_dark": "#48321f",
 				"red": "#7e3528", "green": "#3f6f58", "flag": "#35608a", "cloth_a": "#b5452f", "cloth_b": "#2f5580",
 				"cloth_d": "#c9a24a", "stone": "#a39d90", "stone_wall": "#989182"})
-			_roofs(s, 1.4, 3.0, 4.4, 12.0)
+			_roofs(s, 1.44, 3.4, 4.7, 13.5, 2.3, 0.52)
 
 		# Tang: broad, gently curved roofs, vermilion posts on white walls.
 		"china_tang":
@@ -175,7 +175,8 @@ static func get_style(id: String) -> Dictionary:
 			s["mud"] = Mat.hex("#e9e4d6", Mat.PLAIN, 1.0, 0.0, 0.035)
 			s["stone_wall"] = Mat.hex("#8f9396", Mat.BRICK, 2.0, 0.14, 0.04)
 			_gable_homes(s, Mat.hex("#585c62", Mat.TILE, 3.0, 0.12, 0.03), "#3d4046", "plaster", 9.0, 2.6)
-			_roofs(s, 1.45, 3.6, 4.2, 12.0)
+			_roofs(s, 1.32, 2.7, 3.6, 11.5)
+			s.roof_tile.type = IsoCanvas.GABLE
 		# Qing, Lingnan: grey brick walls, green glazed tile, bright ridges.
 		"china_qing":
 			s["nation"] = "china"
@@ -212,7 +213,8 @@ static func get_style(id: String) -> Dictionary:
 			s["mud"] = Mat.hex("#94714c", Mat.PLANK_V, 3.0, 0.1, 0.03)
 			s["tile"] = Mat.hex("#5f5046", Mat.THATCH, 1.0, 0.07, 0.04)
 			_gable_homes(s, Mat.hex("#8a7257", Mat.PLANK_V, 3.0, 0.12, 0.04), "#5f4d3a", "mud", 8.0, 2.8)
-			_roofs(s, 1.3, 1.6, 5.5, 12.0, 2.5, 0.42)
+			_roofs(s, 1.13, 1.0, 3.5, 13.0, 2.2, 0.26)
+			s.roof_tile.type = IsoCanvas.GABLE
 		# Muromachi, Sakai: earthen walls, board roofs for the many and grey tile for merchants.
 		"japan_muromachi":
 			s["nation"] = "japan"

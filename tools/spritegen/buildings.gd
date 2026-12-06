@@ -6,6 +6,7 @@ extends RefCounted
 ## Sprite names are `<name>_<variant>`.
 
 const T := 32.0
+const PeriodHomes := preload("res://tools/spritegen/period_homes.gd")
 
 
 ## Korean residences grow around an open yard. The last tier has a raised
@@ -44,10 +45,9 @@ static func _house6(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _regional_home(c: IsoCanvas, st: Dictionary, v: int, t: int) -> bool:
+	if PeriodHomes.draw(c, st, v, t):
+		return true
 	if st.nation == "korea":
-		if t <= 3 and int(st.era) > 0:
-			Kit.fence(c,st,2,3,2,25)
-			Kit.bush(c,st,26,26,2+int(st.era),c.sd)
 		return false
 	var edge := 62 if t >= 4 else 30
 	Kit.yard(c,2,2,edge,edge,st["dirt"],2)
@@ -289,6 +289,17 @@ static func _rocks(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _lot(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 4, 4, 28, 28, st["dirt"], 3.0)
+	var e := int(st.era)
+	match st.nation:
+		"korea":
+			Kit.stone_wall(c,st,4,4,28,28,[3],2+e)
+			Kit.jars(c,st,10,21,1+e,c.sd)
+		"china":
+			Kit.stone_wall(c,st,4,4,28,28,[1,2,3],3+e,[2,11,19])
+		"japan":
+			for i in 2+e:
+				c.box(7+i*4,8,0,9+i*4,24,1.6,st.wood_dark,st.deck,false)
+			Kit.fence(c,st,4,5,4,26,4+e)
 	for i in 4:
 		var x := 6.0 if i % 2 == 0 else 26.0
 		var y := 6.0 if i < 2 else 26.0
@@ -365,16 +376,45 @@ static func _house3(c: IsoCanvas, st: Dictionary, v: int) -> void:
 # ---------------------------------------------------------------------------------------
 
 static func _well(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
+	var h := 12 + era * 2
 	Kit.yard(c, 4, 4, 28, 28, st["dirt"], 3.0)
+	if st.nation == "japan":
+		c.box(9, 9, 0, 23, 23, 5, st["wood"], st["deck"], false)
+		c.box(11, 11, 5, 21, 21, 5.3, st["water_still"], null, false)
+		for x: int in [8, 24]:
+			c.post(x, 16, 0, h + 4, st["wood_dark"], true)
+		c.box(5, 15, h + 2, 27, 17, h + 4, st["wood"], null, false)
+		c.line3(Vector3(16, 16, h + 2), Vector3(16, 16, 6), (st["sack"] as Mat).ramp[4])
+		if era >= 2:
+			_tile_roof(c, st, 3, 10, 29, 22, h + 3, h + 10)
+		Kit.barrel(c, st, 24, 26)
+		return
 	c.cyl(16, 16, 6.0, 0.0, 4.6, st["stone"], st["stone"], true)
 	c.cyl(16, 16, 4.0, 0.0, 4.8, st["water_still"], st["water_still"])
 	for p in [Vector2(9, 9), Vector2(23, 9), Vector2(9, 23), Vector2(23, 23)]:
-		c.post(p.x, p.y, 0.0, 15.0, st["wood_dark"], true)
+		c.post(p.x, p.y, 0.0, h + 1, st["red" if st.nation == "china" else "wood_dark"], true)
 	var rp: Dictionary = (st["roof_thatch"] as Dictionary).duplicate()
 	rp.merge({"mat": st["thatch"], "eave": st["thatch_edge"], "p": 2.4}, true)
-	c.roof(6, 6, 26, 26, 14.0, 22.0, rp)
-	c.line3(Vector3(16, 16, 14), Vector3(16, 16, 6), (st["sack"] as Mat).ramp[3])
+	if st.nation == "china":
+		_tile_roof(c, st, 4, 4, 28, 28, h, h + 11, 0, true, true)
+		c.post(16, 16, h + 10, h + 14, st["gold"])
+	else:
+		if era == 1 or era == 3:
+			_tile_roof(c,st,3,5,29,27,h,h+10,int(era==3),era==1,true)
+		else:
+			c.roof(6 - era, 6, 26 + era, 26, h, h + 8, rp)
+		if era >= 2:
+			Kit.stone_wall(c,st,2,2,30,30,[0,1],5)
+	c.line3(Vector3(16, 16, h), Vector3(16, 16, 6), (st["sack"] as Mat).ramp[3])
 	c.cyl(25, 26, 1.6, 0.0, 2.6, st["wood"], st["wood_dark"])
+
+
+# Low open timber arcades leave merchandise and the people beneath them visible.
+static func _arcade(c: IsoCanvas, st: Dictionary, x: int, y: int, x1: int, y1: int, h: int, base: int = 0) -> void:
+	var depth := mini(x1 - x, y1 - y)
+	Kit.hall(c, st, x, y, x1, y1, {"roof":"tile", "walls":"open", "axis":int(y1-y > x1-x),
+		"wall":h, "rise":depth * 0.6, "base":base, "eave":2, "paint":st.nation != "japan"})
 
 
 static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
@@ -384,6 +424,10 @@ static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		# A covered exchange with a high centre and two long colonnades.
 		Kit.hall(c, st, 8, 7, 56, 23, {"walls":"open", "roof":"tile_hip", "paint":true, "wall":15 + era, "rise":13.0})
 		for x: int in [7, 45]:
+			if era == 0 or (era == 1 and x == 45):
+				Kit.stall(c, st, x, 30, x + 12, 50, st["cloth_b"] if x == 7 else st["cloth_d"], 10)
+				Kit.goods(c, st, x + 1, 36, x + 11, 49, c.sd + x)
+				continue
 			Kit.hall(c, st, x, 26, x + 12, 51, {"walls":"open", "axis":1, "roof":"tile", "paint":true, "wall":10.0, "rise":7.0, "eave":2.5})
 			Kit.goods(c, st, x + 2, 42, x + 11, 50, c.sd + x)
 			Kit.jars(c, st, x, 54, 3, c.sd + x)
@@ -393,6 +437,8 @@ static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
 			c.post(x, 53, 0, 18 + era, st["red"])
 			c.ellipsoid(Vector3(x, 53, 17 + era), Vector3(2.5, 2.5, 3.5), st["cloth_a"])
 			c.cyl(x, 53, 1.2, 13 + era, 14 + era, st["gold"])
+		if era == 3:
+			_arcade(c, st, 23, 46, 41, 56, 15)
 		if era >= 2:
 			_tile_roof(c, st, 19, 4, 45, 26, 25 + era, 34 + era, 0, true, true)
 		return
@@ -401,6 +447,14 @@ static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		for i in 3:
 			var x := 5 + 19 * i
 			var y := 34 + (5 if i == 1 else 0)
+			if era == 3:
+				_machiya(c, st, x, 6, 14, 37 + i * 3, 17 + 4 * (i % 2), st["cloth_b"] if i != 1 else st["cloth_d"])
+				continue
+			if (era == 0 and i != 1) or (era == 1 and i == 2):
+				for row: int in [10, 30]:
+					Kit.stall(c, st, x, row, x+14, row+12, st["cloth_a"] if row == 10 else st["cloth_b"])
+					Kit.goods(c, st, x+1, row+4, x+13, row+11, c.sd + row + i)
+				continue
 			var cloth: Mat = st[["cloth_b", "cloth_d", "cloth_a"][i]]
 			Kit.hall(c, st, x, 6, x + 14, y, {"axis":1, "walls":"wood", "roof":"tile" if era >= 2 or i == 1 else "thatch", "wall":12 + era + (4 if i == 1 else 0), "rise":11.0, "eave":2.0, "door_l":[[2,6],[8,12]], "win_r":[[6,12],[17,23]]})
 			Kit.stall(c, st, x, y, x + 14, y + 8, cloth, 11.0)
@@ -411,15 +465,25 @@ static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		Kit.banner(c, st, 54, 49, 27 + era, st["cloth_b"])
 		Kit.jars(c, st, 16, 52, 4, c.sd)
 		return
-	Kit.hall(c, st, 16, 8, 48, 28, {"walls": "open", "roof": "tile", "base": 1.6, "wall": 12.0, "rise": 13.0})
+	if era == 1:
+		_arcade(c, st, 9, 8, 24, 30, 14)
+		_arcade(c, st, 29, 8, 44, 30, 14)
+	elif era == 3:
+		_arcade(c, st, 6, 7, 45, 27, 18)
+		_arcade(c, st, 5, 35, 60, 54, 14)
+	else:
+		Kit.hall(c, st, 16, 8, 48, 28, {"walls": "open", "roof": "tile", "base": 1.6, "wall": 12.0, "rise": 13.0})
 	Kit.sacks(c, st, 22, 14, 6)
 	Kit.crate(c, st, 38, 13, 5.0)
 	Kit.crate(c, st, 39, 20, 4.0)
-	Kit.stall(c, st, 5, 38, 21, 50, st["cloth_a"])
+	if era != 3:
+		Kit.stall(c, st, 5, 38, 21, 50, st["cloth_a"])
 	Kit.goods(c, st, 7, 41, 20, 48, c.sd)
-	Kit.stall(c, st, 25, 42, 41, 54, st["cloth_b"])
+	if era != 3:
+		Kit.stall(c, st, 25, 42, 41, 54, st["cloth_b"])
 	Kit.goods(c, st, 27, 45, 40, 52, c.sd + 1)
-	Kit.stall(c, st, 45, 38, 59, 50, st["cloth_d"])
+	if era != 3:
+		Kit.stall(c, st, 45, 38, 59, 50, st["cloth_d"])
 	Kit.goods(c, st, 47, 41, 58, 48, c.sd + 2)
 	Kit.jars(c, st, 52, 12, 5, c.sd)
 	Kit.barrel(c, st, 8, 30)
@@ -440,13 +504,20 @@ static func _office(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		Kit.stone_wall(c, st, 3, 3, 93, 93, [0, 1, 2, 3], 7.0, [2, 38, 58])
 		c.box(40, 34, 0, 56, 91, 0.6, st["stone"], null, false)
 		Kit.hall(c, st, 18, 10, 78, 35, {"roof":"tile_hip", "walls":"plaster", "paint":true, "base":7.0, "wall":19 + era, "rise":19.0, "eave":6.0, "door_l":[[9,17],[25,35],[43,51]], "win_r":[[6,12],[15,21]]})
-		_tile_roof(c, st, 10, 3, 86, 43, 19 + era, 32 + era, 0, true, true)
+		if era != 1:
+			_tile_roof(c, st, 10, 3, 86, 43, 19 + era, 32 + era, 0, true, true)
 		for i in 3:
 			c.box(37 + i, 36 + i * 2, 0, 59 - i, 38 + i * 2, 5.5 - i * 1.7, st["stone"], null, false)
 		for x: int in [9, 71]:
 			Kit.hall(c, st, x, 43, x + 16, 72, {"axis":1, "roof":"tile", "walls":"open", "paint":true, "wall":12.0, "rise":10.0})
+			if era == 0:
+				Kit.pine(c, st, x + 7, 82, 23, c.sd + x)
+				continue
 			Kit.hall(c, st, x, 75, x + 16, 88, {"roof":"tile_hip", "walls":"plaster", "paint":true, "wall":15 + era * 2, "rise":12.0, "win_l":[[4,12]]})
-		Kit.hall(c, st, 30, 76, 66, 89, {"roof":"tile_hip", "walls":"open", "paint":true, "wall":15.0, "rise":12.0, "posts":12.0})
+		if era == 3:
+			_merchant_loft(c, st, 30, 76, 66, 89, 15)
+		else:
+			Kit.hall(c, st, 30, 76, 66, 89, {"roof":"tile_hip", "walls":"open", "paint":true, "wall":15.0, "rise":12.0, "posts":12.0})
 		for x: int in [34, 62]:
 			Kit.banner(c, st, x, 60, 31 + era, st["flag"])
 			c.cyl(x, 60, 3, 0, 4, st["stone"])
@@ -458,7 +529,13 @@ static func _office(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.box(8, 9, 0, 84, 41, 4, st["wood_dark"], st["deck"], false)
 		Kit.hall(c, st, 13, 12, 79, 35, {"roof":"tile", "walls":"wood", "base":4.0, "wall":14 + era, "rise":15.0, "eave":5.0, "door_l":[[3,12],[14,23],[25,34],[36,45],[47,56]], "win_r":[[4,18]]})
 		Kit.hall(c, st, 12, 35, 34, 68, {"roof":"tile", "axis":1, "walls":"wood", "base":4.0, "wall":12.0, "rise":13.0, "door_r":[[3,10],[12,19],[21,28]], "door_l":[[4,18]]})
-		Kit.hall(c, st, 65, 10, 84, 32, {"roof":"tile", "axis":1, "walls":"plaster", "base":6.0, "wall":19 + era * 4, "rise":13.0, "win_l":[[4,9],[11,16]], "win_r":[[4,9],[12,17]]})
+		if era == 0:
+			_arcade(c, st, 65, 38, 81, 56, 12, 4)
+		elif era >= 2:
+			Kit.hall(c, st, 65, 10, 84, 32, {"roof":"tile", "axis":1, "walls":"plaster", "base":6.0, "wall":19 + era * 4, "rise":13.0, "win_l":[[4,9],[11,16]], "win_r":[[4,9],[12,17]]})
+		if era == 3:
+			_arcade(c, st, 7, 75, 24, 88, 15)
+			_arcade(c, st, 55, 81, 87, 89, 12)
 		Kit.hall(c, st, 25, 83, 53, 90, {"roof":"tile", "walls":"open", "wall":11.0, "rise":7.0})
 		Kit.pine(c, st, 74, 60, 33, c.sd)
 		Kit.pine(c, st, 58, 74, 21, c.sd + 1)
@@ -473,12 +550,19 @@ static func _office(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.hall(c, st, 22, 12, 74, 34, {"roof": "tile", "walls": "plaster", "paint": true, "base": 5.0, "wall": 14.0, "rise": 16.0, "eave": 5.5, "door_l": [[8, 15], [21, 31], [37, 44]], "win_r": [[5, 10], [13, 18]]})
 	c.box(40, 35.5, 0, 56, 41, 2.5, st["stone"], null, false)
 	Kit.hall(c, st, 10, 46, 28, 76, {"roof": "tile", "walls": "plaster", "axis": 1, "base": 3.0, "wall": 11.0, "rise": 11.0, "door_r": [[5, 10], [18, 24]]})
-	Kit.hall(c, st, 68, 46, 86, 76, {"roof": "tile", "walls": "plaster", "axis": 1, "base": 3.0, "wall": 11.0, "rise": 11.0, "door_r": [[5, 10], [18, 24]], "win_l": [[5, 12]]})
+	if era == 1:
+		_arcade(c, st, 66, 46, 86, 61, 18, 3)
+		Kit.pine(c, st, 74, 70, 21, c.sd + 4)
+	else:
+		Kit.hall(c, st, 68, 46, 86, 76, {"roof": "tile", "walls": "plaster", "axis": 1, "base": 3.0, "wall": 11.0, "rise": 11.0, "door_r": [[5, 10], [18, 24]], "win_l": [[5, 12]]})
 	# Near walls, lower so the courtyard stays visible.
 	c.box(90, 4, 0, 92, 92, 6.0, st["plaster"], st["tile"], false)
 	c.box(4, 90, 0, 38, 92, 6.0, st["plaster"], st["tile"], false)
 	c.box(58, 90, 0, 92, 92, 6.0, st["plaster"], st["tile"], false)
-	Kit.hall(c, st, 39, 84, 57, 92, {"roof": "tile", "walls": "wood", "paint": true, "base": 1.5, "wall": 11.0, "rise": 9.0, "eave": 3.5, "door_l": [[5, 13]], "door_mat": "door"})
+	if era == 3:
+		_arcade(c, st, 28, 79, 68, 90, 19, 2)
+	else:
+		Kit.hall(c, st, 39, 84, 57, 92, {"roof": "tile", "walls": "wood", "paint": true, "base": 1.5, "wall": 11.0, "rise": 9.0, "eave": 3.5, "door_l": [[5, 13]], "door_mat": "door"})
 	Kit.banner(c, st, 36, 62, 34.0, st["flag"])
 	Kit.banner(c, st, 60, 62, 34.0, st["cloth_a"])
 	Kit.pine(c, st, 80, 82, 26.0, c.sd)
@@ -489,14 +573,89 @@ static func _office(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		Kit.hall(c, st, 34, 44, 62, 51, {"roof":"tile", "walls":"open", "paint":true, "wall":8.0, "rise":6.0, "eave":2.0})
 
 
+## Work yards keep their equipment and footprint. A wide Korean workroom
+## gains a porch, a return and finally a covered loading bay. Chinese yards
+## develop around a recessed centre. Japanese sheds run back from the street.
+static func _workshop(c: IsoCanvas, st: Dictionary, x: float, y: float, right: float, front: float, plan: Dictionary) -> void:
+	var era := int(st.era)
+	var width := right - x
+	var depth := front - y
+	var small := width < 18 or depth < 12
+	var is_open: bool = plan.get("walls", "") == "open"
+	var high := float(plan.get("wall", 10))
+	var base := float(plan.get("base", 2))
+	var edge := 1.8 if small else 2.7
+	var o := plan.duplicate(true)
+	if st.nation == "korea":
+		if era == 0:
+			Kit.hall(c, st, x, y, right, front, o)
+			return
+		o.eave = edge + 0.8
+		o.wall = high + (1 if era == 1 else 2)
+		if era == 1:
+			Kit.hall(c, st, x, y, right, front - 2, o)
+			c.box(x - 1, front - 2, 0, right + 1, front + 2, base + 1.2, st["wood_dark"], st["deck"], false)
+			for a: float in [x, right]:
+				c.post(a, front + 1, base + 1, base + high + 1, st["wood_dark"], true)
+			return
+		o.roof = "tile" if era == 3 or plan.has("roof") else "thatch"
+		var wing := minf(12, width * 0.4)
+		Kit.hall(c, st, x, y, right, front - depth * 0.28, o)
+		var x0 := x if era == 2 else right - wing
+		Kit.hall(c, st, x0, front - depth * 0.35, x0 + wing, front + 2, {"axis":1, "roof":"thatch" if era == 2 else "tile", "walls":"open", "eave":edge, "base":base, "wall":high * 0.8, "rise":wing * 0.56})
+		if era == 3:
+			c.box(x, front - 2, 0, x0, front + 1, base + 0.6, st["stone"], st["deck"], false)
+		return
+	if st.nation == "china":
+		o.roof = "tile_hip" if era == 0 or era == 3 else "tile"
+		o.walls = "open" if is_open else "plaster"
+		o.paint = era != 1
+		o.wall = high + (3 if era == 0 else 1)
+		o.eave = edge
+		o.posts = 6.0
+		if era == 0:
+			Kit.hall(c, st, x, y, right, front, o)
+			return
+		var bay := minf(width * 0.25, 11)
+		var cut := minf(8, depth * 0.4)
+		Kit.hall(c, st, x, y, right, front - cut, o)
+		if era == 1:
+			Kit.hall(c, st, x, front - cut + 1, right, front + 1, {"walls":"open", "roof":"tile", "base":base, "wall":high * 0.66, "eave":edge, "rise":4.5})
+			return
+		for a: float in [x, right - bay]:
+			Kit.hall(c, st, a, front - cut, a + bay, front + 1, {"walls":"open" if is_open else "plaster", "axis":1, "roof":"tile", "base":base, "eave":1.6, "wall":high * 0.8, "rise":bay * 0.65, "paint":true})
+		if era == 3:
+			var z := high + base + 4
+			var mid := (right + x) / 2
+			var half := minf(width * 0.22, 9)
+			c.box(mid - half, y + 1, z, mid + half, front - cut, z + 7, st["red"], null, false)
+			c.rect_l(mid - half, front - cut, z, 1, half * 2 - 1, 1, 6, st["paper"], 0.6)
+			_tile_roof(c, st, mid - half - 2, y - 1, mid + half + 2, front - cut + 2, z + 7, z + 13, 0, true, true)
+		return
+	# Parallel bays are divided by narrow light wells. Smaller plots use a
+	# single deep gable with the same raised sill and loading platform.
+	var bays := 1 if width < 21 or era == 0 else (3 if width >= 32 and era == 3 else 2)
+	var pitch := width / bays
+	for i in bays:
+		var left := x + pitch * i
+		var w := pitch - (2.5 if bays > 1 else 0.0)
+		var step := (3 if i % 2 == 0 else 0) if era == 1 else (2 if era == 2 else 0)
+		var h := high + era * 2.0
+		var wall := "open" if is_open else ("plaster" if era >= 2 and i % 2 == 0 else "wood")
+		Kit.hall(c, st, left, y + (2 if era == 2 else 0), left + w, front - step, {"axis":1, "walls":wall, "base":base + 1, "roof":"thatch" if era == 0 else "tile", "eave":edge, "wall":h + 2 * (i % 2), "rise":minf(14, w * 0.78), "door_l":[[w * 0.22,w * 0.78]], "door_mat":"door", "win_r":[[2,depth * 0.57]]})
+		c.box(left - 1, front - step, 0, left + w + 1, front + 2, base + 1, st["wood_dark"], st["deck"], false)
+		if era == 3 and not is_open:
+			_shop_curtain(c, st, left, front + 1, maxi(1, int(w / 4)), base + high)
+
+
 static func _granary(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
 	# Raised-floor storehouses keep grain dry.
 	for p in [Vector2(10, 10), Vector2(40, 10), Vector2(10, 32), Vector2(40, 32), Vector2(25, 10), Vector2(25, 32)]:
 		c.cyl(p.x, p.y, 1.4, 0.0, 4.0, st["stone"])
 	c.box(8, 8, 4.0, 42, 34, 5.5, st["wood_dark"], null, true)
-	Kit.hall(c, st, 9, 9, 41, 33, {"walls": "wood_h", "base": 0.0, "wall": 12.0, "rise": 13.0, "door_l": [[13, 19]], "door_mat": "door"})
-	Kit.hall(c, st, 44, 36, 58, 56, {"walls": "wood_h", "base": 2.0, "wall": 9.0, "rise": 9.0, "axis": 1, "door_l": [[4, 9]], "door_mat": "door", "old": true})
+	_workshop(c, st, 9, 9, 41, 33, {"walls": "wood_h", "base": 0.0, "wall": 12.0, "rise": 13.0, "door_l": [[13, 19]], "door_mat": "door"})
+	_workshop(c, st, 44, 36, 58, 56, {"walls": "wood_h", "base": 2.0, "wall": 9.0, "rise": 9.0, "axis": 1, "door_l": [[4, 9]], "door_mat": "door", "old": true})
 	Kit.sacks(c, st, 12, 42, 8)
 	Kit.sacks(c, st, 28, 46, 5)
 	Kit.jars(c, st, 46, 12, 4, c.sd)
@@ -506,7 +665,7 @@ static func _granary(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _warehouse(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt_dark"], 3.0)
-	Kit.hall(c, st, 8, 8, 46, 30, {"roof": "tile", "walls": "wood", "base": 2.5, "wall": 13.0, "rise": 13.0, "door_l": [[8, 16], [24, 32]], "door_mat": "door"})
+	_workshop(c, st, 8, 8, 46, 30, {"roof": "tile", "walls": "wood", "base": 2.5, "wall": 13.0, "rise": 13.0, "door_l": [[8, 16], [24, 32]], "door_mat": "door"})
 	Kit.crate(c, st, 10, 40, 6.0)
 	Kit.crate(c, st, 17, 41, 5.0)
 	Kit.crate(c, st, 12, 48, 5.0)
@@ -521,6 +680,21 @@ static func _warehouse(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _garden(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 30, 30, st["moss"], 2.5)
+	var era := int(st.era)
+	if st.nation == "china":
+		Kit.stone_wall(c, st, 2, 2, 30, 30, [0, 3], 5 + era * 2)
+		Kit.bamboo(c, st, 9, 9, 15 + era * 4, c.sd)
+		for i in era + 1:
+			Kit.boulder(c, st, 25 - i * 5, 25 - v * 8, 3.8 - i * 0.4, c.sd + i)
+	elif st.nation == "japan":
+		Kit.fence(c, st, 3, 3, 29, 3, 6 + era)
+		for i in era + 2:
+			c.cyl(4 + i * 5, 27 - (i % 2) * 2, 2.2, 0, 0.8, st["stone"])
+		_stone_lantern(c, st, 26, 14)
+	else:
+		for i in era:
+			Kit.bush(c, st, 5, 11 + 5 * i, 3.0, c.sd + i)
+		Kit.pine(c, st, 24, 6, 12 + era * 4, c.sd + 3)
 	if v == 0:
 		# Small pond with a stone edge.
 		var x := 7.0
@@ -567,38 +741,71 @@ static func _crop_rows(c: IsoCanvas, x0: float, y0: float, x1: float, y1: float,
 		x += gap_x
 
 
-## Rice paddy. Variant = growth stage: 0 flooded, 1 seedlings, 2 green, 3 ripe.
-static func _paddy(c: IsoCanvas, st: Dictionary, v: int) -> void:
+## Rice and dry land use the same parcel boundaries in every growth frame.
+## Terrace belts run across the Korean slope, Chinese plots flank a long
+## irrigation course and Japanese strips face their common headland.
+static func _parcels(c: IsoCanvas, st: Dictionary, v: int, wet: bool) -> void:
+	var era := int(st.era)
+	var nx := 2
+	var ny := 2
+	var channel := 3.0
+	var soil: Mat = st["paddy_water"] if wet else st["soil"]
+	match st.nation:
+		"korea":
+			nx = 1 if era == 1 or era == 3 else 2
+			ny = 2 + era
+		"china":
+			nx = 2 + era % 2
+			ny = 1 + int(era / 2)
+			channel = 5.0
+		"japan":
+			nx = 3 + era
+			ny = 1 if era < 2 else 2
+			channel = 2.2
+	var sx := 92.0 / nx
+	var sy := 92.0 / ny
 	c.ground(0.5, 0.5, 95.5, 95.5, st["dirt_dark"], 0.1)
-	for qx in 2:
-		for qy in 2:
-			var x0 := 3.0 + qx * 47.0
-			var y0 := 3.0 + qy * 47.0
-			c.ground(x0, y0, x0 + 43.0, y0 + 43.0, st["paddy_water"], 0.3, 0.0)
-			match v:
-				1:
-					_crop_rows(c, x0 + 2, y0 + 2, x0 + 41, y0 + 41, st["crop_young"], 1.6, 4.0, 3.0, 0.9)
-				2:
-					_crop_rows(c, x0 + 2, y0 + 2, x0 + 41, y0 + 41, st["crop_green"], 3.4, 3.0, 2.0, 0.95)
-				3:
-					_crop_rows(c, x0 + 2, y0 + 2, x0 + 41, y0 + 41, st["crop_gold"], 4.2, 3.0, 2.0, 0.97)
+	for ix in nx:
+		for iy in ny:
+			var x := 2 + ix * sx + channel * 0.5
+			var y := 2 + iy * sy + channel * 0.5
+			var right := x + sx - channel
+			var front := y + sy - channel
+			c.ground(x, y, right, front, soil, 0.3)
+			if st.nation == "korea":
+				c.box(x, front, 0, right, front + 1.4, 0.8 + 0.2 * iy, st["stone_wall"], st["moss"], false)
+			elif st.nation == "china":
+				c.ground(x - 2.8, y - 1, x - 0.8, front + 1, st["water_still"], 0.4)
+			else:
+				c.box(x - 0.9, y, 0, x, front, 0.9, st["dirt"], st["moss"], false)
+			if v == 0:
+				continue
+			var mat: Mat = st[["crop_young","crop_green","crop_gold"][v - 1]]
+			var h := float([1.6,3.4,4.2][v - 1]) + (0.0 if wet else 0.3)
+			var row := 4.0 if v == 1 or not wet else 3.0
+			var gap := row - (1.0 if wet or v > 1 else 0.0)
+			_crop_rows(c, x + 1, y + 1, right - 1, front - 1, mat, h, gap if st.nation == "korea" else row, row if st.nation == "korea" else gap, 0.85 + v * 0.04)
+	if st.nation == "china":
+		c.ground(1, 1, 95, 3, st["water_still"], 0.5)
+		for i in nx:
+			c.box(1 + i * sx, 2, 0, 5 + i * sx, 4, 2.2, st["wood"], st["deck"], false)
+	elif st.nation == "japan":
+		Kit.fence(c, st, 3, 2, 32 + 12 * era, 2)
+	else:
+		Kit.stone_blocks(c, st, 3, 2, 1 + era, c.sd)
 
 
-## Dry field with furrows. Variant = growth stage.
+static func _paddy(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	_parcels(c, st, v, true)
+
+
 static func _field(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	c.ground(1.0, 1.0, 95.0, 95.0, st["soil"], 0.2)
-	match v:
-		1:
-			_crop_rows(c, 4, 4, 92, 92, st["crop_young"], 1.8, 4.0, 4.0, 0.85)
-		2:
-			_crop_rows(c, 4, 4, 92, 92, st["crop_green"], 3.6, 4.0, 3.0, 0.92)
-		3:
-			_crop_rows(c, 4, 4, 92, 92, st["crop_gold"], 4.6, 4.0, 3.0, 0.95)
+	_parcels(c, st, v, false)
 
 
 static func _farmhut(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 3, 3, 29, 29, st["dirt"], 3.0)
-	Kit.hall(c, st, 6, 7, 22, 20, {"base": 1.0, "wall": 8.0, "rise": 10.0, "door_l": [[5, 10]], "door_mat": "door"})
+	_workshop(c, st, 6, 7, 22, 20, {"base": 1.0, "wall": 8.0, "rise": 10.0, "door_l": [[5, 10]], "door_mat": "door"})
 	Kit.sacks(c, st, 22, 22, 4)
 	c.line3(Vector3(26, 8, 0), Vector3(26, 8, 9), (st["wood_light"] as Mat).ramp[4])
 	c.line3(Vector3(25, 8, 9), Vector3(28, 8, 9), (st["iron"] as Mat).ramp[4])
@@ -606,10 +813,10 @@ static func _farmhut(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _fishery(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.5)
-	Kit.hall(c, st, 8, 8, 30, 24, {"base": 1.5, "wall": 9.0, "door_l": [[6, 11]], "door_mat": "door", "win_r": [[4, 9]]})
+	_workshop(c, st, 8, 8, 30, 24, {"base": 1.5, "wall": 9.0, "door_l": [[6, 11]], "door_mat": "door", "win_r": [[4, 9]]})
 	# Drying racks hung with fish.
-	for k in 2:
-		var ry := 34.0 + k * 10.0
+	for k in (3 if st.nation == "japan" else 2):
+		var ry := 34.0 + k * (8.0 + int(st.era))
 		c.post(8, ry, 0.0, 9.0, st["wood_dark"])
 		c.post(30, ry, 0.0, 9.0, st["wood_dark"])
 		c.line3(Vector3(8, ry, 9), Vector3(30, ry, 9), (st["wood_light"] as Mat).ramp[4])
@@ -617,7 +824,7 @@ static func _fishery(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		while fx < 30.0:
 			c.ellipsoid(Vector3(fx, ry, 6.6), Vector3(0.9, 0.9, 2.2), st["fish"])
 			fx += 2.6
-	Kit.boat(c, st, 46, 40, 24.0, 4.5, false, false)
+	Kit.boat(c, st, 46, 42, 22.0 + int(st.era), 4.5, st.nation == "china", false)
 	Kit.barrel(c, st, 36, 12)
 	Kit.barrel(c, st, 41, 13)
 	Kit.crate(c, st, 46, 10, 5.0)
@@ -627,7 +834,7 @@ static func _fishery(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _lumber(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt_dark"], 3.5)
-	Kit.hall(c, st, 8, 8, 34, 26, {"walls": "open", "base": 0.0, "wall": 12.0, "rise": 11.0})
+	_workshop(c, st, 8, 8, 34, 26, {"walls": "open", "base": 0.0, "wall": 12.0, "rise": 11.0})
 	Kit.logs(c, st, 11, 12, 5, 18.0)
 	Kit.logs(c, st, 40, 10, 6, 18.0, false)
 	Kit.logs(c, st, 10, 40, 4, 20.0)
@@ -640,17 +847,25 @@ static func _lumber(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _quarry(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 1, 1, 63, 63, st["rock"], 3.0)
-	Kit.peak(c, st, 20, 20, 19.0, 26.0, c.sd)
-	Kit.peak(c, st, 40, 14, 11.0, 15.0, c.sd + 4)
+	var era := int(st.era)
+	if st.nation == "china":
+		for i in 3 + era:
+			c.box(5, 5, 0, 43 - 4 * i, 35 - 4 * i, 5 + 5 * i, st["stone_wall"], st["rock"], true)
+	elif st.nation == "japan":
+		for i in 3:
+			Kit.peak(c, st, 11 + 13 * i, 17 + 4 * (i % 2), 11, 16 + 7 * (i % 2) + era * 2, c.sd + i)
+	else:
+		Kit.peak(c, st, 20, 20, 19.0, 26.0 + era, c.sd)
+		Kit.peak(c, st, 40, 14, 11.0, 15.0 + era * 3, c.sd + 4)
 	Kit.stone_blocks(c, st, 34, 34, 4, c.sd)
 	Kit.stone_blocks(c, st, 48, 44, 2, c.sd + 1)
 	# Lifting tripod.
-	var top := Vector3(22, 48, 20)
+	var top := Vector3(22, 48, 18 + 3 * era)
 	for p in [Vector3(14, 44, 0), Vector3(30, 44, 0), Vector3(22, 56, 0)]:
 		c.line3(p, top, (st["wood_dark"] as Mat).ramp[4])
 	c.line3(top, Vector3(22, 48, 6), (st["sack"] as Mat).ramp[3])
 	c.box(19.5, 46, 2.5, 24.5, 50, 6.0, st["stone"], null, true)
-	Kit.hall(c, st, 46, 22, 58, 32, {"base": 0.0, "wall": 7.0, "rise": 8.0, "eave": 2.5, "old": true, "door_l": [[3, 7]], "door_mat": "door"})
+	_workshop(c, st, 46, 22, 58, 32, {"base": 0.0, "wall": 7.0, "rise": 8.0, "eave": 2.5, "old": true, "door_l": [[3, 7]], "door_mat": "door"})
 
 
 # ---------------------------------------------------------------------------------------
@@ -665,8 +880,15 @@ static func _dock(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.box(1, 1, -2, 63, 42, 5, st["stone_wall"], st["stone"], false)
 		for i in 3:
 			c.box(5, 42 + i * 3, -1, 39, 45 + i * 3, 4.0 - i * 1.5, st["stone"], null, false)
-		Kit.hall(c, st, 8, 8, 54, 25, {"base":5.0, "wall":14 + era, "rise":14.0, "walls":"open", "roof":"tile_hip", "paint":true, "posts":11.5})
-		Kit.boat(c, st, 24, 57, 35, 5, true, false)
+		if era == 0:
+			_arcade(c, st, 8, 8, 34, 25, 11, 5)
+			Kit.stall(c, st, 40, 9, 56, 24, st["cloth_d"], 14)
+		elif era == 1:
+			for bay: int in [7, 34]:
+				_arcade(c, st, bay, 7, bay + 21, 25, 14, 5)
+		else:
+			Kit.hall(c, st, 8, 8, 54, 25, {"base":5.0, "wall":14 + era, "rise":14.0, "walls":"open", "roof":"tile_hip", "paint":true, "posts":11.5})
+		Kit.boat(c, st, 24, 57, 35, 5, true, era == 3)
 		for x: int in [9, 34]:
 			c.cyl(x, 40, 1.7, 5, 10, st["wood_dark"])
 			c.line3(Vector3(x, 40, 9), Vector3(x, 56, 3), (st["wood_light"] as Mat).ramp[4])
@@ -679,13 +901,20 @@ static func _dock(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		# Long parallel landing stages flank a narrow berth.
 		c.box(1, 1, 1, 63, 26, 4, st["wood_dark"], st["deck"], false)
 		for x: int in [5, 43]:
-			c.box(x, 26, 2, x + 16, 63, 4, st["wood_dark"], st["deck"], false)
+			var end := 48 if (era == 0 and x == 43) or (era == 1 and x == 5) else 63
+			c.box(x, 26, 2, x + 16, end, 4, st["wood_dark"], st["deck"], false)
 			for y: int in [28, 44, 60]:
+				if y > end:
+					continue
 				for offset: int in [1, 15]:
 					c.cyl(x + offset, y, 1.3, -3, 7, st["wood_dark"], st["wood_light"])
 		Kit.hall(c, st, 6, 6, 24, 23, {"base":4.0, "wall":12 + era, "axis":1, "rise":12.0, "walls":"wood", "roof":"tile" if era >= 2 else "thatch", "door_l":[[3,8],[10,15]]})
-		Kit.stall(c, st, 32, 6, 56, 21, st["cloth_b"], 16.0)
-		Kit.boat(c, st, 32, 46, 31, 5, false, true)
+		if era == 3:
+			_arcade(c, st, 31, 6, 57, 21, 15, 4)
+			_arcade(c, st, 44, 27, 58, 43, 10, 4)
+		else:
+			Kit.stall(c, st, 32, 6, 56, 21, st["cloth_b"], 16.0)
+		Kit.boat(c, st, 32, 46, 31, 5, false, era != 0)
 		Kit.crate(c, st, 10, 32, 6.0, 4.0)
 		Kit.crate(c, st, 11, 39, 5.0, 4.0)
 		Kit.banner(c, st, 51, 48, 25 + era, st["cloth_d"])
@@ -697,7 +926,13 @@ static func _dock(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.cyl(62.0, x, 1.3, -3.0, 3.0, st["wood_dark"])
 		x += 13.0
 	c.box(1, 1, 2.0, 63, 63, 4.0, st["wood_dark"], st["deck"], false)
-	Kit.hall(c, st, 6, 6, 30, 22, {"walls": "wood", "base": 4.0, "wall": 9.0, "rise": 10.0, "door_l": [[7, 13]], "door_mat": "door"})
+	if era == 1:
+		_arcade(c, st, 6, 6, 55, 23, 14, 4)
+	elif era == 2:
+		_arcade(c, st, 6, 6, 26, 24, 11, 4)
+		_arcade(c, st, 35, 6, 55, 24, 11, 4)
+	else:
+		Kit.hall(c, st, 6, 6, 30, 22, {"walls": "wood", "base": 4.0, "wall": 9.0, "rise": 10.0, "door_l": [[7, 13]], "door_mat": "door"})
 	Kit.crate(c, st, 38, 8, 5.5, 4.0)
 	Kit.crate(c, st, 45, 9, 4.5, 4.0)
 	Kit.crate(c, st, 40, 15, 4.5, 4.0)
@@ -708,6 +943,8 @@ static func _dock(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.cyl(p.x, p.y, 1.5, 4.0, 9.0, st["wood_dark"], st["wood_light"])
 	Kit.banner(c, st, 52, 52, 30.0, st["flag"])
 	# A timber derrick, its block and a suspended cargo chest.
+	if era == 3:
+		_arcade(c, st, 38, 5, 56, 38, 16, 4)
 	var top := 29 + era * 2
 	c.post(15, 48, 4, top, st["wood_dark"])
 	c.box(11, 47, top - 2, 37, 49, top, st["wood"], null, false)
@@ -720,6 +957,33 @@ static func _dock(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 ## Wooden bridge segment. Variant 0 runs along x, 1 along y.
 static func _bridge(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
+	# Posts sit inside the tile. Both ends retain the same deck width and elevation.
+	for i in era + 2:
+		var u := 3.0 + 26.0 * i / (era + 1)
+		for edge: float in [8.0, 24.0]:
+			var x := u if v == 0 else edge
+			var y := edge if v == 0 else u
+			if st.nation == "china":
+				c.cyl(x, y, 1.7, -3, 10, st["stone"])
+				c.ellipsoid(Vector3(x, y, 11), Vector3(1.6, 1.6, 1.6), st["stone"])
+			elif st.nation == "japan":
+				c.post(x, y, 3, 11, st["red"], true)
+				c.cyl(x, y, 1.1, 11, 12, st["gold"])
+			else:
+				c.post(x, y, -3, 9 + era, st["wood_light"], true)
+	for edge: float in [8.0, 24.0]:
+		if st.nation == "japan":
+			var a := Vector3(0, edge, 8) if v == 0 else Vector3(edge, 0, 8)
+			var span := Vector3(32, 0, 0) if v == 0 else Vector3(0, 32, 0)
+			var high := a + span * 0.5 + Vector3(0, 0, 2 + era)
+			c.line3(a, high, (st["red"] as Mat).ramp[5])
+			c.line3(high, a + span, (st["red"] as Mat).ramp[5])
+		elif st.nation == "china":
+			if v == 0:
+				c.box(0, edge - 0.7, 7, 32, edge + 0.7, 9, st["stone"], null, false)
+			else:
+				c.box(edge - 0.7, 0, 7, edge + 0.7, 32, 9, st["stone"], null, false)
 	if v == 0:
 		c.box(0, 8, 2.0, 32, 24, 4.0, st["wood_dark"], st["deck"], false)
 		for x in [4.0, 16.0, 28.0]:
@@ -739,12 +1003,23 @@ static func _bridge(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _boat(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	Kit.boat(c, st, 16, 16, 20.0, 4.0, v == 0, false)
+	Kit.boat(c, st, 16, 16, 19.0 + int(st.era)*2, 4.0 if st.nation=="korea" else (5.5 if st.nation=="china" else 3.0), v == 0, false)
+	if st.nation == "china":
+		_strip(c,v,10,12,2,17,20,6,st.wood,st.deck)
+	elif st.nation == "japan":
+		_strip(c,v,9,11,3,10,22,4,st.wood_dark,st.wood)
 	c.occluders.clear()
 
 
 static func _ship(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	Kit.boat(c, st, 16, 16, 40.0, 7.5, v == 0, true)
+	Kit.boat(c, st, 16, 16, 36.0+int(st.era)*3, 7.5, v == 0, true)
+	if st.nation == "china":
+		_strip(c,v,1,10,2,10,22,9,st.red,st.deck)
+		_strip(c,v,0,9,9,11,23,11,st.tile,st.tile)
+	elif st.nation == "japan":
+		_strip(c,v,23,10,2,30,22,7,st.wood_dark,st.deck)
+	else:
+		_strip(c,v,3,11,2,12,21,5,st.wood,st.deck)
 	Kit.crate(c, st, 14 + (6 if v == 0 else 0), 14 + (0 if v == 0 else 6), 3.5, 1.2)
 	c.occluders.clear()
 
@@ -901,9 +1176,36 @@ static func _house5(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Fruit trees in rows. Variant 0 bare, 1 in leaf, 2 heavy with fruit.
 static func _orchard(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 1, 1, 63, 63, st["moss"], 3.0)
+	var era := int(st.era)
+	var rows := 3
+	var columns := 3
+	match st.nation:
+		"korea":
+			rows = 2 + era % 2
+			columns = 3 + int(era / 2)
+			for i in rows:
+				var bank := 60.0 - i * 56.0 / rows
+				c.box(3, bank, 0, 61, bank + 1.5, 2, st["stone_wall"], st["moss"], false)
+		"china":
+			columns = 2 + era % 2
+			rows = 3 + int(era / 2)
+			Kit.stone_wall(c, st, 2, 2, 62, 62, [1,2,3], 3 + era, [2,26,38])
+			c.ground(4, 28, 60, 33, st["dirt"], 0.4)
+		"japan":
+			columns = 3 + era % 2
+			rows = 2 + int(era / 2)
+			for i in columns:
+				var pole := 5.0 + i * 55.0 / columns
+				c.post(pole, 5, 0, 11, st["wood"])
+				c.post(pole, 58, 0, 11, st["wood"])
+				c.line3(Vector3(pole, 5, 11), Vector3(pole, 58, 11), (st["wood_light"] as Mat).ramp[4])
 	var k := 0
-	for ty: float in [12.0, 32.0, 52.0]:
-		for tx: float in [12.0, 32.0, 52.0]:
+	for iy in rows:
+		for ix in columns:
+			var tx := 4 + 56.0 * (ix + 0.5) / columns
+			var ty := 4 + 56.0 * (iy + 0.5) / rows
+			if st.nation == "korea" and iy % 2:
+				tx += 3.0
 			k += 1
 			var x: float = tx + Kit.rr(c.sd, k, -2.0, 2.0)
 			var y: float = ty + Kit.rr(c.sd, k + 20, -2.0, 2.0)
@@ -928,8 +1230,8 @@ static func _orchard(c: IsoCanvas, st: Dictionary, v: int) -> void:
 static func _ranch(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 94, 94, st["moss"], 3.0)
 	Kit.yard(c, 30, 30, 70, 70, st["dirt"], 6.0)
-	Kit.hall(c, st, 8, 8, 40, 24, {"walls": "wood_h", "base": 1.0, "wall": 9.0, "rise": 11.0, "door_l": [[6, 14], [20, 27]], "door_mat": "door"})
-	Kit.hall(c, st, 52, 8, 72, 20, {"walls": "open", "base": 0.0, "wall": 8.0, "rise": 8.0, "old": true})
+	_workshop(c, st, 8, 8, 40, 24, {"walls": "wood_h", "base": 1.0, "wall": 9.0, "rise": 11.0, "door_l": [[6, 14], [20, 27]], "door_mat": "door"})
+	_workshop(c, st, 52, 8, 72, 20, {"walls": "open", "base": 0.0, "wall": 8.0, "rise": 8.0, "old": true})
 	Kit.sacks(c, st, 56, 12, 5)
 	Kit.fence(c, st, 6, 30, 6, 90)
 	Kit.fence(c, st, 6, 90, 90, 90)
@@ -946,7 +1248,7 @@ static func _ranch(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _fishmarket(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	Kit.hall(c, st, 8, 6, 30, 20, {"base": 1.0, "wall": 8.0, "rise": 10.0, "door_l": [[6, 12]], "door_mat": "door"})
+	_workshop(c, st, 8, 6, 30, 20, {"base": 1.0, "wall": 8.0, "rise": 10.0, "door_l": [[6, 12]], "door_mat": "door"})
 	Kit.stall(c, st, 6, 30, 24, 42, st["cloth_d"])
 	Kit.stall(c, st, 28, 34, 46, 46, st["cloth_c"])
 	for sx: float in [8.0, 30.0]:
@@ -969,7 +1271,7 @@ static func _fishmarket(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Thick-walled larder with a jar terrace for pickles and sauces.
 static func _foodstore(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	Kit.hall(c, st, 8, 8, 44, 30, {"roof": "tile", "walls": "plaster", "base": 3.0, "wall": 13.0, "rise": 13.0, "door_l": [[8, 15], [22, 29]], "door_mat": "door", "posts": 12.0})
+	_workshop(c, st, 8, 8, 44, 30, {"roof": "tile", "walls": "plaster", "base": 3.0, "wall": 13.0, "rise": 13.0, "door_l": [[8, 15], [22, 29]], "door_mat": "door", "posts": 12.0})
 	c.box(8, 38, 0, 34, 58, 2.0, st["stone"], null, true)
 	for j in 4:
 		for i in 6:
@@ -987,7 +1289,17 @@ static func _foodstore(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _ironmine(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 1, 1, 63, 63, st["rock"], 3.0)
-	Kit.peak(c, st, 22, 20, 21.0, 34.0, c.sd)
+	var era := int(st.era)
+	Kit.peak(c, st, 22, 20, 21.0, 29.0 + 2 * era, c.sd)
+	if st.nation == "china":
+		Kit.peak(c, st, 11, 34, 10, 14 + 3 * era, c.sd + 6)
+		_tile_roof(c, st, 17, 31, 39, 44, 11, 18 + era, 0, true)
+	elif st.nation == "japan":
+		for i in 2 + era:
+			var x := 21 + i * 6
+			for y in [39,47]:
+				c.post(x, y, 0, 13, st["wood"], true)
+			c.box(x - 1, 37, 12, x + 1, 49, 14, st["wood_dark"], st["deck"], false)
 	# Timbered adit in the rock face.
 	c.box(22, 36, 0, 34, 40, 11.0, st["wood_dark"], null, false)
 	c.rect_l(22, 40, 0.0, 2.0, 10.0, 0.0, 9.0, Mat.hex("#17120f"), 0.6)
@@ -997,16 +1309,24 @@ static func _ironmine(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	for i in 5:
 		var om: Mat = st["iron"] if i % 2 == 0 else st["rock_dark"]
 		c.ellipsoid(Vector3(46.0 + (i % 3) * 4.0, 28.0 + (i / 3) * 4.0, 1.8), Vector3(2.6, 2.2, 1.9), om, 0.0, true)
-	Kit.hall(c, st, 44, 8, 58, 20, {"base": 0.0, "wall": 7.0, "rise": 8.0, "eave": 2.5, "old": true, "door_l": [[4, 9]], "door_mat": "door"})
+	_workshop(c, st, 44, 8, 58, 20, {"base": 0.0, "wall": 7.0, "rise": 8.0, "eave": 2.5, "old": true, "door_l": [[4, 9]], "door_mat": "door"})
 	Kit.logs(c, st, 6, 50, 3, 12.0)
 
 
 static func _smithy(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt_dark"], 3.0)
-	Kit.hall(c, st, 8, 8, 38, 28, {"roof": "tile", "walls": "stone_wall", "base": 1.5, "wall": 12.0, "rise": 12.0, "door_l": [[9, 19]], "door_mat": "door", "posts": 15.0})
+	_workshop(c, st, 8, 8, 38, 28, {"roof": "tile", "walls": "stone_wall", "base": 1.5, "wall": 12.0, "rise": 12.0, "door_l": [[9, 19]], "door_mat": "door", "posts": 15.0})
 	# Bloomery furnace with a glowing mouth and a tall flue.
 	c.cyl(48, 16, 6.0, 0.0, 12.0, st["stone_wall"], st["stone"], true)
-	c.cyl(48, 16, 3.2, 12.0, 26.0, st["stone_wall"], st["ember"])
+	var flue := 20.0 + 3 * int(st.era)
+	if st.nation == "china":
+		c.box(44, 12, 9, 52, 20, flue, st["stone_wall"], st["ember"], false)
+		c.box(43, 11, flue - 3, 53, 21, flue - 1, st["stone"], null, false)
+	elif st.nation == "japan":
+		for x: int in [45, 51]:
+			c.cyl(x, 16, 2.1, 10, flue - (4 if x == 51 else 0), st["mud"], st["ember"])
+	else:
+		c.cyl(48, 16, 3.2, 12.0, flue, st["stone_wall"], st["ember"])
 	c.rect_l(42, 22, 0.0, 4.0, 8.0, 1.0, 5.0, st["ember"], 0.8, 0.25)
 	c.box(16, 38, 0, 22, 42, 3.4, st["trunk"], null, true)
 	c.box(15, 37.5, 3.4, 23, 42.5, 5.4, st["iron"], null, false)
@@ -1021,7 +1341,7 @@ static func _smithy(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _carpentry(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	Kit.hall(c, st, 8, 8, 40, 28, {"walls": "open", "roof": "thatch", "base": 0.0, "wall": 12.0, "rise": 11.0})
+	_workshop(c, st, 8, 8, 40, 28, {"walls": "open", "roof": "thatch", "base": 0.0, "wall": 12.0, "rise": 11.0})
 	c.box(14, 14, 0, 34, 18, 4.0, st["wood_light"], null, false)
 	c.box(16, 20, 0, 30, 23, 3.0, st["wood"], null, false)
 	for i in 5:
@@ -1040,12 +1360,22 @@ static func _carpentry(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Climbing kiln on a slope, wares set out to dry.
 static func _pottery(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	for i in 5:
-		var t := float(i) / 4.0
-		c.ellipsoid(Vector3(12.0 + i * 8.0, 14.0, 3.5 + t * 4.0), Vector3(6.0, 7.5, 5.0 + t * 1.5), st["mud"], 0.0, true)
+	var era := int(st.era)
+	var count := 4 + era if st.nation != "china" else 3 + era
+	for i in count:
+		var t := float(i) / (count - 1)
+		var x := 12 + t * 32
+		var h := 3.5 + t * (4.0 + era)
+		if st.nation == "china":
+			c.cyl(x, 14, 7, 0, h + 5, st["stone_wall"], st["mud"], true)
+			c.cyl(x, 14, 4.5, h + 5, h + 7, st["mud"], st["jar_dark"])
+		else:
+			c.ellipsoid(Vector3(x, 14, h), Vector3(6, 7.5, 5 + t * 1.5), st["mud"], 0.0, true)
+			if st.nation == "japan":
+				c.box(x - 1, 7, 0, x + 1, 21, h + 3, st["stone_wall"], st["stone"], true)
 	c.rect_l(6, 21.5, 0.0, 2.0, 7.0, 0.5, 4.5, st["ember"], 0.8, 0.2)
 	c.cyl(50, 14, 2.2, 8.0, 17.0, st["stone_wall"], st["jar_dark"])
-	Kit.hall(c, st, 36, 30, 58, 46, {"walls": "open", "base": 0.0, "wall": 10.0, "rise": 9.0})
+	_workshop(c, st, 36, 30, 58, 46, {"walls": "open", "base": 0.0, "wall": 10.0, "rise": 9.0})
 	c.cyl(44, 38, 3.0, 0.0, 3.0, st["wood"], st["jar"])
 	for j in 3:
 		for i in 6:
@@ -1057,7 +1387,7 @@ static func _pottery(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _weaver(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	Kit.hall(c, st, 8, 8, 44, 26, {"walls": "plaster", "base": 2.0, "wall": 11.0, "rise": 12.0, "door_l": [[6, 12], [20, 28]], "win_r": [[5, 12]]})
+	_workshop(c, st, 8, 8, 44, 26, {"walls": "plaster", "base": 2.0, "wall": 11.0, "rise": 12.0, "door_l": [[6, 12], [20, 28]], "win_r": [[5, 12]]})
 	_rack(c, st, 8, 36, 34, 11.0, [st["cloth_a"], st["cloth_b"], st["paper"], st["cloth_d"]])
 	_rack(c, st, 8, 46, 34, 11.0, [st["cloth_c"], st["paper"], st["cloth_a"]])
 	_rack(c, st, 8, 56, 34, 11.0, [st["cloth_d"], st["cloth_b"], st["paper"]])
@@ -1071,7 +1401,7 @@ static func _weaver(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _papermill(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	Kit.hall(c, st, 8, 8, 36, 24, {"walls": "wood_h", "base": 1.5, "wall": 10.0, "rise": 11.0, "door_l": [[8, 16]], "door_mat": "door"})
+	_workshop(c, st, 8, 8, 36, 24, {"walls": "wood_h", "base": 1.5, "wall": 10.0, "rise": 11.0, "door_l": [[8, 16]], "door_mat": "door"})
 	for i in 3:
 		c.box(42.0, 8.0 + i * 9.0, 0, 56.0, 15.0 + i * 9.0, 3.6, st["wood"], st["water_still"], true)
 	# Boards with sheets drying in the sun.
@@ -1117,23 +1447,48 @@ static func _shop_curtain(c: IsoCanvas, st: Dictionary, x: float, front: float, 
 
 
 static func _shop(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
 	Kit.yard(c, 2, 2, 30, 30, st["dirt"], 2.4)
 	if st.nation == "china":
-		_merchant_loft(c, st, 5, 5, 26, 20, 10)
+		if era == 0:
+			_arcade(c, st, 5, 5, 26, 20, 14)
+		elif era == 2:
+			_merchant_loft(c, st, 5, 5, 19, 20, 11)
+			Kit.stall(c, st, 21, 6, 29, 18, st["cloth_a"], 10)
+		else:
+			_merchant_loft(c, st, 5, 5, 26, 20, 10)
+			if era == 3:
+				_arcade(c, st, 5, 20, 25, 27, 11)
 		c.box(6, 19, 0, 25, 25, 3.4, st["wood"], st["deck"], true)
 		Kit.goods(c, st, 7, 20, 24, 24, c.sd)
 		Kit.jar(c, st, 27, 26)
 		return
 	if st.nation == "japan":
-		Kit.hall(c, st, 5, 5, 21, 22, {"axis":1, "roof":"tile" if int(st.era) >= 2 else "thatch", "walls":"wood", "wall":12 + int(st.era), "rise":11, "eave":2.5, "door_l":[[2,14]], "win_r":[[3,7],[9,14]]})
+		if era == 3:
+			_machiya(c, st, 5, 5, 18, 22, 21, st["cloth_b"])
+		elif era == 1:
+			_arcade(c, st, 5, 5, 25, 20, 13)
+			Kit.stall(c, st, 5, 20, 22, 28, st["cloth_b"], 11)
+		else:
+			Kit.hall(c, st, 5, 5, 21, 22, {"axis":1, "roof":"tile" if int(st.era) >= 2 else "thatch", "walls":"wood", "wall":12 + int(st.era), "rise":11, "eave":2.5, "door_l":[[2,14]], "win_r":[[3,7],[9,14]]})
 		c.box(4, 22, 0, 22, 29, 2.4, st["wood"], st["deck"], false)
 		_shop_curtain(c, st, 5, 23, 4, 12)
 		Kit.goods(c, st, 7, 26, 20, 28, c.sd)
 		Kit.barrel(c, st, 26, 19)
 		Kit.banner(c, st, 26, 27, 21, st["cloth_a"])
 		return
-	Kit.hall(c, st, 5, 5, 26, 17, {"roof": "tile", "walls": "wood", "base": 1.5, "wall": 10.0, "rise": 9.0, "eave": 3.0, "door_l": [[3, 9]], "door_mat": "door", "win_r": [[3, 8]]})
-	Kit.stall(c, st, 6, 20, 22, 28, st["cloth_b"], 7.0)
+	if era == 1:
+		_arcade(c, st, 5, 5, 19, 19, 15, 2)
+		Kit.stall(c, st, 21, 6, 29, 18, st["cloth_d"], 8)
+	elif era == 3:
+		_arcade(c, st, 5, 5, 26, 17, 17, 2)
+		_arcade(c, st, 5, 19, 24, 28, 9)
+	else:
+		Kit.hall(c, st, 5, 5, 26, 17, {"roof": "tile", "walls": "wood", "base": 1.5, "wall": 10.0, "rise": 9.0, "eave": 3.0, "door_l": [[3, 9]], "door_mat": "door", "win_r": [[3, 8]]})
+	if era == 2:
+		_arcade(c, st, 6, 20, 22, 28, 10)
+	elif era != 3:
+		Kit.stall(c, st, 6, 20, 22, 28, st["cloth_b"], 7.0)
 	Kit.goods(c, st, 8, 22, 21, 27, c.sd)
 	Kit.jar(c, st, 26, 24)
 	Kit.jar(c, st, 27, 28, 0.8)
@@ -1141,23 +1496,46 @@ static func _shop(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _tavern(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
 	if st.nation == "china":
-		_merchant_loft(c, st, 8, 8, 44, 26, 13)
-		Kit.hall(c, st, 9, 38, 23, 51, {"roof":"tile_hip", "walls":"open", "paint":true, "wall":10, "rise":10})
+		if era == 0:
+			_arcade(c, st, 8, 8, 44, 26, 17, 2)
+		else:
+			_merchant_loft(c, st, 8, 8, 44, 26, 13)
+		if era == 3:
+			_merchant_loft(c, st, 8, 35, 23, 49, 10)
+		else:
+			Kit.hall(c, st, 9, 38, 23, 51, {"roof":"tile_hip", "walls":"open", "paint":true, "wall":10, "rise":10})
 		c.cyl(16, 44, 3, 2, 5, st["wood"], st["deck"])
 	elif st.nation == "japan":
 		for i in 2:
 			var x := 7 + i * 21
 			var front := 42 if i == 0 else 24
+			if i == 1 and era == 0:
+				Kit.stall(c, st, x, 9, x+16, front, st["cloth_d"], 11)
+				continue
+			if i == 0 and era == 3:
+				_machiya(c, st, x, 7, 16, front, 23, st["cloth_d"])
+				continue
 			Kit.hall(c, st, x, 7, x + 16, front, {"roof":"tile" if int(st.era) >= 1 else "thatch", "walls":"wood", "axis":1, "wall":14 + i * 3, "rise":12, "eave":2.8, "door_l":[[2,14]], "win_r":[[3,7],[9,14]]})
 			c.box(x - 1, front, 0, x + 17, front + 5, 2.4, st["wood_dark"], st["deck"], false)
 			_shop_curtain(c, st, x, front + 1, 4, 12)
 		for j in 3:
 			Kit.barrel(c, st, 8 + j * 6, 54)
 	else:
-		Kit.hall(c, st, 8, 8, 44, 24, {"base": 2.0, "wall": 10.0, "rise": 12.0, "door_l": [[5, 10], [20, 28]], "win_r": [[4, 10]]})
-		Kit.hall(c, st, 8, 28, 22, 50, {"base": 1.5, "wall": 9.0, "rise": 10.0, "axis": 1, "door_r": [[6, 12]], "door_mat": "door", "old": true})
+		if era == 1:
+			_arcade(c, st, 8, 8, 44, 24, 16, 3)
+		else:
+			Kit.hall(c, st, 8, 8, 44, 24, {"base": 2.0, "wall": 10.0, "rise": 12.0, "door_l": [[5, 10], [20, 28]], "win_r": [[4, 10]]})
+		if era == 3:
+			_arcade(c, st, 8, 29, 22, 50, 17, 2)
+		else:
+			Kit.hall(c, st, 8, 28, 22, 50, {"base": 1.5, "wall": 9.0, "rise": 10.0, "axis": 1, "door_r": [[6, 12]], "door_mat": "door", "old": true})
+	if era == 2:
+		Kit.stall(c, st, 29, 32, 47, 43, st["cloth_b"], 13)
+	elif era == 3:
+		_arcade(c, st, 31, 46, 52, 58, 12, 2)
 	# Low wooden platforms where guests sit.
 	c.box(30, 32, 0, 46, 42, 2.6, st["wood_dark"], st["wood_light"], true)
 	c.box(34, 48, 0, 50, 58, 2.6, st["wood_dark"], st["wood_light"], true)
@@ -1173,8 +1551,8 @@ static func _tavern(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _depot(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 94, 94, st["dirt_dark"], 3.0)
-	Kit.hall(c, st, 8, 8, 74, 30, {"roof": "tile", "walls": "wood", "base": 3.0, "wall": 14.0, "rise": 14.0, "door_l": [[8, 18], [28, 38], [48, 58]], "door_mat": "door"})
-	Kit.hall(c, st, 8, 40, 30, 86, {"roof": "tile", "walls": "wood", "axis": 1, "base": 3.0, "wall": 13.0, "rise": 13.0, "door_r": [[8, 18], [28, 38]], "door_mat": "door"})
+	_workshop(c, st, 8, 8, 74, 30, {"roof": "tile", "walls": "wood", "base": 3.0, "wall": 14.0, "rise": 14.0, "door_l": [[8, 18], [28, 38], [48, 58]], "door_mat": "door"})
+	_workshop(c, st, 8, 40, 30, 86, {"roof": "tile", "walls": "wood", "axis": 1, "base": 3.0, "wall": 13.0, "rise": 13.0, "door_r": [[8, 18], [28, 38]], "door_mat": "door"})
 	for i in 6:
 		Kit.crate(c, st, 42.0 + (i % 3) * 7.0, 44.0 + (i / 3) * 7.0, 6.0)
 	Kit.crate(c, st, 45, 46, 5.0, 5.2)
@@ -1210,10 +1588,40 @@ static func _reservoir(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	c.box(40, 90.4, 10.0, 54, 91.6, 12.0, st["wood_dark"], null, false)
 	c.box(43, 90.6, 0.0, 51, 91.4, 8.0, st["wood"], null, false)
 	Kit.tree(c, st, 8, 90, 20.0, c.sd, true)
+	var era := int(st.era)
+	if st.nation == "china":
+		# A dividing causeway with inspection pavilions.
+		c.box(6, 26 + era * 9, 0, 90, 32 + era * 9, 3, st["stone_wall"], st["stone"], false)
+		for x: int in [15, 68]:
+			Kit.hall(c, st, x, 23 + era * 9, x + 12, 35 + era * 9, {"roof":"tile_hip", "walls":"open", "paint":true, "base":3.0, "wall":8.0, "rise":8.0})
+	elif st.nation == "japan":
+		# A timber inspection walk turns twice over the pond.
+		var bend := 27 + era * 11
+		c.box(20, 6, 2, 26, bend, 3.5, st["wood_dark"], st["deck"], false)
+		c.box(20, bend, 2, 66, bend + 6, 3.5, st["wood_dark"], st["deck"], false)
+		c.box(60, bend + 6, 2, 66, 89, 3.5, st["wood_dark"], st["deck"], false)
+		for x: int in [20, 40, 66]:
+			c.cyl(x, bend, 1.3, 0, 7, st["wood"])
+	else:
+		for i in era + 1:
+			Kit.pine(c, st, 14 + i * 21, 7, 16 + era * 3, c.sd + i)
+		c.box(38, 64 - era * 8, 1, 56, 87, 3, st["wood_dark"], st["deck"], false)
 
 
 ## Stone-lined channel. Variant 0 runs along x, 1 along y, 2 joins both.
 static func _canal(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	# Leave the middle of every connecting edge clear, even at a four-way junction.
+	var era := int(st.era)
+	for i in era + 1:
+		var u := 1.0 + i * 2.15
+		for side: float in [9.0, 23.0]:
+			var r := 1.0 if st.nation == "korea" else 1.5
+			var mat: Mat = st["wood" if st.nation == "japan" else "stone_wall"]
+			for t: float in [u, 32.0 - u]:
+				if v != 1:
+					c.box(t - 0.9, side - r, 0, t + 0.9, side + r, 2.8 if st.nation == "china" else 1.3, mat, null, false)
+				if v != 0:
+					c.box(side - r, t - 0.9, 0, side + r, t + 0.9, 2.8 if st.nation == "china" else 1.3, mat, null, false)
 	if v == 0 or v == 2:
 		c.ground(0, 9, 32, 23, st["stone"], 0.2, -0.02)
 	if v == 1 or v == 2:
@@ -1226,7 +1634,25 @@ static func _canal(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _clinic(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
-	Kit.hall(c, st, 8, 8, 46, 26, {"roof": "tile", "walls": "plaster", "base": 2.5, "wall": 11.0, "rise": 12.0, "door_l": [[6, 12], [22, 30]], "win_r": [[5, 12]]})
+	var era := int(st.era)
+	if st.nation == "japan":
+		for x: int in [7, 29]:
+			Kit.hall(c, st, x, 6, x + 16, 26, {"axis":1, "roof":"tile", "walls":"wood", "wall":10 + era * 2 + (3 if x == 7 else 0), "door_l":[[2,7],[9,14]]})
+		Kit.stall(c, st, 8, 26, 44, 32, st["cloth_c"])
+	else:
+		var court: bool = st.nation == "china"
+		Kit.hall(c, st, 8, 8, 46, 26, {"roof":"tile_hip" if court else "tile", "walls":"plaster", "paint":court, "base":2.5, "wall":11 + 2 * era, "rise":12.0, "door_l":[[6,12],[22,30]], "win_r":[[5,12]]})
+		if court:
+			Kit.hall(c, st, 49, 7, 59, 30, {"roof":"tile", "walls":"open", "axis":1, "wall":9 + era, "eave":2.0})
+		else:
+			Kit.fence(c, st, 4, 32, 4, 44 + era * 5)
+	if era == 1:
+		_arcade(c,st,6,27,40,34,9)
+	elif era == 2:
+		Kit.stone_wall(c,st,2,2,62,62,[1,2,3],6,[2,25,39])
+		_arcade(c,st,24,54,40,61,10)
+	elif era == 3:
+		_arcade(c,st,32,33,59,46,12)
 	# Herb beds and drying trays.
 	c.ground(8, 36, 30, 58, st["soil"], 0.2)
 	_crop_rows(c, 10, 38, 28, 56, st["crop_green"], 3.0, 4.0, 3.0, 0.9)
@@ -1237,12 +1663,13 @@ static func _clinic(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.post(41.5 + i * 8.0, 43.5, 0.0, 3.0, st["wood_dark"])
 	Kit.jars(c, st, 38, 50, 5, c.sd)
 	c.cyl(54, 54, 2.4, 0.0, 3.4, st["stone"], st["jar_dark"], true)
-	Kit.banner(c, st, 54, 12, 22.0, st["cloth_c"])
+	Kit.banner(c, st, 54, 33 if st.nation == "china" else 12, 22.0, st["cloth_c"])
 
 
 ## Watch tower with water tubs at its foot.
 static func _firehouse(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 30, 30, st["dirt"], 2.4)
+	var era := int(st.era)
 	var legs: Array = [Vector2(8, 8), Vector2(20, 8), Vector2(8, 20), Vector2(20, 20)]
 	for p: Vector2 in legs:
 		c.post(p.x, p.y, 0.0, 24.0, st["wood_dark"], true)
@@ -1255,7 +1682,25 @@ static func _firehouse(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.post(p.x, p.y, 24.0, 33.0, st["wood_dark"])
 	var rp: Dictionary = (st["roof_thatch"] as Dictionary).duplicate()
 	rp.merge({"mat": st["thatch"], "eave": st["thatch_edge"], "p": 2.4}, true)
-	c.roof(4, 4, 24, 24, 32.0, 39.0, rp)
+	if st.nation == "china":
+		c.box(7, 7, 0, 21, 21, 7 + 4 * era, st["stone_wall"], st["stone"], false)
+		_tile_roof(c, st, 2, 2, 26, 26, 32, 42 + 2 * era, 0, true, true)
+	elif st.nation == "japan":
+		c.box(6, 6, 32, 22, 22, 33, st["wood_dark"], st["deck"], false)
+		c.post(14, 14, 32, 39 + era * 3, st["wood_dark"], true)
+		c.box(10, 13, 38 + era * 3, 18, 15, 40 + era * 3, st["wood"], null, false)
+		c.cyl(14, 14, 2.3, 35 + era * 3, 38 + era * 3, st["gold"])
+	else:
+		if era == 1 or era == 3:
+			_tile_roof(c,st,1,1,27,27,32,43,0,era==1,true)
+		else:
+			c.roof(4 - era, 4, 24 + era, 24, 32.0, 38 + era * 3, rp)
+	if era == 1:
+		c.box(5,5,10,23,23,12,st.wood_dark,st.deck,false)
+	elif era == 2:
+		Kit.hall(c,st,5,18,23,27,{"walls":"open","roof":"tile","rise":5,"wall":8,"eave":2})
+	elif era == 3:
+		_tile_roof(c,st,1,1,27,27,16,21,0,true,st.nation=="china")
 	c.cyl(26, 12, 2.4, 0.0, 4.6, st["wood"], st["water_still"], true)
 	c.cyl(27, 18, 2.4, 0.0, 4.6, st["wood"], st["water_still"], true)
 	c.cyl(26, 26, 1.5, 0.0, 2.6, st["wood_light"], st["water_still"])
@@ -1265,7 +1710,22 @@ static func _firehouse(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _guardpost(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 30, 30, st["dirt"], 2.4)
-	Kit.hall(c, st, 6, 6, 24, 18, {"roof": "tile", "walls": "plaster", "paint": true, "base": 2.5, "wall": 11.0, "rise": 10.0, "eave": 3.5, "door_l": [[5, 12]], "door_mat": "door"})
+	var era := int(st.era)
+	if st.nation == "china":
+		Kit.hall(c, st, 6, 6, 24, 20, {"roof":"tile_hip", "walls":"open", "paint":true, "base":6 + era * 3, "wall":12.0, "rise":12.0})
+		c.box(12, 20, 0, 18, 24, 3 + era, st["stone"], null, false)
+	elif st.nation == "japan":
+		Kit.hall(c, st, 5, 5, 19, 21, {"roof":"tile", "walls":"wood", "axis":1, "wall":11 + era * 3, "win_r":[[3,12]], "door_l":[[4,10]]})
+		Kit.fence(c, st, 23, 4, 23, 20, 8.0)
+	else:
+		Kit.hall(c, st, 6, 6, 24, 18, {"roof":"tile", "walls":"plaster", "paint":true, "base":2.5, "wall":10 + 2 * era, "rise":10.0, "eave":3.5, "door_l":[[5,12]], "door_mat":"door"})
+	if era == 1:
+		c.box(4,18,0,24,23,4,st.wood_dark,st.deck,false)
+		Kit.stall(c,st,5,18,23,23,st.cloth_b,9)
+	elif era == 2:
+		Kit.stone_wall(c,st,2,2,30,30,[1,2,3],7,[2,12,21])
+	elif era == 3:
+		_tile_roof(c,st,1,2,28,25,11,18,0,true,st.nation!="japan")
 	# Spear rack and a signal drum.
 	c.post(6, 26, 0.0, 6.0, st["wood_dark"])
 	c.post(14, 26, 0.0, 6.0, st["wood_dark"])
@@ -1279,8 +1739,25 @@ static func _guardpost(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _taxoffice(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 2.0)
-	Kit.hall(c, st, 10, 8, 52, 26, {"roof": "tile", "walls": "plaster", "paint": true, "base": 4.0, "wall": 12.0, "rise": 13.0, "door_l": [[6, 12], [18, 26], [32, 38]], "win_r": [[5, 12]]})
+	var era := int(st.era)
+	if st.nation == "japan":
+		Kit.hall(c, st, 7, 7, 28, 25, {"roof":"tile", "walls":"plaster", "axis":1, "wall":18 + 3 * era, "win_l":[[4,8],[13,17]]})
+		Kit.hall(c, st, 33, 7, 56, 28, {"roof":"tile", "walls":"wood", "wall":12.0, "door_l":[[4,10],[12,19]]})
+		Kit.stall(c, st, 32, 28, 55, 34, st["cloth_b"])
+	else:
+		var court: bool = st.nation == "china"
+		Kit.hall(c, st, 10, 8, 52, 26, {"roof":"tile_hip" if court else "tile", "walls":"plaster", "paint":true, "base":4.0, "wall":12 + era * 2, "rise":13.0, "door_l":[[6,12],[18,26],[32,38]], "win_r":[[5,12]]})
+		if court:
+			Kit.hall(c, st, 47, 34, 58, 53, {"roof":"tile", "walls":"open", "paint":true, "axis":1, "wall":10 + era})
+			Kit.hall(c, st, 21, 55, 37, 61, {"roof":"tile_hip", "walls":"open", "paint":true, "rise":6.0, "eave":2.0})
 	Kit.hall(c, st, 8, 34, 22, 54, {"roof": "tile", "walls": "wood", "axis": 1, "base": 2.0, "wall": 9.0, "rise": 9.0, "door_r": [[6, 13]], "door_mat": "door"})
+	if era == 1:
+		_arcade(c,st,8,27,49,34,10)
+	elif era == 2:
+		_arcade(c,st,26,34,40,46,13)
+	elif era == 3:
+		_tile_roof(c,st,4,2,57,32,11,17,0,true,st.nation!="japan")
+		_arcade(c,st,6,54,24,61,12)
 	c.box(32, 38, 0, 46, 44, 3.6, st["wood_dark"], st["wood_light"], true)
 	for i in 4:
 		c.cyl(34.0 + i * 3.4, 41.0, 1.0, 3.6, 4.6 + (i % 2) * 0.8, st["gold"])
@@ -1293,8 +1770,17 @@ static func _taxoffice(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _roadoffice(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 30, 30, st["dirt"], 2.4)
-	Kit.hall(c, st, 5, 5, 21, 16, {"base": 1.0, "wall": 8.0, "rise": 9.0, "eave": 3.0, "door_l": [[5, 10]], "door_mat": "door"})
+	var era := int(st.era)
+	var court: bool = st.nation == "china"
+	var shed: bool = st.nation == "japan"
+	Kit.hall(c, st, 5, 5, 17 if shed else 21, 19 if shed else 16, {"base":1.0, "wall":8 + 2 * era, "roof":"tile_hip" if court else ("tile" if shed else "thatch"), "walls":"open" if court else ("wood" if shed else "mud"), "paint":court, "rise":9.0, "eave":3.0, "door_l":[[5,10]], "door_mat":"door"})
 	Kit.stone_blocks(c, st, 6, 21, 4, c.sd)
+	if era == 1:
+		Kit.stall(c,st,4,16,19,21,st.cloth_b,8)
+	elif era == 2:
+		Kit.hall(c,st,20,5,28,16,{"walls":"open","roof":"tile","wall":8,"rise":6,"eave":1.5})
+	elif era == 3:
+		_tile_roof(c,st,2,2,23,21,9,14,0,court,court)
 	# Handcart and a signpost.
 	c.box(17, 22, 2.0, 27, 27, 4.4, st["wood"], st["rock"], true)
 	c.cyl(19, 27.4, 2.0, 0.0, 0.8, st["wood_dark"])
@@ -1308,17 +1794,24 @@ static func _roadoffice(c: IsoCanvas, st: Dictionary, v: int) -> void:
 # ---------------------------------------------------------------------------------------
 
 static func _school(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
 	if st.nation == "china":
 		# An axial academy, with paired reading galleries around a paved walk.
 		c.ground(28, 23, 36, 60, st["stone"], 0.2)
 		Kit.hall(c, st, 10, 7, 54, 22, {"roof":"tile_hip", "paint":true, "walls":"plaster", "wall":13 + int(st.era), "rise":13, "door_l":[[5,12],[17,27],[32,39]]})
 		for x: int in [8, 44]:
+			if era == 0 or (era == 1 and x == 44):
+				Kit.pine(c, st, x + 6, 38, 24, c.sd + x)
+				continue
 			Kit.hall(c, st, x, 30, x + 12, 50, {"roof":"tile", "axis":1, "walls":"open", "wall":9, "rise":7, "eave":3})
 			for i in 3:
 				c.box(x + 3, 32 + i * 6, 2, x + 9, 35 + i * 6, 4, st["wood"], st["paper"], false)
 		Kit.stone_wall(c, st, 3, 3, 61, 60, [1,2,3], 4, [2,26,38])
-		Kit.hall(c, st, 24, 54, 40, 60, {"roof":"tile", "walls":"open", "paint":true, "rise":6, "wall":9, "eave":2})
+		if era == 3:
+			_arcade(c, st, 15, 52, 49, 60, 15)
+		else:
+			Kit.hall(c, st, 24, 54, 40, 60, {"roof":"tile", "walls":"open", "paint":true, "rise":6, "wall":9, "eave":2})
 		return
 	if st.nation == "japan":
 		# A timber classroom opens onto a long raised writing verandah.
@@ -1327,7 +1820,12 @@ static func _school(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		for i in 4:
 			c.box(32, 10 + 8 * i, 4, 37, 15 + 8 * i, 5.8, st["wood_light"], st["paper"], false)
 		c.box(11, 45, 0, 27, 50, 2, st["wood"], st["deck"], false)
-		Kit.pine(c, st, 51, 17, 31, c.sd)
+		if era == 3:
+			_machiya(c, st, 42, 7, 12, 30, 17, st["cloth_d"])
+		else:
+			Kit.pine(c, st, 51, 17, 31, c.sd)
+		if era == 1:
+			_arcade(c, st, 10, 45, 35, 54, 10, 2)
 		Kit.boulder(c, st, 50, 33, 4, c.sd)
 		_stone_lantern(c, st, 44, 48)
 		Kit.fence(c, st, 57, 7, 57, 57)
@@ -1337,7 +1835,14 @@ static func _school(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.hall(c, st, 34, 8, 54, 24, {"walls": "open", "base": 2.5, "wall": 11.0, "rise": 12.0})
 	for i in 3:
 		c.box(37.0 + i * 5.5, 13.0, 2.6, 40.5 + i * 5.5, 16.0, 4.4, st["wood_light"], st["paper"], false)
-	Kit.tree(c, st, 46, 44, 32.0, c.sd)
+	if era == 1:
+		_arcade(c, st, 37, 31, 55, 46, 14, 2)
+	else:
+		Kit.tree(c, st, 46, 44, 32.0, c.sd)
+	if era >= 2:
+		_arcade(c, st, 9, 29, 24, 43, 11, 2)
+	if era == 3:
+		_arcade(c, st, 21, 49, 37, 57, 13)
 	c.box(38, 50, 0, 54, 53, 1.6, st["stone"], null, false)
 	Kit.fence(c, st, 6, 60, 60, 60)
 	Kit.fence(c, st, 60, 30, 60, 60)
@@ -1348,6 +1853,18 @@ static func _school(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Two-storey book pavilion on a stone terrace.
 static func _library(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 2.0)
+	var era := int(st.era)
+	if st.nation == "japan":
+		# Two raised archives connected by a covered wooden passage.
+		for x: int in [8, 36]:
+			Kit.hall(c, st, x, 8, x + 18, 40, {"axis":1, "roof":"tile", "walls":"plaster", "base":5.0, "wall":15 + era * 3 + (5 if x == 8 else 0), "rise":13.0, "win_r":[[5,10],[18,23]], "door_l":[[5,13]], "door_mat":"door"})
+		Kit.hall(c, st, 11, 43, 51, 50, {"roof":"tile", "walls":"open", "rise":5.0, "wall":8.0, "eave":2.0})
+		Kit.pine(c, st, 55, 52, 23, c.sd)
+		return
+	if st.nation == "china":
+		for x: int in [7, 44]:
+			Kit.hall(c, st, x, 37, x + 10, 54, {"roof":"tile_hip", "walls":"open", "paint":true, "axis":1, "wall":11 + era * 2, "rise":8.0})
+		Kit.stone_wall(c, st, 2, 2, 62, 62, [0, 1, 2, 3], 5.0, [2, 24, 36])
 	c.box(8, 8, 0, 50, 36, 4.0, st["stone"], null, true)
 	c.box(12, 12, 4.0, 46, 32, 15.0, st["plaster"], null, false)
 	for i in 5:
@@ -1359,14 +1876,15 @@ static func _library(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	c.box(16, 15, 20.0, 42, 29, 29.0, st["wood"], null, false)
 	c.rect_l(16, 29, 20.0, 4.0, 22.0, 2.0, 7.0, st["paper"], 0.6)
 	c.rect_r(42, 15, 20.0, 3.0, 11.0, 2.0, 7.0, st["paper"], 0.6, 0.08)
-	_tile_roof(c, st, 11, 10, 47, 34, 28.0, 40.0, 0, false, true)
+	_tile_roof(c, st, 11 - era, 10, 47 + era, 34, 28.0, 38 + era * 3, 0, st.nation == "china", true)
 	_stone_lantern(c, st, 14, 46)
 	_stone_lantern(c, st, 40, 46)
-	Kit.pine(c, st, 54, 50, 26.0, c.sd)
+	Kit.pine(c, st, 56, 30 if st.nation == "china" else 50, 26.0, c.sd)
 	Kit.bush(c, st, 8, 56, 2.8, c.sd)
 
 
 static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
 	Kit.yard(c, 3, 3, 93, 93, st["dirt"], 1.5)
 	if st.nation == "japan":
 		# An off-axis timber pagoda, raised worship hall and approach through pines.
@@ -1375,13 +1893,23 @@ static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		Kit.hall(c, st, 38, 14, 77, 43, {"roof":"tile_hip", "walls":"wood", "paint":true, "base":5, "wall":17, "rise":21, "eave":7, "door_l":[[3,11],[14,25],[28,36]], "win_r":[[4,11],[16,23]]})
 		for i in 3:
 			c.box(47, 50 + 2 * i, 0, 62, 52 + 2 * i, 4.5 - i * 1.5, st["wood"], st["deck"], false)
-		_stupa(c, st, 18, 37, 5, 1.55 + 0.06 * int(st.era))
+		if era == 0:
+			_stupa(c, st, 18, 26, 3, 1.42)
+			_stupa(c, st, 18, 54, 3, 1.42)
+		elif era == 1:
+			_stupa(c, st, 18, 39, 3, 1.65)
+			_arcade(c, st, 9, 9, 26, 21, 13, 3)
+		else:
+			_stupa(c, st, 18, 37, 5, 1.55)
+			if era == 3:
+				_arcade(c, st, 32, 81, 79, 90, 18, 2)
 		for y: int in [61, 76]:
 			_stone_lantern(c, st, 43, y)
 			_stone_lantern(c, st, 66, y)
 		Kit.pine(c, st, 18, 72, 33, c.sd)
 		Kit.pine(c, st, 82, 62, 31, c.sd + 3)
-		_torii(c, st, 43, 66, 88, 24)
+		if era != 3:
+			_torii(c, st, 43, 66, 88, 24)
 		return
 	if st.nation == "china":
 		# Paired side halls and an enclosed forecourt frame a tall brick pagoda.
@@ -1390,8 +1918,18 @@ static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		c.ground(42, 35, 54, 91, st["stone"], 0.2)
 		for x: int in [11, 70]:
 			Kit.hall(c, st, x, 44, x + 15, 74, {"roof":"tile", "axis":1, "paint":true, "walls":"plaster", "wall":12, "rise":10, "door_l":[[4,11]], "win_r":[[5,11],[18,24]]})
-		_stupa(c, st, 48, 53, 5, 1.25)
-		_merchant_loft(c, st, 33, 77, 63, 89, 11)
+		if era == 1:
+			for x: int in [37, 59]:
+				_stupa(c, st, x, 54, 4, 1.05)
+		elif era == 3:
+			_stupa(c, st, 48, 54, 3, 1.40)
+			_tile_roof(c, st, 11, 4, 85, 41, 18, 30, 0, true, true)
+		else:
+			_stupa(c, st, 48, 53, 5, 1.25)
+		if era < 2:
+			_arcade(c, st, 33, 79, 63, 89, 13, 2)
+		else:
+			_merchant_loft(c, st, 33, 77, 63, 89, 11)
 		return
 	c.box(14, 8, 0, 80, 40, 5.0, st["stone"], null, true)
 	Kit.hall(c, st, 20, 12, 74, 36, {"roof": "tile", "walls": "plaster", "paint": true, "base": 5.0, "wall": 15.0, "rise": 18.0, "eave": 6.0, "door_l": [[7, 14], [20, 34], [40, 47]], "win_r": [[5, 10], [14, 19]]})
@@ -1400,7 +1938,7 @@ static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		_stupa(c, st, 36, 66, 3, 1.0)
 		_stupa(c, st, 58, 66, 3, 1.0)
 	else:
-		_stupa(c, st, 47, 62, 3, 1.1)
+		_stupa(c, st, 47, 62, 5 if era == 1 else 3, 1.1)
 	_stone_lantern(c, st, 30, 54)
 	_stone_lantern(c, st, 64, 54)
 	Kit.hall(c, st, 8, 52, 22, 78, {"roof": "tile", "walls": "plaster", "axis": 1, "base": 2.5, "wall": 10.0, "rise": 10.0, "door_r": [[5, 11], [16, 22]]})
@@ -1409,7 +1947,9 @@ static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	c.cyl(79, 63, 2.8, 5.0, 10.5, st["jar_dark"], st["jar_dark"])
 	Kit.pine(c, st, 84, 84, 30.0, c.sd)
 	Kit.pine(c, st, 10, 88, 26.0, c.sd + 3)
-	if st.get("gate", "hall") == "torii":
+	if era == 3:
+		_arcade(c, st, 26, 82, 69, 91, 16, 2)
+	elif st.get("gate", "hall") == "torii":
 		_torii(c, st, 40, 54, 90, 20.0)
 	else:
 		Kit.hall(c, st, 39, 86, 55, 93, {"roof": "tile", "walls": "wood", "paint": true, "base": 1.5, "wall": 10.0, "rise": 8.0, "eave": 3.0, "door_l": [[4, 12]], "door_mat": "door"})
@@ -1417,12 +1957,24 @@ static func _temple(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _pagoda(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 3, 3, 29, 29, st["dirt"], 2.4)
-	_stupa(c, st, 16, 16, 5, 1.25)
+	var era := int(st.era)
+	var tiers := 3 if era < 2 else 5
+	var scale := 1.2 + (era % 2) * 0.23
+	if st.nation == "china":
+		tiers += 2
+		scale -= 0.2
+		Kit.stone_wall(c, st, 3, 3, 29, 29, [0, 1, 2, 3], 4.0, [2, 12, 20])
+	elif st.nation == "japan":
+		_stone_lantern(c, st, 26, 25)
+	else:
+		c.box(6, 6, 0, 26, 26, 2.0, st["stone_wall"], st["stone"], false)
+	_stupa(c, st, 16, 16, tiers, scale)
 	Kit.bush(c, st, 5, 26, 2.2, c.sd)
 
 
 static func _park(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 1, 1, 63, 63, st["moss"], 3.0)
+	var era := int(st.era)
 	c.ground(40, 27, 46, 62, st["dirt"], 0.1)
 	# Pond with a stone edge.
 	var x := 8.0
@@ -1436,7 +1988,16 @@ static func _park(c: IsoCanvas, st: Dictionary, v: int) -> void:
 				c.plot_mat(x, y, 0.2, st["water_still"] if r < 0.74 else st["stone"], c.lit(IsoCanvas.NZ) - 0.05)
 			y += 0.5
 		x += 0.5
-	Kit.hall(c, st, 38, 10, 54, 26, {"roof": "tile_hip", "walls": "open", "paint": true, "base": 2.5, "wall": 10.0, "rise": 9.0, "eave": 4.0})
+	if st.nation == "japan":
+		Kit.hall(c, st, 37, 8, 56, 24, {"roof":"thatch", "walls":"wood", "door_l":[[2,8],[10,16]], "wall":9 + 2 * era})
+		for i in 5 + era:
+			c.cyl(11 + i * 3, 42 + i % 2 * 3, 1.8, 0, 1.1, st["stone"])
+	elif st.nation == "china":
+		Kit.hall(c, st, 36, 8, 57, 26, {"roof":"tile_hip", "walls":"open", "paint":true, "wall":11 + 2 * era, "rise":13.0})
+		c.box(9, 34 + 4 * era, 0, 37, 39 + 4 * era, 2.5, st["red"], st["deck"], false)
+		Kit.fence(c, st, 9, 34 + 4 * era, 37, 34 + 4 * era, 6)
+	else:
+		Kit.hall(c, st, 38 - era * 3, 10, 54, 26, {"roof":"tile_hip", "walls":"open", "paint":true, "base":2.5, "wall":10 + era, "rise":9.0, "eave":4.0})
 	Kit.pine(c, st, 12, 12, 30.0, c.sd)
 	Kit.tree(c, st, 52, 46, 26.0, c.sd, true)
 	Kit.tree(c, st, 26, 14, 22.0, c.sd + 2)
@@ -1449,8 +2010,16 @@ static func _park(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Open stage with curtains and a yard for the audience.
 static func _theatre(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
+	var era := int(st.era)
 	c.box(8, 6, 0, 54, 26, 5.0, st["wood_dark"], st["deck"], true)
-	Kit.hall(c, st, 10, 8, 52, 24, {"roof": "tile", "walls": "open", "paint": true, "base": 5.0, "wall": 14.0, "rise": 13.0, "eave": 4.5, "posts": 14.0})
+	if st.nation == "japan":
+		c.box(9, 25, 0, 17, 57, 5, st["wood_dark"], st["deck"], false)
+		Kit.hall(c, st, 19, 7, 47, 27, {"roof":"tile", "walls":"open", "base":5.0, "wall":13 + era * 2, "rise":14.0, "posts":14.0})
+	elif st.nation == "china":
+		Kit.hall(c, st, 10, 8, 52, 24, {"roof":"tile_hip", "walls":"open", "paint":true, "base":5.0, "wall":18 + era * 2, "rise":15.0, "posts":14.0})
+		_tile_roof(c, st, 3, 2, 59, 31, 16 + era * 2, 27 + era * 2, 0, true, true)
+	else:
+		Kit.hall(c, st, 10, 8, 52, 24, {"roof":"tile", "walls":"open", "paint":true, "base":5.0, "wall":12 + era * 2, "rise":13.0, "eave":4.5, "posts":14.0})
 	c.quad(Vector3(10, 8.4, 9.0), Vector3(42, 0, 0), Vector3(0, 0, 9.0), st["cloth_a"], IsoCanvas.NY, 0.2, -0.05)
 	c.quad(Vector3(10, 8.6, 5.0), Vector3(42, 0, 0), Vector3(0, 0, 4.0), st["cloth_d"], IsoCanvas.NY, 0.25, -0.05)
 	c.cyl(22, 18, 3.0, 5.0, 8.0, st["red"], st["paper"])
@@ -1466,6 +2035,27 @@ static func _theatre(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Paved square with a festival pole, lanterns and a small stage.
 static func _plaza(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	c.ground(2, 2, 94, 94, st["stone"], 0.1, -0.04)
+	var era := int(st.era)
+	if st.nation == "china":
+		# A broad ceremonial entrance and paired lantern standards.
+		Kit.hall(c, st, 27 - era * 4, 9, 69 + era * 4, 20, {"walls":"open", "roof":"tile_hip", "paint":true, "wall":14 + 2 * era, "posts":14.0, "rise":12.0})
+		for x: int in [17, 79]:
+			c.post(x, 27, 0, 23, st["red"], true)
+			c.ellipsoid(Vector3(x, 27, 22), Vector3(3, 3, 4), st["cloth_a"])
+	elif st.nation == "japan":
+		# Raised festival drum platform with striped cloth skirting.
+		var h := 8 + 3 * era
+		c.box(33, 33, 0, 63, 63, h, st["wood_dark"], st["deck"], false)
+		for i in 6:
+			var cloth: Mat = st["cloth_a" if i % 2 else "cloth_d"]
+			c.rect_l(33, 63, 0, i * 5, i * 5 + 5, 2, h - 1, cloth)
+			c.rect_r(63, 33, 0, i * 5, i * 5 + 5, 2, h - 1, cloth)
+		c.cyl(55, 54, 4, h, h + 5, st["red"], st["paper"])
+	else:
+		for i in era + 1:
+			var x := 17 + 17 * i
+			Kit.stall(c, st, x, 12, x + 13, 22, st["cloth_b" if i % 2 else "cloth_d"])
+			Kit.goods(c, st, x + 2, 15, x + 12, 21, c.sd + i)
 	var k := 8.0
 	while k < 94.0:
 		c.line3(Vector3(k, 2, 0.15), Vector3(k, 94, 0.15), (st["stone_wall"] as Mat).ramp[3], 0.1)
@@ -1496,75 +2086,145 @@ static func _plaza(c: IsoCanvas, st: Dictionary, v: int) -> void:
 # Defence
 # ---------------------------------------------------------------------------------------
 
-## City wall segment. Variant 0 runs along x, 1 along y, 2 is a corner / junction block.
+## Keep the centreline at 16 on every side, including junctions.
 static func _wall(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	var m: Mat = st["stone_wall"]
-	var top: Mat = st["stone"]
-	var h := 15.0
-	if v == 0 or v == 2:
-		c.box(0, 10, 0, 32, 22, h, m, top, true)
-		for x: float in [1.0, 9.0, 17.0, 25.0]:
-			c.box(x, 10, h, x + 5.0, 12.4, h + 3.6, m, top, false)
-			c.box(x, 19.6, h, x + 5.0, 22, h + 3.6, m, top, false)
-	if v == 1 or v == 2:
-		c.box(10, 0, 0, 22, 32, h, m, top, true)
-		for y: float in [1.0, 9.0, 17.0, 25.0]:
-			c.box(10, y, h, 12.4, y + 5.0, h + 3.6, m, top, false)
-			c.box(19.6, y, h, 22, y + 5.0, h + 3.6, m, top, false)
+	var e := int(st.era)
+	var h := _wall_height(st)
+	for axis in 2:
+		if v != 2 and axis != v:
+			continue
+		var side := 9 if st.nation == "china" else 10
+		_strip(c,axis,0,side,0,32,32-side,h,st.stone_wall,st.stone)
+		match st.nation:
+			"korea":
+				var step := 8 if e < 2 else 6
+				for y in [10,20]:
+					for i in range(1,31,step):
+						_strip(c,axis,i,y,h,mini(i+step-2,32),y+2,h+3,st.stone_wall,st.tile if e%2 else st.stone)
+				if e >= 2:
+					_strip(c,axis,0,9,3,32,23,5,st.stone,st.stone)
+			"china":
+				for y in [9,20]:
+					_strip(c,axis,0,y,h,32,y+3,h+2,st.stone_wall,st.stone)
+					for i in range(0,32,8):
+						_strip(c,axis,i,y,h+2,i+4+e%2,y+3,h+5,st.stone_wall,st.tile if e>1 else st.stone)
+				_strip(c,axis,0,8,h-4,32,24,h-2,st.stone,st.stone)
+			"japan":
+				var material: Mat = st.wood if e < 2 else st.plaster
+				_strip(c,axis,0,13,h,32,19,h+7,material,st.wood_dark)
+				for i in range(0,32,8):
+					_strip(c,axis,i,12,h,i+1,20,h+7,st.wood_dark,st.wood)
+				_strip(c,axis,0,11,h+7,32,21,h+9,st.tile,st.tile)
+				if e >= 2:
+					_strip(c,axis,0,8,0,32,24,4,st.stone_wall,st.stone)
 	if v == 2:
-		c.box(8, 8, 0, 24, 24, h + 2.0, m, top, false)
+		c.box(9,9,0,23,23,h+4,st.stone_wall,st.stone,false)
+		if e == 3:
+			_tile_roof(c,st,5,5,27,27,h+6,h+13,0,true)
 
 
-## Gate over a road. Variant 0: the road runs along x (the wall along y); 1: the other way.
-static func _gate(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	var m: Mat = st["stone_wall"]
-	var top: Mat = st["stone"]
-	var h := 17.0
-	if v == 0:
-		c.box(9, 0, 0, 23, 9, h, m, top, true)
-		c.box(9, 23, 0, 23, 32, h, m, top, true)
-		c.box(9, 9, 12.5, 23, 23, h, m, top, false)
-		c.box(10, 9, 0, 11, 23, 12.5, st["wood_dark"], null, false)
-		for p: Vector2 in [Vector2(10, 2), Vector2(22, 2), Vector2(10, 30), Vector2(22, 30)]:
-			c.post(p.x, p.y, h, h + 8.0, st["red"], true)
-		_tile_roof(c, st, 6, -2, 26, 34, h + 8.0, h + 16.0, 1, true, true)
+static func _strip(c: IsoCanvas, axis: int, x: float, y: float, z: float, x1: float, y1: float, z1: float, side: Mat, top: Mat) -> void:
+	if axis == 0:
+		c.box(x,y,z,x1,y1,z1,side,top,false)
 	else:
-		c.box(0, 9, 0, 9, 23, h, m, top, true)
-		c.box(23, 9, 0, 32, 23, h, m, top, true)
-		c.box(9, 9, 12.5, 23, 23, h, m, top, false)
-		c.box(9, 10, 0, 23, 11, 12.5, st["wood_dark"], null, false)
-		for p: Vector2 in [Vector2(2, 10), Vector2(2, 22), Vector2(30, 10), Vector2(30, 22)]:
-			c.post(p.x, p.y, h, h + 8.0, st["red"], true)
-		_tile_roof(c, st, -2, 6, 34, 26, h + 8.0, h + 16.0, 0, true, true)
+		c.box(y,x,z,y1,x1,z1,side,top,false)
+
+
+static func _wall_height(st: Dictionary) -> int:
+	var e := int(st.era)
+	match st.nation:
+		"china": return 15 + e*2
+		"japan": return 6 + e*2
+	return 12 + e*2
+
+
+static func _gate(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var e := int(st.era)
+	var axis := 1-v
+	var h := maxi(16,_wall_height(st)+2)
+	var jp: bool = st.nation == "japan"
+	var cn: bool = st.nation == "china"
+	var pier: Mat = st.wood_dark if jp and e < 2 else st.stone_wall
+	for x in [0,23]:
+		_strip(c,axis,x,9,0,x+9,23,h,pier,st.stone)
+	_strip(c,axis,9,9,12,23,23,h,pier,st.stone)
+	_strip(c,axis,9,14,0,23,16,12,st.door,st.wood)
+	if cn:
+		for x in [9,21]:
+			_strip(c,axis,x,9,9,x+2,23,13,st.stone,st.stone)
+		_strip(c,axis,2,9,h,30,23,h+10+e,st.plaster,st.red)
+	elif jp:
+		_strip(c,axis,2,10,h,30,22,h+7+e,st.plaster if e>=2 else st.wood,st.wood_dark)
+	for x in [2,11,20,29]:
+		for y in [9,22]:
+			_strip(c,axis,x,y,h,x+1.5,y+1,h+10+e,st.wood_dark if jp else st.red,st.wood)
+	var z := h+9+e
+	var span := 6 if jp else 4
+	if v == 0:
+		_tile_roof(c,st,span,-2,32-span,34,z,z+9,1,cn,not jp)
+	else:
+		_tile_roof(c,st,-2,span,34,32-span,z,z+9,0,cn,not jp)
+	if (cn and e != 0) or (not cn and e == 3):
+		_strip(c,axis,7,11,z+3,25,21,z+12,st.plaster,st.wood_dark)
+		_tile_roof(c,st,5,5,27,27,z+11,z+19,axis,cn,not jp)
 	c.occluders.clear()
 
 
-## Watchtower: a stone foot with a roofed lookout for archers.
 static func _tower(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	var m: Mat = st["stone_wall"]
-	c.box(5, 5, 0, 27, 27, 22.0, m, st["stone"], true)
-	for k: float in [5.0, 13.5, 22.0]:
-		c.box(k, 5, 22.0, k + 5.0, 7.2, 25.4, m, st["stone"], false)
-		c.box(k, 24.8, 22.0, k + 5.0, 27, 25.4, m, st["stone"], false)
-		c.box(5, k, 22.0, 7.2, k + 5.0, 25.4, m, st["stone"], false)
-		c.box(24.8, k, 22.0, 27, k + 5.0, 25.4, m, st["stone"], false)
-	for p: Vector2 in [Vector2(9, 9), Vector2(23, 9), Vector2(9, 23), Vector2(23, 23)]:
-		c.post(p.x, p.y, 22.0, 34.0, st["wood_dark"], true)
-	_tile_roof(c, st, 5, 5, 27, 27, 33.0, 42.0, 0, true, true)
-	c.rect_l(12, 27, 0.0, 0.0, 6.0, 0.0, 9.0, st["door"], 0.6)
-	Kit.banner(c, st, 27, 6, 44.0, st["flag"])
+	var e := int(st.era)
+	var z := _wall_height(st)+7
+	if st.nation == "japan":
+		c.box(4,4,0,28,28,z-6,st.stone_wall,st.stone)
+		c.box(7,7,z-6,25,25,z+9,st.plaster if e>=2 else st.wood,st.wood_dark)
+		_tile_roof(c,st,2,2,30,30,z+8,z+19)
+		if e >= 2:
+			c.box(10,10,z+14,22,22,z+24,st.plaster,st.wood_dark)
+			_tile_roof(c,st,6,6,26,26,z+23,z+32,1)
+	elif st.nation == "china":
+		c.box(3,3,0,29,29,z,st.stone_wall,st.stone)
+		c.box(7,7,z,25,25,z+11,st.plaster,st.red)
+		for a in [7,15,24]:
+			c.post(a,26,z,z+11,st.red,true)
+			c.post(26,a,z,z+11,st.red,true)
+		_tile_roof(c,st,1,1,31,31,z+10,z+22,0,true,true)
+		if e%2:
+			_tile_roof(c,st,0,0,32,32,z+2,z+10,0,true,true)
+	else:
+		c.box(6,6,0,26,26,z,st.stone_wall,st.stone)
+		c.box(3,3,z,29,29,z+2,st.wood_dark,st.deck)
+		for x in [6,16,26]:
+			for y in [6,26]:
+				c.post(x,y,z+2,z+14,st.red if e==1 else st.wood_dark,true)
+		for y in [4,27]:
+			c.box(3,y,z+5,29,y+1,z+6,st.red)
+		_tile_roof(c,st,1,1,31,31,z+13,z+23,0,e==0,true)
+	c.rect_l(12,29 if st.nation=="china" else (28 if st.nation=="japan" else 26),0,0,7,0,10,st.door,0.6)
+	Kit.banner(c,st,28,5,z+22,st.flag)
 
 
-## Beacon mound: fire by night, smoke by day.
 static func _beacon(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	Kit.yard(c, 1, 1, 31, 31, st["dirt"], 2.2)
-	c.box(4, 4, 0, 28, 28, 7.0, st["stone_wall"], st["stone"], true)
-	c.cyl(16, 15, 6.5, 7.0, 20.0, st["stone_wall"], st["stone"], true)
-	c.cyl(16, 15, 3.6, 20.0, 23.0, st["stone_wall"], st["ember"])
-	c.rect_l(13, 21.5, 7.0, 0.0, 5.0, 0.0, 6.0, st["ember"], 0.8, 0.2)
-	for i in 3:
-		c.box(20.0 + i * 2.6, 24, 0, 22.6 + i * 2.6, 28, 7.0 - (i + 1) * 1.8, st["stone"], null, false)
-	Kit.logs(c, st, 6, 24, 4, 7.0)
+	var e := int(st.era)
+	Kit.yard(c,1,1,31,31,st.dirt,2)
+	var h := 6+e*2
+	match st.nation:
+		"korea":
+			c.box(3,3,0,29,25,h,st.stone_wall,st.stone)
+			for i in e+2:
+				var x := 16.0+(i-(e+1)*0.5)*(22.0/(e+1))
+				c.cyl(x,12,4.0-e*0.6,h,h+12,st.stone_wall,st.ember)
+		"china":
+			for i in 3:
+				c.box(3+i*3,3+i*3,i*h,29-i*3,29-i*3,(i+1)*h,st.stone_wall,st.stone)
+			c.cyl(16,16,5,h*3,h*3+3,st.iron,st.ember)
+		"japan":
+			for x in [7,25]:
+				for y in [7,25]:
+					c.post(x,y,0,h+12,st.wood_dark,true)
+			for z in [5,h+10]:
+				c.box(5,5,z,27,27,z+2,st.wood_dark,st.deck,false)
+			c.cyl(16,16,6,h+12,h+17,st.iron,st.ember)
+	Kit.logs(c,st,8,26,4,10)
+
 
 
 static func _weapon_rack(c: IsoCanvas, st: Dictionary, x: float, y: float, n: int) -> void:
@@ -1584,9 +2244,9 @@ static func _dummy(c: IsoCanvas, st: Dictionary, x: float, y: float) -> void:
 
 static func _barracks(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 94, 94, st["dirt"], 2.0)
-	Kit.hall(c, st, 12, 8, 74, 30, {"roof": "tile", "walls": "plaster", "paint": true, "base": 3.5, "wall": 12.0, "rise": 13.0,
+	_workshop(c, st, 12, 8, 74, 30, {"roof": "tile", "walls": "plaster", "paint": true, "base": 3.5, "wall": 12.0, "rise": 13.0,
 		"door_l": [[8, 15], [26, 36], [46, 53]], "win_r": [[6, 13]]})
-	Kit.hall(c, st, 8, 38, 28, 84, {"roof": "tile", "walls": "wood", "axis": 1, "base": 2.0, "wall": 10.0, "rise": 10.0,
+	_workshop(c, st, 8, 38, 28, 84, {"roof": "tile", "walls": "wood", "axis": 1, "base": 2.0, "wall": 10.0, "rise": 10.0,
 		"door_r": [[8, 15], [28, 35]], "door_mat": "door"})
 	# Drill ground: straw dummies, an archery butt and weapon racks.
 	_dummy(c, st, 44, 50)
@@ -1604,7 +2264,7 @@ static func _barracks(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 static func _armory(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt_dark"], 2.6)
-	Kit.hall(c, st, 8, 8, 42, 28, {"roof": "tile", "walls": "wood", "base": 2.0, "wall": 11.0, "rise": 12.0,
+	_workshop(c, st, 8, 8, 42, 28, {"roof": "tile", "walls": "wood", "base": 2.0, "wall": 11.0, "rise": 12.0,
 		"door_l": [[9, 18]], "door_mat": "door", "posts": 14.0})
 	# Small forge, a grindstone, finished spears and shields.
 	c.cyl(50, 16, 5.0, 0.0, 10.0, st["stone_wall"], st["ember"], true)
@@ -1631,9 +2291,22 @@ static func _tent(c: IsoCanvas, st: Dictionary, x0: float, y0: float, x1: float,
 ## Field camp where one company is quartered.
 static func _camp(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 2.6)
-	_tent(c, st, 8, 8, 28, 24, 12.0, st["sack"], 0)
-	_tent(c, st, 34, 8, 54, 24, 12.0, st["cloth_a"], 0)
-	_tent(c, st, 8, 32, 24, 54, 11.0, st["sack"], 1)
+	var e := int(st.era)
+	match st.nation:
+		"korea":
+			_tent(c,st,6,6,30+e*3,24,12+e*2,st.sack,0)
+			_tent(c,st,39,9,55,27,11,st.cloth_a,1)
+			_tent(c,st,8,32,24,54,11+e,st.sack,1)
+		"china":
+			_tent(c,st,7,5,55,24,15+e*2,st.cloth_a,0)
+			for x in [5,19]:
+				_tent(c,st,x,29,x+12,53,9+e,st.sack,1)
+			Kit.banner(c,st,6,24,24+e*3,st.flag)
+		"japan":
+			_tent(c,st,7,6,23,48,11+e*2,st.cloth_c,1)
+			_tent(c,st,28,8,51,24,12+e,st.sack,0)
+			c.box(4,52,0,30,53,10+e,st.cloth_c)
+			c.box(52,5,0,53,27,10+e,st.cloth_c)
 	# Fire, a cauldron, stacked spears.
 	for i in 3:
 		c.box(38.0 + i * 1.6, 40, 0, 39.2 + i * 1.6, 47, 1.2, st["trunk"], null, false)
@@ -1655,8 +2328,24 @@ static func _camp(c: IsoCanvas, st: Dictionary, v: int) -> void:
 ## Shipyard on the shore: a hull on the stocks, a timber shed and seasoning logs.
 static func _shipyard(c: IsoCanvas, st: Dictionary, v: int) -> void:
 	Kit.yard(c, 2, 2, 94, 94, st["dirt"], 2.4)
-	Kit.hall(c, st, 8, 8, 44, 28, {"walls": "wood", "base": 2.0, "wall": 11.0, "rise": 11.0, "door_l": [[8, 18], [24, 31]], "door_mat": "door"})
+	_workshop(c, st, 8, 8, 44, 28, {"walls": "wood", "base": 2.0, "wall": 11.0, "rise": 11.0, "door_l": [[8, 18], [24, 31]], "door_mat": "door"})
 	# Slipway of timbers with a hull under construction.
+	var era := int(st.era)
+	var beam := 19 + 3 * era
+	if st.nation == "china":
+		for x: int in [36, 82]:
+			c.post(x, 48, 0, beam, st["red"], true)
+			c.post(x, 80, 0, beam, st["red"], true)
+			c.box(x - 1, 45, beam, x + 1, 83, beam + 2, st["wood_dark"], st["deck"], false)
+			c.line3(Vector3(x, 64, beam), Vector3(x, 64, 9), (st["sack"] as Mat).ramp[4])
+	elif st.nation == "japan":
+		for i in 2 + era:
+			var x := 36 + 46.0 * i / (1 + era)
+			for y: int in [48,80]:
+				c.line3(Vector3(x, y, 0), Vector3(x, 64, beam), (st["wood_light"] as Mat).ramp[5])
+		c.box(34, 63, beam, 84, 65, beam + 1.5, st["wood_dark"], st["deck"], false)
+	else:
+		Kit.hall(c, st, 8, 54, 21, 72 + 3 * era, {"walls":"open", "axis":1, "base":0, "wall":9, "rise":7, "eave":2})
 	for i in 6:
 		c.box(30.0 + i * 10.0, 50, 0, 33.0 + i * 10.0, 78, 1.6, st["wood_dark"], null, false)
 	Kit.boat(c, st, 60, 64, 54.0, 9.0, true, false, 3.0)
@@ -1678,18 +2367,45 @@ static func _shipyard(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 ## Trade office: where foreign cargoes are weighed, taxed and bargained over.
 static func _tradepost(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var era := int(st.era)
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 2.0)
 	if st.nation == "china":
-		_merchant_loft(c, st, 8, 8, 50, 27, 13)
+		if era == 0:
+			_arcade(c, st, 7, 8, 53, 27, 18)
+		elif era == 2:
+			for x: int in [7, 34]:
+				_merchant_loft(c, st, x, 8, x + 20, 27, 10)
+		else:
+			_merchant_loft(c, st, 8, 8, 50, 27, 13)
+			if era == 3:
+				_arcade(c, st, 43, 33, 55, 54, 13)
 		Kit.stone_wall(c, st, 3, 3, 60, 61, [1,2,3], 4, [2,25,44])
 	elif st.nation == "japan":
 		# Parallel storehouses face the weighing yard, each with a curtained bay.
 		for i in 3:
 			var x := 6 + i * 17
+			if era == 0 and i != 1:
+				Kit.stall(c, st, x, 9, x+13, 26, st["cloth_d"])
+				Kit.sacks(c, st, x+3, 18, 4)
+				continue
+			if era == 1 and i == 2:
+				_arcade(c, st, x, 6, x+13, 26, 9)
+				continue
+			if era == 3:
+				_machiya(c, st, x, 6, 13, 26, 17 if i == 0 else 22, st["cloth_b"])
+				continue
 			Kit.hall(c, st, x, 6, x + 13, 26, {"roof":"tile", "walls":"plaster" if i == 1 else "wood", "axis":1, "base":3, "wall":12 + int(st.era) + (4 if i == 1 else 0), "rise":10, "eave":2, "door_l":[[2,11]], "door_mat":"door", "win_r":[[4,9],[12,17]]})
 			_shop_curtain(c, st, x + 1, 27, 3, 12)
 		c.box(4, 27, 0, 55, 32, 2.5, st["wood_dark"], st["deck"], false)
+	elif era == 1:
+		for x: int in [7, 32]:
+			_arcade(c, st, x, 8, x+20, 28, 16, 3)
+	elif era == 3:
+		_arcade(c, st, 8, 8, 50, 28, 17, 3)
+		_arcade(c, st, 42, 32, 55, 51, 12)
 	else:
+		if era == 2:
+			_arcade(c, st, 29, 34, 54, 45, 13)
 		Kit.hall(c, st, 8, 8, 50, 28, {"roof": "tile", "walls": "plaster", "paint": true, "base": 4.0, "wall": 12.0, "rise": 13.0,
 			"door_l": [[6, 13], [18, 26], [31, 37]], "win_r": [[5, 12]]})
 	Kit.stall(c, st, 8, 36, 24, 46, st["cloth_b"], 9.0)

@@ -4,6 +4,7 @@ extends SceneTree
 func _init() -> void:
 	var failures := 0
 	var count := 0
+	var by_nation := {}
 	DirAccess.make_dir_recursive_absolute("res://.shots")
 	for era in 4:
 		var sheet := Image.create(6 * 156, 3 * 138, false, Image.FORMAT_RGBA8)
@@ -37,6 +38,10 @@ func _init() -> void:
 							if sprite.get_pixel(x,y).a > 0.8:
 								mask[Vector2i(x,y) - anchor] = true
 					if v == 0:
+						var family := "%s_%d" % [SettingDB.get_setting(id).nation,tier]
+						if by_nation.has(family):
+							failures += compare(mask,by_nation[family],"%s T%d eras" % [id,tier],0.10)
+						by_nation[family] = mask
 						sheet.blend_rect(atlas,rect,Vector2i((tier-1)*156+78,row*138+65)-anchor)
 						for other in shapes.get(tier,[]):
 							failures += compare(mask,other,"%s T%d nations" % [id,tier])
@@ -57,13 +62,13 @@ func _init() -> void:
 	quit(1 if failures else 0)
 
 
-func compare(a: Dictionary, b: Dictionary, label: String) -> int:
+func compare(a: Dictionary, b: Dictionary, label: String, minimum := 0.14) -> int:
 	var common := 0
 	for xy in a:
 		if b.has(xy):
 			common += 1
 	var delta := 1.0 - float(common) / maxi(1,a.size()+b.size()-common)
-	if delta < 0.14:
+	if delta < minimum:
 		print(label," outline difference ",snappedf(delta,0.001))
 		return 1
 	return 0
