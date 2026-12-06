@@ -1,0 +1,8 @@
+key	ko	en	ja	zh_CN	zh_TW
+atelier.population	인구	Population	人口	人口	人口
+atelier.clerk	관아 서리	Town clerk	役所の書記	衙署书吏	衙署書吏
+atelier.find.history	날짜나 사건 내용으로 검색	Search by date or event	日付や出来事で検索	按日期或事件搜索	依日期或事件搜尋
+atelier.find.buildings	건물 이름, 분류 또는 설명으로 검색	Search by building, category or description	建物名・分類・説明で検索	按建筑名称、类别或说明搜索	依建築名稱、類別或說明搜尋
+atelier.no_matches	검색 결과가 없습니다.	No matching entries.	該当する記録がありません。	没有找到相关记录。	找不到符合的紀錄。
+atelier.pledge	매년 지킬 약속  ·  「{0}」 1회	Annual pledge  ·  {0} once	毎年の約束  ·  「{0}」を1回	每年履约  ·  「{0}」1次	每年履約  ·  「{0}」1次
+atelier.gift	매 장 시작 시 {0}	Each chapter  ·  {0}	各章開始時に{0}	每章开局{0}	每章開局{0}

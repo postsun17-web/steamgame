@@ -550,7 +550,7 @@ static func _time_text(unix: int) -> String:
 
 ## mode: "save" (needs `world_title` and `on_save(slot, title)`) or "load" (`on_load(slot)`).
 static func saves(mode: String, host: Node, default_title: String, on_save: Callable, on_load: Callable) -> Dialog:
-	var d := Dialog.new(Lang.t("save.title_save") if mode == "save" else Lang.t("save.title_load"), Vector2(850, 0))
+	var d := Dialog.new(Lang.t("save.title_save") if mode == "save" else Lang.t("save.title_load"), Vector2(922, 0))
 	var list := UI.vbox(4)
 	var status := UI.text("", 280, 13, UI.DIM)
 	var refresh: Array[Callable] = [Callable()]
@@ -571,7 +571,7 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 			refresh[0].call(), 140))
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(796, 394)
+	scroll.custom_minimum_size = Vector2(850, 421)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	d.body.add_child(scroll)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -584,7 +584,7 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 			var empty := UI.vbox(10)
 			empty.custom_minimum_size.y = 340
 			empty.alignment = BoxContainer.ALIGNMENT_CENTER
-			empty.add_child(UI.icon_rect(Assets.sprite("dock_0"), Vector2(142, 100)))
+			empty.add_child(UI.icon_rect(Assets.preview(Assets.style_id), Vector2(310, 128)))
 			var hint := UI.label(Lang.t("save.none"), 16, UI.DIM)
 			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty.add_child(hint)
@@ -593,10 +593,14 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 			var slot: String = e["slot"]
 			var row := UI.paper(9)
 			list.add_child(row)
-			var h := UI.hbox(10)
+			var h := UI.hbox(14)
 			row.add_child(h)
+			var setting := str(e.get("setting", ""))
 			var th := SaveStore.thumb_texture(e)
-			var pic := UI.icon_rect(th if th != null else Assets.sprite("dock_0"), Vector2(134, 72), th != null)
+			var landscape := Assets.preview(setting if SettingDB.has(setting) else Assets.DEFAULT_STYLE) if th == null else th
+			var pic := UI.icon_rect(landscape, Vector2(173, 98), th != null)
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(pic)
 			var info := UI.vbox(3)
 			info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -611,13 +615,33 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 			name_label.tooltip_text = title
 			name_label.mouse_filter = Control.MOUSE_FILTER_PASS
 			info.add_child(name_label)
-			var where := Lang.t("save.line", [str(e.get("city", "")), Lang.date(int(e.get("year", 0)), int(e.get("month", 1))), int(e.get("pop", 0)), int(e.get("money", 0))])
-			info.add_child(UI.ink_text(where, 306, 14))
-			var setting := str(e.get("setting", ""))
+			var date := Lang.date(int(e.get("year", 0)), int(e.get("month", 1)))
+			var city := str(e.get("city", ""))
+			# The full scenario title includes the original town and start year.
+			# Here we want the player's current town and date instead.
+			var era := Lang.t(SettingDB.name_key(setting)).get_slice("·", 0).strip_edges() if SettingDB.has(setting) else ""
+			var location := UI.hbox(10)
+			var place := UI.ink(era + "   ·   " + city if era != "" else city, 14)
+			place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			place.clip_text = true
+			place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			place.tooltip_text = place.text
+			place.mouse_filter = Control.MOUSE_FILTER_PASS
+			location.add_child(place)
+			location.add_child(UI.ink(date, 14, true))
+			info.add_child(location)
+			var figures := UI.hbox(6)
+			info.add_child(figures)
+			for stat: Array in [["pop", "atelier.population", "pop"], ["coin", "hud.money", "money"]]:
+				figures.add_child(UI.icon_rect(UI.Folio.sign_texture(stat[0]), Vector2(24,24)))
+				figures.add_child(UI.ink(Lang.t(stat[1]), 13))
+				figures.add_child(UI.ink(Lang.num(int(e.get(stat[2], 0))), 15, true))
+				figures.add_child(UI.spacer(Vector2(6,0)))
 			var stamp := _time_text(int(e.get("time", 0)))
-			if SettingDB.has(setting):
-				stamp = Lang.t(SettingDB.name_key(setting)) + "   ·   " + stamp
-			info.add_child(UI.ink_text(stamp, 306, 13))
+			var play_mode := str(e.get("mode", ""))
+			if play_mode in ["campaign", "challenge", "free", "sandbox"]:
+				stamp = Lang.t("mode." + play_mode) + "   ·   " + stamp
+			info.add_child(UI.ink_text(stamp, 312, 13))
 			var btns := GridContainer.new()
 			btns.columns = 2
 			btns.custom_minimum_size.x = 232
@@ -720,8 +744,15 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 	panes.add_child(general)
 	panes.add_child(VSeparator.new())
 	panes.add_child(audio)
-	general.add_child(UI.heading(Lang.t("folio.settings.play"), 17))
-	audio.add_child(UI.heading(Lang.t("folio.settings.audio"), 17))
+	for pane: Array in [[general, "folio.settings.play", "office_0"], [audio, "folio.settings.audio", "tavern_0"]]:
+		var plate := UI.paper(6)
+		var section_title := UI.hbox(12)
+		plate.add_child(section_title)
+		section_title.add_child(UI.icon_rect(Assets.sprite(pane[2]), Vector2(66,45)))
+		var title := UI.ink(Lang.t(pane[1]), 17, true)
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		section_title.add_child(title)
+		pane[0].add_child(plate)
 	var langs: Array = Lang.available.duplicate()
 	if langs.size() > 1:
 		var names: Array = []
@@ -779,10 +810,15 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 		slider.value = Settings.volume[bus]
 		slider.custom_minimum_size = Vector2(164, 20)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.focus_mode = Control.FOCUS_NONE
+		slider.tick_count = 5
+		slider.ticks_on_borders = false
+		slider.scrollable = false
+		slider.accessibility_name = Lang.t("set.vol." + bus)
 		slider.value_changed.connect(func(v: float) -> void:
 			Settings.volume[bus] = v
 			volume.text = "%d%%" % roundi(v * 100.0)
+			if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				Settings.save_file()
 			Sfx.apply_volumes())
 		slider.drag_ended.connect(func(_c: bool) -> void:
 			Settings.save_file()
@@ -792,10 +828,14 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 		h.add_child(volume)
 		var mute := CheckBox.new()
 		mute.text = Lang.t("set.mute")
-		mute.focus_mode = Control.FOCUS_NONE
+		mute.accessibility_name = Lang.t("set.vol." + bus) + "  " + Lang.t("set.mute")
 		mute.button_pressed = Settings.muted[bus]
+		volume.modulate.a = 0.55 if mute.button_pressed else 1.0
+		slider.modulate.a = 0.55 if mute.button_pressed else 1.0
 		mute.toggled.connect(func(on: bool) -> void:
 			Settings.muted[bus] = on
+			volume.modulate.a = 0.55 if on else 1.0
+			slider.modulate.a = 0.55 if on else 1.0
 			Settings.save_file()
 			Sfx.apply_volumes())
 		h.add_child(mute)
@@ -892,14 +932,34 @@ static func menu(title: String, actions: Array) -> Dialog:
 # Decisions (events, omens, matters of the officials)
 # =======================================================================================
 
-static func _letter(w: World, message: String) -> Control:
+## Keep the same face on the reply even if a ruling dismisses the official.
+## A town without an appointed reader uses a stable clerk, never the simulation RNG.
+static func _reader(w: World) -> Dictionary:
+	var kind := str(w.decision.get("kind", ""))
+	var person := OfficerSys.find(w, int(w.decision.get("oid", 0))) if kind == "officer" else OfficerSys.holder(w, "admin")
 	var nation := SettingDB.nation_of(w.setting_id)
-	var sheet := UI.paper(14)
+	var seed_value := int(person.get("seed", w.map_seed))
+	var who := Lang.t("atelier.clerk") if person.is_empty() else OfficerSys.name_of(person, Lang.locale, nation)
+	var texture := Portrait.sitter(person,w.setting_id,seed_value,100)
+	return {"portrait":texture, "name":who}
+
+
+static func _letter(w: World, message: String, reader: Dictionary) -> Control:
+	var nation := SettingDB.nation_of(w.setting_id)
+	var sheet := UI.paper(12)
+	var row := UI.hbox(16)
+	sheet.add_child(row)
+	var portrait := UI.icon_rect(reader.portrait, Vector2(100,120))
+	portrait.name = "ReaderPortrait"
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(portrait)
 	var page := UI.vbox(7)
-	sheet.add_child(page)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(page)
 	var header := UI.hbox(10)
 	page.add_child(header)
-	header.add_child(UI.ink(Lang.t("letter." + nation), 15, true))
+	header.add_child(UI.ink(reader.name, 16, true))
 	var place := UI.ink(w.city_name, 14)
 	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -912,9 +972,13 @@ static func _letter(w: World, message: String) -> Control:
 	rule.custom_minimum_size.y = 1
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(rule)
-	var message_text := UI.ink_text(message, 646, 16)
-	message_text.add_theme_constant_override("line_spacing", 4)
+	var message_text := UI.ink_text(message, 536, 16)
+	message_text.add_theme_constant_override("line_spacing", 3)
 	page.add_child(message_text)
+	var imprint := UI.ink(Lang.t("letter." + nation), 13, true)
+	imprint.add_theme_color_override("font_color", Color("88462c"))
+	imprint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	page.add_child(imprint)
 	return sheet
 
 
@@ -959,7 +1023,8 @@ static func decision(w: World) -> Dialog:
 	var text: Array = info["text"]
 	var d := Dialog.new(Lang.t(title[0], title[1]), Vector2(740, 0))
 	d.set_closable(false)
-	d.body.add_child(_letter(w, Lang.t(text[0], text[1])))
+	var reader := _reader(w)
+	d.body.add_child(_letter(w, Lang.t(text[0], text[1]), reader))
 	for line: Array in info.get("lines", []):
 		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
 	var has_forecast := false
@@ -974,7 +1039,7 @@ static func decision(w: World) -> Dialog:
 		var need: Dictionary = c["need"]
 		for g: String in need:
 			extras.append(Lang.t("decision.need", [Goods.name_key(g), int(need[g])]))
-		var b := UI.button("", func() -> void: _decide(d, w, i))
+		var b := UI.button("", func() -> void: _decide(d, w, i, reader))
 		b.custom_minimum_size = Vector2(550, 46)
 		b.disabled = not bool(c["ok"])
 		b.accessibility_name = "  ".join([caption, ", ".join(extras)])
@@ -1016,7 +1081,7 @@ static func decision(w: World) -> Dialog:
 	return d
 
 
-static func _decide(d: Dialog, w: World, choice: int) -> void:
+static func _decide(d: Dialog, w: World, choice: int, reader: Dictionary) -> void:
 	var res := EventSys.choose(w, choice)
 	if res.is_empty():
 		d.close()
@@ -1026,7 +1091,7 @@ static func _decide(d: Dialog, w: World, choice: int) -> void:
 	Sfx.play("page")
 	if res.has("text"):
 		var text: Array = res["text"]
-		d.body.add_child(_letter(w, Lang.t(text[0], text[1])))
+		d.body.add_child(_letter(w, Lang.t(text[0], text[1]), reader))
 	for line: Array in EventSys.fx_lines(res.get("fx", {}), w):
 		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
 	var row := UI.hbox(8)

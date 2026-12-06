@@ -1153,6 +1153,8 @@ static func from_dict(d: Dictionary) -> World:
 		wd.officers.append(od as Dictionary)
 	for od in d.get("candidates", []):
 		wd.candidates.append(od as Dictionary)
+	for person: Dictionary in wd.officers + wd.candidates:
+		OfficerSys.assign_portrait(wd,person)
 	wd.posts = d.get("posts", {})
 	wd.next_oid = d.get("next_oid", 1)
 	for sd in d.get("ships", []):

@@ -239,6 +239,17 @@ func _window_cycle(g: Game) -> void:
 		compare.item_selected.emit(1)
 		await frames(3)
 	_check(compare != null and compare.selected == 1,"post comparison selected")
+	var profile := h.root.find_child("OfficerProfile",true,false) as Button
+	if profile != null:
+		await _click(_centre(profile))
+		await frames(9)
+	var face := h.root.find_child("FullPortrait",true,false) as TextureRect
+	_check(face != null and face.texture.get_size() == Vector2(160,192) and face.size == Vector2(160,192),"officer portrait at native size")
+	if face != null:
+		await shot("profile")
+		await _key(KEY_ESCAPE)
+		await frames(4)
+		_check(h._windows.size() == 1 and g.modal,"profile returns to officer list")
 	h.close_top_window()
 	await frames(2)
 	tick = g.world.tick
@@ -1679,6 +1690,14 @@ func _affairs() -> void:
 	# Trends.
 	_calm()
 	fast_forward(30 * 14)
+	await frames(3)
+	for step in 4:
+		var pending := _decision_dialog()
+		if pending == null:
+			break
+		await _press_in(pending,0)
+		await frames(6)
+	_check(_decision_dialog() == null,"trends visible after outstanding correspondence")
 	g.hud.open_graphs()
 	await frames(8)
 	await shot("12_graphs")

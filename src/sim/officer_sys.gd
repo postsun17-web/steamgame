@@ -29,6 +29,34 @@ static func setup(w: World) -> void:
 		w.candidates.append(make(w))
 
 
+## Persist the original plate, including for people loaded from older games.
+## Avoid lookalikes within the current roster without consuming any game RNG.
+static func assign_portrait(w: World, person: Dictionary) -> void:
+	if person.has("portrait_slot"):
+		return
+	var age := int(person.get("age",40))
+	var order: Array
+	if person.get("female",false):
+		order = [4,5] if age<39 else [5,4]
+	elif age >= 60:
+		order = [3,2,7,1]
+	elif age < 32:
+		order = [0,6,1,2,7] if person.get("post","") not in ["army","navy"] else [6,0,1,7,2]
+	elif age < 44:
+		order = [1,7,2,0,6] if int(person.get("might",0)) < 65 else [7,1,2,6,0]
+	else:
+		order = [2,7,1,3,6]
+	var used := {}
+	for other: Dictionary in w.officers + w.candidates:
+		var plate := int(other.get("portrait_slot",-1))
+		used[plate] = int(used.get(plate,0))+1
+	var preferred: int = order[0]
+	for plate: int in order:
+		if int(used.get(plate,0)) < int(used.get(preferred,0)):
+			preferred = plate
+	person["portrait_slot"] = preferred
+
+
 static func make(w: World, best: String = "") -> Dictionary:
 	var r := w.rng
 	var o := {
@@ -50,6 +78,7 @@ static func make(w: World, best: String = "") -> Dictionary:
 		total += 20
 		o[gift] = mini(98, int(o[gift]) + 20)
 	o["salary"] = 8 + total / 12
+	assign_portrait(w,o)
 	return o
 
 
@@ -203,6 +232,8 @@ static func _new_year(w: World) -> void:
 			if float(o["loyalty"]) >= 60.0 and post != "":
 				var heir := make(w, str(POST_STAT[post]))
 				heir["age"] = w.rng.randi_range(24, 36)
+				heir.erase("portrait_slot")
+				assign_portrait(w,heir)
 				heir["heir"] = true
 				w.candidates.push_front(heir)
 			dismiss(w, int(o["id"]))

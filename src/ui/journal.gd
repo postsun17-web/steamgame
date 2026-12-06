@@ -7,6 +7,10 @@ var tabs: Array[Button] = []
 var scroll := ScrollContainer.new()
 var list := UI.vbox(10)
 var page_number := UI.label("", 14, UI.GOLD_DIM)
+var search := LineEdit.new()
+var search_rows: Array[Array] = []
+var year_rules: Array[ColorRect] = []
+var no_matches := UI.label("", 15, UI.DIM)
 
 
 func _init(w: World) -> void:
@@ -21,6 +25,15 @@ func _init(w: World) -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.append(b)
 		row.add_child(b)
+	search.name = "JournalSearch"
+	search.clear_button_enabled = true
+	search.text_changed.connect(_filter)
+	body.add_child(search)
+	no_matches.text = Lang.t("atelier.no_matches")
+	no_matches.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	no_matches.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	no_matches.custom_minimum_size.y = 378
+	body.add_child(no_matches)
 	scroll.custom_minimum_size = Vector2(750, 422)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -41,6 +54,14 @@ func display(id: String) -> void:
 	for i in tabs.size():
 		tabs[i].set_pressed_no_signal(PAGES[i] == id)
 	page_number.text = "%02d  /  %02d" % [PAGES.find(id) + 1, PAGES.size()]
+	search_rows.clear()
+	year_rules.clear()
+	search.clear()
+	search.visible = id == "buildings" or (id == "history" and not world.chronicle.is_empty())
+	search.placeholder_text = Lang.t("atelier.find." + id) if search.visible else ""
+	no_matches.hide()
+	scroll.show()
+	scroll.custom_minimum_size.y = 378 if search.visible else 422
 	UI.clear(list)
 	scroll.scroll_vertical = 0
 	match id:
@@ -49,6 +70,26 @@ func display(id: String) -> void:
 		"buildings": _buildings()
 		"people": _people()
 		"honours": _honours()
+
+
+## Search the translated copy already on the page, without recreating rows per keystroke.
+func _filter(input: String) -> void:
+	var query := input.strip_edges()
+	var found := false
+	var sections := {}
+	for record: Array in search_rows:
+		var match_row := query.is_empty() or str(record[1]).findn(query) >= 0
+		record[0].visible = match_row
+		if record.size() == 3:
+			sections[record[2]] = bool(sections.get(record[2], false)) or match_row
+		found = found or match_row
+	for heading: Control in sections:
+		heading.visible = sections[heading]
+	for rule: ColorRect in year_rules:
+		rule.visible = query.is_empty()
+	no_matches.visible = not found and not query.is_empty()
+	scroll.visible = not no_matches.visible
+	scroll.scroll_vertical = 0
 
 
 static func _progress(container: VBoxContainer, w: World, goal: Array, step: int = 0) -> void:
@@ -127,6 +168,7 @@ func _history() -> void:
 			var rule := ColorRect.new()
 			rule.custom_minimum_size.y = 1
 			rule.color = Color(0.35, 0.24, 0.14, 0.32)
+			year_rules.append(rule)
 			ledger.add_child(rule)
 		last_year = entry["y"]
 		var when := UI.ink(Lang.date(entry["y"], entry["m"]), 14, true)
@@ -136,16 +178,20 @@ func _history() -> void:
 		detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(detail)
 		ledger.add_child(row)
+		search_rows.append([row, when.text + " " + detail.text])
 
 
 func _buildings() -> void:
-	list.add_child(UI.heading(Lang.t(SettingDB.name_key(world.setting_id)) + "    ·    " + Lang.t("cat.housing")))
+	var heading := UI.heading(Lang.t(SettingDB.name_key(world.setting_id)) + "    ·    " + Lang.t("cat.housing"))
+	list.add_child(heading)
+	var housing_terms := heading.text
 	var spread := UI.paper(9)
 	var street := UI.hbox(5)
 	spread.add_child(street)
 	list.add_child(spread)
 	for t in range(1, HousingDB.MAX_TIER + 1):
 		var tier := HousingDB.tier(t)
+		housing_terms += " " + Lang.t(tier.key)
 		var block := UI.vbox(3)
 		block.custom_minimum_size.x = 108
 		block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -155,9 +201,10 @@ func _buildings() -> void:
 		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		block.add_child(caption)
 		street.add_child(block)
-	list.add_child(HSeparator.new())
+	search_rows.append([spread, housing_terms, heading])
 	for cat in BuildingDB.CATEGORIES:
-		list.add_child(UI.heading(Lang.t("cat." + cat)))
+		var section := UI.heading(Lang.t("cat." + cat))
+		list.add_child(section)
 		for def in BuildingDB.in_category(cat):
 			var row := UI.hbox(14)
 			var sprite := def.sprite + "_0" if not def.is_house() else "house2_0"
@@ -170,6 +217,7 @@ func _buildings() -> void:
 			detail.add_child(UI.text("   ·   ".join(cost), 575, 13, UI.DIM))
 			row.add_child(detail)
 			list.add_child(row)
+			search_rows.append([row, " ".join([section.text, Lang.t(def.name_key()), Lang.t(def.desc_key())]), section])
 
 
 func _people() -> void:
@@ -181,8 +229,8 @@ func _people() -> void:
 		var row := UI.hbox(16)
 		page.add_child(row)
 		var post := str(o["post"])
-		var tex := Portrait.texture(o["seed"], st["nation"], st["era"], {"age": o["age"], "female": o["female"], "martial": post in ["army","navy"]})
-		row.add_child(UI.icon_rect(tex, Vector2(80, 90)))
+		var tex := Portrait.sitter(o,world.setting_id,world.map_seed,100)
+		row.add_child(UI.icon_rect(tex, Vector2(100, 120)))
 		var lines := UI.vbox(6)
 		var rank := Lang.t("off.unpost" if post == "" else "post." + post)
 		lines.add_child(UI.ink(OfficerSys.name_of(o, Lang.locale, st["nation"]) + "   ·   " + rank, 17, true))

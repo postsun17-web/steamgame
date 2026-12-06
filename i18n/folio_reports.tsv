@@ -6,7 +6,7 @@ advice.closed	운영 중인 시장이 없습니다	No market is operating	稼働
 advice.hungry	식량이 끊긴 지 {0}일째입니다	A home has lacked food for {0} days	食料が途絶えて{0}日の家あり	有住户断粮已达{0}天	有住戶斷糧已達{0}天
 advice.dry	식수가 닿지 않는 집이 있습니다	A home has no drinking water	飲み水が届かない家があります	有住户缺少饮水	有住戶缺少飲水
 advice.road	{0}에 길이 닿지 않습니다	No road to {0}	{0}に道が通じていません	{0}未通道路	{0}未通道路
-advice.short	일할 사람 {0}명이 부족합니다	{0} workers needed	働き手が{0}人不足	尚缺{0}名劳工	尚缺{0}名勞工
+advice.short	일할 사람 {0}명이 부족합니다	Workers needed · {0}	働き手が{0}人不足	尚缺{0}名劳工	尚缺{0}名勞工
 advice.full	더 입주할 자리가 없습니다	Housing is full. Plan more homes.	住居が満員です。増設しましょう	住宅已满，需增建民居	住宅已滿，需增建民居
 advice.mood	민심 {0} · 세율과 임금을 살펴보세요	Sentiment {0} · Review taxes and wages	民心{0}・税率と賃金を見直す	民心{0}，请核查税率与工钱	民心{0}，請核查稅率與工錢
 advice.homes	주택 발전 조건을 살펴보세요	Check which homes can grow	住居の発展条件を確認	查看住宅升级条件	查看住宅升級條件

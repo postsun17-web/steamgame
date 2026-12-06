@@ -23,7 +23,7 @@ civic.short	재고 부족	Stock too low	在庫不足	库存不足	庫存不足
 civic.money	자금 부족	Funds too low	資金不足	资金不足	資金不足
 civic.failed	{0} 기한 초과 · 신뢰 −12	{0} overdue · Trust −12	{0} 遅延 · 信用 −12	{0}逾期 · 信用 −12	{0}逾期 · 信用 −12
 civic.arrived	{0} 완료	{0} complete	{0} 完了	{0}完成	{0}完成
-civic.food	저장 식량 {0}일분 · 동시 운항 {1}척	Food for {0} days · {1} ships	食料{0}日分 · 同時運航{1}隻	存粮{0}天 · 同航{1}艘	存糧{0}天 · 同航{1}艘
+civic.food	저장 식량 {0}일분 · 동시 운항 {1}척	Food for {0} days · Ships at sea · {1}	食料{0}日分 · 同時運航{1}隻	存粮{0}天 · 同航{1}艘	存糧{0}天 · 同航{1}艘
 civic.grain	쌀 {0} · 예약 {1} · 가용 {2}	Rice {0} · Held {1} · Free {2}	米{0} · 予約{1} · 余り{2}	稻米{0} · 预留{1} · 可用{2}	稻米{0} · 預留{1} · 可用{2}
 civic.reputation	거리 신뢰 {0} · 이행 {1}건	Trust {0} · Fulfilled {1}	信用{0} · 履行{1}件	街区信用{0} · 已履约{1}次	街區信用{0} · 已履約{1}次
 civic.idle	새 지시 가능 · 총 {0}건 완료	Ready · {0} completed	受付中 · 完了{0}件	可安排 · 已完成{0}项	可安排 · 已完成{0}項

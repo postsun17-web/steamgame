@@ -101,13 +101,29 @@ const SIGNS := {
 
 
 static func sign_texture(id: String) -> Texture2D:
-	if not _cache.has(id):
+	var nation := Assets.skin
+	var key := "sign/"+nation+"/"+id
+	if not _cache.has(key):
+		var matching := {"city":"housing","trade":"port","journal":"culture","food":"food"}
+		if matching.has(id):
+			var miniature: Image = preload("res://src/ui/build_emblems.gd").icon(matching[id],nation).get_image()
+			miniature.resize(24,20,Image.INTERPOLATE_BILINEAR)
+			var label := Image.create(24,24,false,Image.FORMAT_RGBA8)
+			label.blit_rect(miniature,Rect2i(0,0,24,20),Vector2i(0,2))
+			_cache[key] = ImageTexture.create_from_image(label)
+			return _cache[key]
 		var art: Array = SIGNS[id]
 		var img := Image.create(24,24,false,Image.FORMAT_RGBA8)
 		var tones := {"a":Color("aa7944"),"g":Color("e7b952"),"w":Color("ffedc5"),"t":Color("7ec4ad"),"s":Color("a5bbc1"),"r":Color("dc6842")}
 		for y in art.size():
 			for x in mini(11,art[y].length()):
 				if tones.has(art[y][x]):
-					img.fill_rect(Rect2i(1+2*x,2+2*y,2,2),tones[art[y][x]])
-		_cache[id] = ImageTexture.create_from_image(img)
-	return _cache[id]
+					var ink: Color = tones[art[y][x]]
+					if art[y][x] == "t":
+						ink = {"korea":Color("6bbcad"),"china":Color("ec8364"),"japan":Color("90b9e6")}.get(nation,ink)
+					var p := Vector2i(1+2*x,2+2*y)
+					img.fill_rect(Rect2i(p,Vector2i(2,2)),ink)
+					img.set_pixelv(p,ink.lightened(0.15))
+					img.set_pixelv(p+Vector2i.ONE,ink.darkened(0.16))
+		_cache[key] = ImageTexture.create_from_image(img)
+	return _cache[key]

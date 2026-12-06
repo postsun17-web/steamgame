@@ -43,6 +43,15 @@ func _init(w: World) -> void:
 	for t in TABS:
 		var b := UI.button(Lang.t("world.tab." + t), func() -> void: show_tab(t))
 		b.toggle_mode = true
+		var tab_idle := UI.surface(UI.lacquer(),Color(UI.GOLD_DIM,0.35),7,5)
+		tab_idle.set_border_width_all(0)
+		tab_idle.border_width_bottom = 1
+		b.add_theme_stylebox_override("normal",tab_idle)
+		var paper_tab := UI.surface(Color(UI.Folio.STOCK.get(Assets.skin,"efe2bf")),UI.GOLD_DIM,7,5)
+		paper_tab.border_width_bottom = 0
+		for mode in ["pressed","hover_pressed"]:
+			b.add_theme_stylebox_override(mode,paper_tab)
+			b.add_theme_color_override("font_"+mode+"_color",UI.INK)
 		b.add_theme_font_size_override("font_size", 14)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(b)
@@ -260,6 +269,7 @@ func _build_port() -> void:
 	var p := PortDB.get_port(id)
 	var title := UI.hbox(8)
 	_pane.add_child(title)
+	title.add_child(UI.icon_rect(preload("res://src/ui/build_emblems.gd").icon("port",Assets.skin),Vector2(36,30)))
 	title.add_child(UI.ink(Lang.t(PortDB.name_key(id)), 20, true))
 	title.add_child(UI.spacer())
 	var count := 0
@@ -570,8 +580,16 @@ func _build_fleet() -> void:
 func _build_court() -> void:
 	var w := world
 	var fav := int(w.favor)
-	_pane.add_child(_label(Lang.t("world.favor", [fav]), 15, UI.GREEN if fav >= 70 else (UI.RED if fav < 25 else UI.PAPER)))
-	_note(Lang.t("world.favor.help"))
+	var courier := UI.hbox(12)
+	_pane.add_child(courier)
+	courier.add_child(UI.icon_rect(Portrait.sitter({},w.setting_id,w.map_seed ^ 173,80),Vector2(80,96)))
+	var dispatch := UI.vbox(5)
+	dispatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dispatch.alignment = BoxContainer.ALIGNMENT_CENTER
+	courier.add_child(dispatch)
+	dispatch.add_child(UI.ink(Lang.t("world.tab.court"),18,true))
+	dispatch.add_child(_label(Lang.t("world.favor", [fav]), 15, UI.GREEN if fav >= 70 else (UI.RED if fav < 25 else UI.PAPER)))
+	dispatch.add_child(_text(Lang.t("world.favor.help"),340,14,UI.DIM))
 	if w.request.is_empty():
 		_note(Lang.t("world.no_request"), UI.PAPER)
 	else:

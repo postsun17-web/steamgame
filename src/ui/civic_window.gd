@@ -1,6 +1,5 @@
 extends Dialog
-## The city book stays open while time runs. Never replace a button under the
-## pointer when stock changes: its disabled state and explanation update in place.
+## The city book pauses play. Refresh order availability in place after each decision.
 
 signal ordered
 signal locate(site: Building, kind: String)
@@ -41,10 +40,9 @@ func _init(w: World) -> void:
 	_highlight = UI.surface(UI.lacquer().lerp(UI.accent(), 0.14), UI.accent())
 	_highlight.border_width_left = 3
 	name = "CivicWindow"
-	var cols := UI.hbox(22)
+	var cols := UI.hbox(14)
 	body.add_child(cols)
-	var page := PanelContainer.new()
-	page.add_theme_stylebox_override("panel", UI.surface(PAPER[nation], UI.GOLD_DIM, 1, 1))
+	var page := UI.paper(1)
 	cols.add_child(page)
 	var left := UI.vbox(0)
 	page.add_child(left)

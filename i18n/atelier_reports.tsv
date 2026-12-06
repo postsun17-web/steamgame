@@ -1,0 +1,22 @@
+key	ko	en	ja	zh_CN	zh_TW
+atelier.adviser	행정관의 보고	Administrator’s report	行政官の報告	行政官呈报	行政官呈報
+atelier.clerk_report	서기의 보고	Clerk’s report	書記の報告	书吏呈报	書吏呈報
+atelier.watch	살펴볼 일	Review	確認	待查	待查
+atelier.urgent	시급한 일	Priority	急務	急务	急務
+atelier.forecast	현재 기준 월말 추정	Month-end estimate at current rates	現状での月末見込み	按现况估算月末收支	按現況估算月末收支
+atelier.forecast_note	현재 인구와 배치가 유지될 때의 세금·임금·유지비입니다.	Estimates assume unchanged population and staffing.	今の人口と人員配置に基づく税収・賃金・維持費です。	按当前人口和用工估算税收、工钱和维护费。	按目前人口和用工估算稅收、工錢和維護費。
+atelier.limit	남은 대출 한도 {0}냥	Available credit · {0} coins	借入可能額 {0}両	尚可借款{0}两	尚可借款{0}兩
+atelier.notrades	이 기간에는 거래가 없었습니다.	No transactions in this period.	この期間の取引はありません。	此期间没有交易。	此期間沒有交易。
+atelier.ready	가동 일자리	Active jobs	稼働中の職場	在岗需求	在職需求
+atelier.missing	미충원	Unfilled	不足人数	缺员	缺員
+atelier.idle	남는 일손	Available workers	余剰人員	空闲劳力	空閒勞力
+atelier.up	{0} 우선순위 올리기	Raise priority for {0}	{0}の優先度を上げる	提高{0}优先级	提高{0}優先級
+atelier.down	{0} 우선순위 내리기	Lower priority for {0}	{0}の優先度を下げる	降低{0}优先级	降低{0}優先級
+atelier.person	인물 상세	Profile	人物詳細	人物详情	人物詳情
+atelier.ratings	직책별 예상 효과	Projected effect by post	役職ごとの予想効果	各职务预计效果	各職務預計效果
+atelier.profile_note	현재 능력과 충성도를 기준으로 계산합니다.	Based on current abilities and loyalty.	現在の能力と忠誠度から算出。	按当前能力和忠诚度计算。	按目前能力和忠誠度計算。
+atelier.current	현재	Current	現在	当前	目前
+atelier.span	기록 기간	History	記録期間	记录期间	記錄期間
+atelier.months	최근 {0}개월	Last {0} months	直近{0}か月	近{0}个月	近{0}個月
+atelier.series	월말 기록 {0}회	{0} monthly records	月末記録 {0}件	月末记录{0}次	月末記錄{0}次
+atelier.pending	월말마다 수치를 기록합니다. 두 달치 기록이 쌓이면 변화를 비교할 수 있습니다.	Values are recorded at month-end. Trends appear after two monthly records.	毎月末に数値を記録します。2か月分そろうと推移を比較できます。	每月末记录数值，满两个月后可查看趋势。	每月底記錄數值，滿兩個月後可查看趨勢。
