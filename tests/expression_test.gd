@@ -22,15 +22,15 @@ func _run() -> void:
 	var row := 0
 	for nation: String in Portrait.NATIONS:
 		for era in 4:
-			var sheet := Image.create(5*106,8*126,false,Image.FORMAT_RGB8)
+			var sheet := Image.create(5*106,Portrait.COUNT*126,false,Image.FORMAT_RGB8)
 			sheet.fill(Color("132c30"))
-			for slot in 8:
+			for slot in Portrait.COUNT:
 				var seed_value := 4242+slot
 				var opts := {"plate":slot,"age":51,"width":100}
 				var seen := {}
 				var original := Portrait.make(seed_value,nation,era,opts)
 				var tag := nation+str(era)+"/"+str(slot)
-				var pick := [[2,4],[1,3],[5,6]][Portrait.NATIONS.find(nation)] as Array
+				var pick := [[10,12],[9,10],[15,11]][Portrait.NATIONS.find(nation)] as Array
 				for i in MOODS.size():
 					opts.expression = MOODS[i]
 					var texture := Portrait.texture(seed_value,nation,era,opts)
@@ -41,7 +41,7 @@ func _run() -> void:
 					check(img.get_size()==Vector2i(100,120),tag+" report size")
 					sheet.blit_rect(img,Rect2i(0,0,100,120),Vector2i(3+i*106,3+slot*126))
 					var face := Portrait.make(seed_value,nation,era,opts)
-					var bounds := Rect2i(0,145,160,47)
+					var bounds := Rect2i(0,170,160,22)
 					check(face.get_region(bounds).get_data()==original.get_region(bounds).get_data(),tag+" clothing unchanged")
 					if era in [0,3] and slot==pick[era/3]:
 						sample.blit_rect(face,Rect2i(0,0,160,192),Vector2i(3+i*166,3+row*198))

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Original artwork by default. Pass seed=<n> for the in-game variation pass.
 ##   godot --headless --path . -s res://tools/portrait_sheet.gd
-## Twelve periods, eight sitters each. Optionally filter by country, era or columns.
+## Twelve periods, sixteen sitters each. Optionally filter by country, era or columns.
 ## Optional arguments after `--`, mainly for a closer look at a few rows:
 ##   nation=<name>  era=<0..3>  cols=<first column>-<last column>  scale=<n>  seed=<n>  out=<path>
 
@@ -14,7 +14,7 @@ func _init() -> void:
 	var nation: String = ""
 	var era: int = -1
 	var col0: int = 0
-	var col1: int = 7
+	var col1: int = Portrait.COUNT-1
 	var first: int = -1
 	var out: String = "res://.shots/portraits.png"
 	for a in OS.get_cmdline_user_args():
@@ -28,8 +28,8 @@ func _init() -> void:
 			"seed": first = int(kv[1])
 			"out": out = kv[1]
 			"cols":
-				col0 = clampi(int(kv[1].get_slice("-", 0)), 0, 7)
-				col1 = clampi(int(kv[1].get_slice("-", 1)), col0, 7)
+				col0 = clampi(int(kv[1].get_slice("-", 0)), 0, Portrait.COUNT-1)
+				col1 = clampi(int(kv[1].get_slice("-", 1)), col0, Portrait.COUNT-1)
 	var rows: Array[Vector2i] = []            # (nation index, era)
 	for n in range(NATIONS.size()):
 		for e in range(4):
@@ -45,7 +45,7 @@ func _init() -> void:
 		for c in range(col0, col1 + 1):
 			var img := Portrait.original(NATIONS[rows[r].x],rows[r].y,c)
 			if first >= 0:
-				var opts := {"age":[24,36,50,69,25,45,29,55][c],"female":c in [4,5],"martial":c>=6}
+				var opts := {"plate":c,"age":[24,36,50,69,25,45,29,55][c%8],"female":c%8 in [4,5],"martial":c in [6,7]}
 				img = Portrait.make(first+c+37*r,NATIONS[rows[r].x],rows[r].y,opts)
 			img.resize(cw, ch, Image.INTERPOLATE_NEAREST)
 			sheet.blit_rect(img, Rect2i(0, 0, cw, ch), Vector2i(GAP + (c - col0) * (cw + GAP), GAP + r * (ch + GAP)))

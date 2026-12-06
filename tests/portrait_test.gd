@@ -19,12 +19,33 @@ func _run() -> void:
 	for setting: String in SettingDB.ids():
 		var nation := SettingDB.nation_of(setting)
 		var era := SettingDB.era_of(setting)
-		for slot in 8:
+		for slot in Portrait.COUNT:
 			var img := Portrait.original(nation,era,slot)
 			var signature := hash(img.get_data())
 			check(img.get_size()==Vector2i(160,192) and not seen.has(signature),setting+" distinct plate "+str(slot))
 			seen[signature] = true
 		var world := Scenario.new_game({"setting":setting,"seed":4242,"size":100,"map_kind":"harbor","city":"Naru"})
+		var benchmark := world.rng.state
+		var population := {}
+		var fixture := World.new()
+		fixture.setting_id = setting
+		for i in 16:
+			var p := {"age":24+i*2,"seed":71*i+1,"female":i>=12}
+			OfficerSys.assign_portrait(fixture,p)
+			var index := int(p.portrait_slot)
+			check(not population.has(index),setting+" unique plate "+str(i))
+			check((index in [4,5,12,13])==p.female,setting+" matching group")
+			population[index] = true
+			fixture.candidates.append(p)
+			p.age = 73
+			OfficerSys.assign_portrait(fixture,p)
+			check(p.portrait_slot==index,setting+" retain face at old age")
+		check(population.size()==16,setting+" entire cast reachable")
+		for i in 8:
+			var legacy := {"portrait_slot":i,"age":54,"seed":400+i}
+			OfficerSys.assign_portrait(world,legacy)
+			check(legacy.portrait_slot==i,setting+" previous slot")
+		check(benchmark==world.rng.state,setting+" no RNG change")
 		var old := world.to_dict().duplicate(true)
 		for person: Dictionary in old.candidates:
 			person.erase("portrait_slot")

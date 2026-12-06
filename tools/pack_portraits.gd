@@ -4,7 +4,7 @@ extends SceneTree
 ## Runtime assets are lossless Image resources, usable without an editor import.
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 3 or args[1] not in ["korea","china","japan"] or args[2] not in ["0","2"]:
+	if args.size() not in [3,4] or (args.size()==4 and args[3]!="extra") or args[1] not in ["korea","china","japan"] or args[2] not in ["0","2"]:
 		quit(2)
 		return
 	var src := Image.load_from_file(args[0])
@@ -28,7 +28,8 @@ func _init() -> void:
 				rgb[i] = mini(255, (int(rgb[i])+4) & ~7)
 			tile.set_data(160,192,false,Image.FORMAT_RGB8,rgb)
 			atlas.blit_rect(tile,Rect2i(0,0,160,192),Vector2i(slot%4*160,192*floori(slot/4.0)))
-		var path := "res://assets/portraits/%s_%d.res" % [args[1],int(args[2])+half]
+		var suffix := "_extra" if args.size()==4 else ""
+		var path := "res://assets/portraits/%s_%d%s.res" % [args[1],int(args[2])+half,suffix]
 		var result := ResourceSaver.save(atlas,path,ResourceSaver.FLAG_COMPRESS)
 		if result != OK:
 			push_error("Portrait pack failed: "+path)

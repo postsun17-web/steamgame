@@ -585,7 +585,7 @@ func _build_court() -> void:
 	var expression := "worried" if fav < 25 else ("pleased" if fav >= 70 else "neutral")
 	if not w.request.is_empty():
 		expression = "alert" if int(w.request.get("left",0))<=1 else "resolved"
-	courier.add_child(UI.icon_rect(Portrait.sitter({},w.setting_id,w.map_seed ^ 173,80,expression),Vector2(80,96)))
+	courier.add_child(UI.icon_rect(Portrait.sitter({"portrait_slot":OfficerSys.envoy_plate(w.setting_id)},w.setting_id,w.map_seed ^ 173,80,expression),Vector2(80,96)))
 	var dispatch := UI.vbox(5)
 	dispatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dispatch.alignment = BoxContainer.ALIGNMENT_CENTER

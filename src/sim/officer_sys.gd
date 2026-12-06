@@ -32,29 +32,51 @@ static func setup(w: World) -> void:
 ## Persist the original plate, including for people loaded from older games.
 ## Avoid lookalikes within the current roster without consuming any game RNG.
 static func assign_portrait(w: World, person: Dictionary) -> void:
-	if person.has("portrait_slot"):
+	if int(person.get("portrait_slot",-1)) in range(16):
 		return
 	var age := int(person.get("age",40))
-	var order: Array
-	if person.get("female",false):
-		order = [4,5] if age<39 else [5,4]
-	elif age >= 60:
-		order = [3,2,7,1]
-	elif age < 32:
-		order = [0,6,1,2,7] if person.get("post","") not in ["army","navy"] else [6,0,1,7,2]
-	elif age < 44:
-		order = [1,7,2,0,6] if int(person.get("might",0)) < 65 else [7,1,2,6,0]
-	else:
-		order = [2,7,1,3,6]
+	var female := bool(person.get("female",false))
+	var group := [4,5,12,13] if female else [0,1,2,3,6,7,8,9,10,11,14,15]
 	var used := {}
 	for other: Dictionary in w.officers + w.candidates:
 		var plate := int(other.get("portrait_slot",-1))
 		used[plate] = int(used.get(plate,0))+1
-	var preferred: int = order[0]
-	for plate: int in order:
-		if int(used.get(plate,0)) < int(used.get(preferred,0)):
+	var preferred: int = group[0]
+	var lowest := INF
+	var salt := str(person.get("seed",0))+"|"+w.setting_id+"|"
+	for plate: int in group:
+		# The visible roster takes precedence. Retain a small age window and
+		# use stable, setting-specific tie breaks instead of a fixed picking order.
+		var delta := absf(float(age-CAST_AGE[plate]))
+		var score := 1000.0*int(used.get(plate,0)) + maxf(0,delta-6)*1.35
+		score += float(hash(salt+str(plate)+"-cast")%10007)/850.0
+		if plate>=8:
+			score -= 5.5
+		if plate in [6,7] and int(person.get("might",0))>=65:
+			score -= 4.0
+		if plate == clerk_plate(w.setting_id) or plate == envoy_plate(w.setting_id):
+			score += 19.0
+		if score<lowest:
+			lowest = score
 			preferred = plate
 	person["portrait_slot"] = preferred
+
+
+const CAST_AGE := [26,37,48,68,27,46,29,51,25,36,47,59,26,51,30,43]
+# Pick recognisable local readers independently of the order of recruitment.
+const READERS := {
+	"korea":[[10,1],[9,15],[10,8],[9,15]],
+	"china":[[9,2],[10,11],[11,10],[10,9]],
+	"japan":[[15,9],[8,10],[10,15],[9,11]]
+}
+
+
+static func clerk_plate(setting: String) -> int:
+	return READERS[SettingDB.nation_of(setting)][SettingDB.era_of(setting)][0]
+
+
+static func envoy_plate(setting: String) -> int:
+	return READERS[SettingDB.nation_of(setting)][SettingDB.era_of(setting)][1]
 
 
 static func make(w: World, best: String = "") -> Dictionary:

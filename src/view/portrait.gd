@@ -1,10 +1,11 @@
 class_name Portrait
 extends RefCounted
-## Eight individually painted sitters per period. No simulation RNG or persistent
+## Sixteen individually painted sitters per period. No simulation RNG or persistent
 ## texture IDs. A sitter's pose and textile dye follow them between appointments.
 const Expressions = preload("res://src/view/expressions.gd")
 const W := 160
 const H := 192
+const COUNT := 16
 const NATIONS := ["korea", "china", "japan"]
 const DYES := [0x92443a, 0x295b65, 0x41365b, 0x38644a, 0x894c25, 0x35456b]
 static var _pages := {}
@@ -13,10 +14,13 @@ static var _cache := {}
 
 static func original(nation: String, era: int, slot: int) -> Image:
 	var key := "%s_%d" % [nation if nation in NATIONS else "korea",clampi(era,0,3)]
+	var plate := clampi(slot,0,COUNT-1)
+	if plate >= 8:
+		key += "_extra"
 	if not _pages.has(key):
 		_pages[key] = load("res://assets/portraits/"+key+".res") as Image
 	var sheet: Image = _pages[key]
-	var index := clampi(slot,0,7)
+	var index := plate%8
 	return sheet.get_region(Rect2i(index%4*W,floori(index/4.0)*H,W,H))
 
 
@@ -40,9 +44,45 @@ static func _identity(sd: int, opts: Dictionary) -> Array:
 	# The young and mature ceremonial designs depict the same sitters in dress uniform.
 	if ceremonial and not female and slot != 3:
 		slot = 6 if slot == 0 else 7
-	if int(opts.get("plate",-1)) in range(8):
+	if int(opts.get("plate",-1)) in range(COUNT):
 		slot = int(opts.plate)
 	return [variation,slot,clampi(floori((age-43)/4.0),0,8),ceremonial]
+
+
+## Distinguish recurring faces with small permanent marks tied to the sitter,
+## before mirroring. Never place a mark on the background, hair or a collar.
+static func _complexion(face: Image, m: Array, variant: int) -> void:
+	var feature := (variant>>10)%8
+	if feature>=5:
+		return
+	var side := 2*((variant>>15)&1)
+	var x := int(m[side])
+	var y := int(m[side+1])
+	var outer := 1 if side==2 else -1
+	if feature in [0,1]:
+		var spot := Vector2i(x+outer*(2+(variant%6)),y+12+variant%7)
+		for dx in 3:
+			for dy in 3:
+				_freckle(face,spot+Vector2i(dx,dy),0.72 if dx==1 or dy==1 else 0.22)
+	elif feature==2:
+		for i in 28:
+			var v := hash(str(variant)+"-speck-"+str(i)) & 0x7fffffff
+			var p := Vector2i(int(m[i%2*2])+v%21-10,int(m[i%2*2+1])+10+(v>>6)%11)
+			_freckle(face,p,0.25)
+			_freckle(face,p+Vector2i.RIGHT,0.14)
+	else:
+		for crease in 2:
+			for i in 7:
+				var p := Vector2i(x+outer*(10+i),y+3+crease*3+roundi(i*0.36))
+				_freckle(face,p,0.38-i*0.036)
+
+
+static func _freckle(img: Image, p: Vector2i, strength: float) -> void:
+	if p.x<0 or p.x>=W:
+		return
+	var skin := img.get_pixelv(p)
+	if skin.r>0.48 and skin.r>skin.g*1.16 and skin.g>skin.b*1.15:
+		img.set_pixelv(p,skin.lerp(Color("522c24"),strength))
 
 
 @warning_ignore("shadowed_global_identifier")
@@ -51,6 +91,7 @@ static func make(seed: int, nation: String, era: int, opts: Dictionary = {}) -> 
 	var variant: int = traits[0]
 	var face := original(nation,era,traits[1])
 	Expressions.paint(face,nation,era,traits[1],str(opts.get("expression","neutral")))
+	_complexion(face,Expressions.landmarks(nation,era,traits[1]),variant)
 	if variant & 1:
 		face.flip_x()
 	var dye := Color.hex((DYES[(variant>>1)%DYES.size()] << 8) | 255)
@@ -128,9 +169,12 @@ static func officer_mood(person: Dictionary) -> String:
 
 ## Shared by the adviser, profiles, journal and event letters.
 static func sitter(person: Dictionary, setting: String, fallback: int, width: int, expression: String = "neutral") -> ImageTexture:
-	var age := int(person.get("age",51))
+	var plate := int(person.get("portrait_slot",-1))
+	if person.is_empty():
+		plate = OfficerSys.clerk_plate(setting)
+	var age := int(person.get("age",OfficerSys.CAST_AGE[plate] if plate in range(COUNT) else 51))
 	return texture(int(person.get("seed",fallback)),SettingDB.nation_of(setting),SettingDB.era_of(setting),
-		{"age":age,"plate":int(person.get("portrait_slot",-1)),"female":person.get("female",false),
+		{"age":age,"plate":plate,"female":person.get("female",false),
 		"martial":person.get("post","") in ["army","navy"],"width":width,"expression":expression})
 
 
