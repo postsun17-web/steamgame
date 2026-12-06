@@ -147,6 +147,8 @@ static func ask(w: World, decision: Dictionary) -> void:
 ## {"label": [key, args], "cost": coins, "need": {good: n}, "ok": can be chosen}]}.
 static func describe(w: World) -> Dictionary:
 	match str(w.decision.get("kind", "")):
+		"district":
+			return World.District.describe(w)
 		"legacy":
 			return LegacySys.describe(w)
 		"event":
@@ -205,6 +207,8 @@ static func choose(w: World, c: int) -> Dictionary:
 	var kind := str(w.decision.get("kind", ""))
 	var out := {}
 	match kind:
+		"district":
+			out = World.District.answer(w,c)
 		"legacy":
 			out = LegacySys.choose(w, c)
 		"event":

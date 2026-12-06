@@ -49,6 +49,7 @@ static func new_game(opts: Dictionary) -> World:
 	w.request_cd = CourtSys.FIRST_MONTHS + w.rng.randi_range(0, 8)
 	w.log_chronicle("chron.founded", [w.city_name])
 	LegacySys.begin(w, opts.get("legacy", {}))
+	World.District.refresh(w)
 	return w
 
 

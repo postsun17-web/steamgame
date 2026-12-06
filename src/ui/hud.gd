@@ -7,6 +7,7 @@ extends CanvasLayer
 signal city_policy_changed
 
 const CivicWindow = preload("res://src/ui/civic_window.gd")
+const DistrictWindow = preload("res://src/ui/district_window.gd")
 const BuildEmblems = preload("res://src/ui/build_emblems.gd")
 const MENU_CATS := MenuData.CATS
 const NOTICE_SECONDS := 28.0
@@ -846,6 +847,11 @@ func _fill_building(b: Building) -> void:
 	var d := b.def
 	var title := Lang.t(HousingDB.tier(b.tier)["key"]) if d.is_house() else Lang.t(d.name_key())
 	_head(title, Assets.sprite(game.map.sprite_name(b)))
+	if b.def_id == "market":
+		var district := UI.button(Lang.t("district.ui.open"),open_district.bind(b.id))
+		district.name = "OpenDistrict"
+		district.add_theme_color_override("font_color",UI.GOLD)
+		_sel_body.add_child(district)
 	if not d.is_house():
 		_line(Lang.t(d.desc_key()), UI.DIM, 13)
 	if d.needs_road and not b.has_road:
@@ -1243,6 +1249,10 @@ func open_stats() -> void:
 	book.size_flags_horizontal = Control.SIZE_SHRINK_END
 	book.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	local.add_child(book)
+	var districts := UI.button(Lang.t("district.ui.title"),open_district)
+	districts.name = "DistrictFromReport"
+	districts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	local.add_child(districts)
 	var page := UI.paper(12)
 	d.body.add_child(page)
 	var scroll := _report_scroll(page, 188)
@@ -1345,6 +1355,20 @@ func _civic_button(node_name: String) -> Button:
 	if node_name == "CivicFromReport":
 		b.icon = UI.crest(nation)
 	return b
+
+
+func open_district(market_id: int = -1) -> void:
+	close_top_window()
+	var book := DistrictWindow.new(world(),market_id)
+	book.changed.connect(func() -> void:
+		_refresh_top()
+		_refresh_selection()
+		city_policy_changed.emit())
+	book.locate.connect(func(site: Building) -> void:
+		game.tools.set_select()
+		game.select_building(site)
+		game.cam.focus_tile(Vector2i(site.x,site.y) + Vector2i.ONE * (site.def.size / 2)))
+	_open_window(book,book.refresh)
 
 
 func open_civic() -> void:
@@ -1639,6 +1663,7 @@ func open_mission() -> void:
 			row.add_child(name_l)
 			row.add_child(UI.label(Lang.t("camp.count", [current, target]), 15, UI.GREEN if ok else UI.PAPER))
 			list.add_child(UI.meter(float(current) / maxi(1, target), UI.GREEN if ok else UI.GOLD))
+		Screens.mission_extras(w, list, city_policy_changed.emit)
 		if w.mission_state == "won":
 			left.text = Lang.t("camp.result.won")
 		elif w.mission_state == "lost":

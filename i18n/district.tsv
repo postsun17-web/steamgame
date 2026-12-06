@@ -1,0 +1,59 @@
+key	ko	en	ja	zh_CN	zh_TW
+district.effect.life	시장 서비스 기간 +20% · 명소 세입 +10%	Market visits last 20% longer · Landmark tax +10%	市場の効果期間＋20%・名所税収＋10%	集市服务时长+20% · 名胜税收+10%	市集服務時長+20% · 名勝稅收+10%
+district.effect.port	수출 대금 +10% · 명소 +15%	Exports +10% · Landmark +15%	輸出額＋10%・名所＋15%	出口收入+10% · 名胜+15%	出口收入+10% · 名勝+15%
+district.effect.ship	수출 대금 +15% · 명소 +20%	Exports +15% · Landmark +20%	輸出額＋15%・名所＋20%	出口收入+15% · 名胜+20%	出口收入+15% · 名勝+20%
+district.effect.inn	문화 서비스 기간 +20% · 명소 세입 +10%	Culture lasts 20% longer · Landmark tax +10%	文化の効果期間＋20%・名所税収＋10%	文化服务时长+20% · 名胜税收+10%	文化服務時長+20% · 名勝稅收+10%
+district.effect.office	치안 서비스 기간 +20% · 명소 세입 +10%	Safety lasts 20% longer · Landmark tax +10%	治安の効果期間＋20%・名所税収＋10%	治安服务时长+20% · 名胜税收+10%	治安服務時長+20% · 名勝稅收+10%
+district.effect.school	교육 서비스 기간 +20% · 명소 세입 +10%	Education lasts 20% longer · Landmark tax +10%	教育の効果期間＋20%・名所税収＋10%	教育服务时长+20% · 名胜税收+10%	教育服務時長+20% · 名勝稅收+10%
+district.effect.craft	잡화 서비스 기간 +20% · 명소 세입 +10%	Goods visits last 20% longer · Landmark tax +10%	雑貨の効果期間＋20%・名所税収＋10%	杂货服务时长+20% · 名胜税收+10%	雜貨服務時長+20% · 名勝稅收+10%
+district.effect.pottery	도자기 보유 주택 세입 +12% · 명소 +22%	Tax on homes with pottery +12% · Landmark +22%	陶器のある家の税収＋12%・名所＋22%	有陶器的住户税收+12% · 名胜+22%	有陶器的住戶稅收+12% · 名勝+22%
+district.effect.bazaar	거리 세입 +15% · 명소 +25%	Local tax +15% · Landmark +25%	地区税収＋15%・名所＋25%	街区税收+15% · 名胜+25%	街區稅收+15% · 名勝+25%
+district.need.life	급수·의료 각 80% → 명소 120명·식량 90%	Water & health 80% → 120 people, food 90%	給水・医療80% → 120人・食料90%	供水和医疗80% → 120人、粮食90%	供水與醫療80% → 120人、糧食90%
+district.need.port	선착장·90일 내 입항 → 명소 매월 수출	Dock & arrival in 90 days → export monthly	船着場・90日以内の入港 → 毎月輸出	码头、90天内到港 → 每月出口	碼頭、90天內到港 → 每月出口
+district.need.ship	110명·선착장·90일 내 입항 → 매월 수출	110 people, dock, landing in 90 days → export monthly	110人・船着場・90日以内の入港 → 毎月輸出	110人、码头、90天内到港 → 每月出口	110人、碼頭、90天內到港 → 每月出口
+district.need.office	치안 80% → 명소 치안 95%·120명	Safety 80% → 95%, 120 people	治安80% → 95%・120人	治安80% → 95%、120人	治安80% → 95%、120人
+district.need.school	교육 75% → 명소 교육 90%·문화 60%	Education 75% → 90%, culture 60%	教育75% → 90%・文化60%	教育75% → 90%、文化60%	教育75% → 90%、文化60%
+district.need.craft	잡화 70% → 명소 잡화 90%	Goods 70% → 90%	雑貨70% → 90%	杂货70% → 90%	雜貨70% → 90%
+district.need.pottery	잡화 70% → 명소 잡화 90%·120명	Goods 70% → 90%, 120 people	雑貨70% → 90%・120人	杂货70% → 90%、120人	雜貨70% → 90%、120人
+district.need.inn	문화 60% → 명소 문화 90%	Culture 60% → 90%	文化60% → 90%	文化60% → 90%	文化60% → 90%
+district.need.bazaar	주민 95명 → 명소 140명·식량 90%	95 people → 140 people, food 90%	95人 → 140人・食料90%	95人 → 140人、粮食90%	95人 → 140人、糧食90%
+district.log.grow	{0}에 새 좌판이 들어섰습니다.	New stalls opened at {0}.	{0}に新しい露店が出ました。	{0}迎来了新摊位。	{0}迎來了新攤位。
+district.log.ready	{0}에서 거리 특화를 선택할 수 있습니다.	Choose a specialty for {0}.	{0}の特色を選べます。	可为{0}选择特色。	可為{0}選擇特色。
+district.log.special	{0}에 {1} 문을 열었습니다.	{0} opened a new quarter · {1}.	{0}に{1}が開きました。	{0}开设了{1}。	{0}開設了{1}。
+district.log.rebuild	{0}에서 {1} 조성을 시작했습니다.	{0} began redevelopment · {1}.	{0}で{1}の整備が始まりました。	{0}开始改建为{1}。	{0}開始改建為{1}。
+district.log.warning	{0}의 손님이 줄었습니다. 유지 조건을 확인하세요.	{0} is in decline. Check requirements.	{0}の客が減少。維持条件を確認しましょう。	{0}客流减少，请检查维持条件。	{0}客流減少，請檢查維持條件。
+district.log.stop	{0}의 혜택이 중단됐습니다. 한 달 안에 복구하세요.	{0} lost its benefits. Recover within one month.	{0}の効果が停止。残り1か月で復旧を。	{0}加成暂停，须在一个月内恢复。	{0}加成暫停，須在一個月內恢復。
+district.log.lost	{0}의 {1} 상인들이 떠났습니다.	{0} lost its specialty · {1}.	{0}の{1}が閉じました。	{0}失去了{1}特色。	{0}失去了{1}特色。
+district.log.return	{0}에 손님이 돌아왔습니다.	Customers returned to {0}.	{0}に客が戻りました。	顾客回到了{0}。	顧客回到了{0}。
+district.log.fame	{0}의 {1}, 고을의 명소가 되었습니다.	{0} became a landmark · {1}.	{0}の{1}が名所になりました。	{0}的{1}成为了名胜。	{0}的{1}成為了名勝。
+district.effect.merchant	거리 세입 +15% · 명소 +25%	Local tax +15% · Landmark +25%	地区税収＋15%・名所＋25%	街区税收+15% · 名胜+25%	街區稅收+15% · 名勝+25%
+district.need.merchant	주민 95명 → 명소 140명·식량 90%	95 people → 140 people, food 90%	95人 → 140人・食料90%	95人 → 140人、粮食90%	95人 → 140人、糧食90%
+district.place.korea_silla	달우물 장터	Moonwell Market	月井の市	月井集	月井市
+district.place.korea_goryeo	나루 객장	Ferry Market	渡し場の市	渡口集	渡口市
+district.place.korea_joseon1	버들 장시	Willow Market	柳の市	柳市	柳市
+district.place.korea_joseon2	솔내 장터	Pinebrook Market	松川市場	松川集	松川市
+district.place.china_tang	비단 서시	Silk West Market	絹の西市	绫罗西市	綾羅西市
+district.place.china_song	청하 가시	Qinghe Row	清河街市	清河街市	清河街市
+district.place.china_ming	운교 가도	Cloud Bridge	雲橋街	云桥街	雲橋街
+district.place.china_qing	홍등 시가	Lantern Street	紅灯街	灯笼街	燈籠街
+district.place.japan_heian	아침 장터	Dawn Market	朝市	朝市	朝市
+district.place.japan_kamakura	소나무 장터	Pine Market	松の市	松市	松市
+district.place.japan_muromachi	염색 골목	Dyers’ Row	染物小路	染坊巷	染坊巷
+district.place.japan_edo	다리 앞 거리	Bridge Street	橋詰町	桥头町	橋頭町
+district.ask.title	장터에서 온 편지	A letter from the market	市からの手紙	集市来信	市集來信
+district.ask.food	{0}에 끼니를 거르는 집이 늘었습니다. 함께 쌀을 사서 장터의 빈 곡간을 채워도 될까요?	Families at {0} are skipping meals. May we buy rice to fill our market stores?	{0}で食に困る家が増えました。米を仕入れ、市の蔵を満たせませんか。	{0}有些人家吃不上饭了。能否买米补充市粮？	{0}有些人家吃不上飯了。能否買米補充市糧？
+district.ask.shop	{0}에 손님이 늘어 가게를 넓히고 싶습니다. 공사를 도와주시면 남는 자재는 고을에 내놓겠습니다.	We are running out of room at {0}. Help expand the stalls and we will share the spare materials.	{0}の店を広げたいのです。ご援助があれば、余った建材は町に納めましょう。	{0}想扩建店铺。若能资助，余下的建材将交给城里。	{0}想擴建店鋪。若能資助，餘下的建材將交給城裡。
+district.ask.festival	{0}에서 올봄부터 품을 모아 왔습니다. 이웃들과 작은 잔치를 열 수 있게 도와주시겠습니까?	Neighbours at {0} have pooled their labour. Will you help us host a street feast?	{0}の皆で準備を進めています。小さな宴を開くご支援を願えませんか。	{0}街坊打算合办一场小宴，可否资助？	{0}街坊打算合辦一場小宴，可否資助？
+district.ask.yes	장터에 자금을 보탠다	Fund the neighbours	資金を出す	资助街坊	資助街坊
+district.ask.no	이번에는 보류한다	Decline for now	今回は見送る	暂缓	暫緩
+district.ask.thanks	석 달 뒤 거리에 활기가 돌면 저희도 고을에 투자하겠습니다.	If the market is thriving in three months, we will invest in the city.	三か月後に市が栄えていれば、町に出資しましょう。	三个月后若街市兴旺，我们也会为城里出资。	三個月後若街市興旺，我們也會為城裡出資。
+district.ask.later	형편이 나아지면 다시 찾아뵙지요.	We understand. Perhaps another day.	承知しました。またの機会に。	明白了，以后再说吧。	明白了，以後再說吧。
+district.person.fund	{0}의 요청으로 {1}에 60냥을 지원했습니다.	{0} secured 60 coins for {1}.	{0}の願いで{1}に60両を支援。	应{0}之请，资助{1}六十钱。	應{0}之請，資助{1}六十錢。
+district.person.decline	{0}이 올린 {1}의 청을 보류했습니다.	{0}’s request for {1} was declined.	{0}による{1}の願いは見送り。	暂缓了{0}为{1}提出的请求。	暫緩了{0}為{1}提出的請求。
+district.person.invest	{1}의 {0}이 약속대로 90냥을 투자했습니다.	{0} of {1} invested 90 coins as promised.	{1}の{0}が約束どおり90両を出資。	{1}的{0}依约出资九十钱。	{1}的{0}依約出資九十錢。
+district.guild	시대 지원	Local grant	時代助成	时代补助	時代補助
+district.place.plain	장터 {0}	Market {0}	市 {0}	集市 {0}	市集 {0}
+district.side.2	버들골 {0}	Willow {0}	柳の{0}	柳巷{0}	柳巷{0}
+district.side.3	꽃골 {0}	Blossom {0}	花の{0}	花街{0}	花街{0}
+district.side.4	새터 {0}	New {0}	新{0}	新{0}	新{0}
+district.side.5	돌담길 {0}	Stonewall {0}	石垣の{0}	石巷{0}	石巷{0}

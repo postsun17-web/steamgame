@@ -48,7 +48,7 @@ static func monthly(w: World) -> void:
 			fun_pop += b.pop
 	var tax_income := int(roundf(tax * w.tax_rate / float(Balance.BASE_TAX_RATE) * (1.0 + w.bonus("admin"))))
 	var wages := int(roundf(w.employed * w.wage / 10.0))
-	var upkeep := 0
+	var upkeep := World.District.upkeep(w)
 	var monuments := 0
 	for b: Building in w.buildings.values():
 		if not b.paused:
@@ -56,6 +56,7 @@ static func monthly(w: World) -> void:
 		if b.def.effect == "monument":
 			monuments += 1
 	if not w.sandbox:
+		tax_income += World.District.bonus_tax(w)
 		w.earn(tax_income, "tax")
 		w.earn(int(roundf(fun_pop * Balance.TAVERN_INCOME)), "commerce")
 		w.spend(wages, "wage")

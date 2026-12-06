@@ -85,6 +85,12 @@ var months: int = 0                  # months since the founding
 var mission: String = ""             # CampaignDB mission id, "" outside the campaign
 var legacy: Dictionary = {}          # run history and frozen chapter results
 var civic: Dictionary = {}
+var route_imports: Dictionary = {}
+const District = preload("res://src/sim/district_sys.gd")
+var districts: Dictionary = {}
+var district_owner: Dictionary = {}
+var district_grace := 0
+var district_dirty := true
 var mission_state: String = ""       # "" running | "won" | "lost"
 
 # ---- Defence and trade (filled in by MilitarySys and TradeSys) -------------------------
@@ -620,6 +626,7 @@ func remove_building(b: Building, refund: float = Balance.REFUND_RATIO) -> void:
 		for i in b.def.size:
 			bmap[(b.y + j) * w + b.x + i] = 0
 	buildings.erase(b.id)
+	District.remove(self,b)
 	if b.def.is_depot():
 		depots.erase(b)
 	mil_dirty = true
@@ -695,6 +702,7 @@ func remove_road(x: int, y: int) -> void:
 
 func _road_changed(x: int, y: int) -> void:
 	road_version += 1
+	district_dirty = true
 	mil_dirty = true
 	labor_dirty = true
 	for d in AtlasLayout.DIRS:
@@ -825,6 +833,7 @@ func undo() -> bool:
 ## game day when something was built or removed.
 func recompute_layout() -> void:
 	layout_dirty = false
+	district_dirty = true
 	des.fill(0)
 	water_cov.fill(0)
 	pol.fill(0)
@@ -957,6 +966,8 @@ func _new_day() -> void:
 	if layout_dirty:
 		recompute_layout()
 	EconomySys.daily(self)
+	if district_dirty:
+		District.refresh(self)
 	HousingSys.daily(self)
 	PopulationSys.daily(self)
 	MilitarySys.daily(self)
@@ -984,6 +995,7 @@ func _new_day() -> void:
 		CourtSys.monthly(self)
 		DisasterSys.monthly(self)
 		EventSys.monthly(self)
+		District.monthly(self)
 		FinanceSys.monthly(self)
 		months += 1
 		MissionSys.monthly(self)
@@ -1047,7 +1059,8 @@ func to_dict() -> Dictionary:
 		"festivals": festivals, "months": months, "mission": mission, "mission_state": mission_state,
 		"legacy": legacy.duplicate(true),
 		"raids_repelled": raids_repelled, "trade_total": trade_total, "favor": favor,
-		"civic": civic.duplicate(true),
+		"civic": civic.duplicate(true), "route_imports": route_imports.duplicate(),
+		"districts": District.save(self), "district_grace": district_grace,
 		"squads": sl, "next_sid": next_sid, "weapons": weapons, "threat": threat, "raid": raid,
 		"raid_cd": raid_cd, "raid_count": raid_count,
 		"flags": flags, "decision": decision, "event_cd": event_cd, "event_seen": event_seen,
@@ -1189,6 +1202,10 @@ static func from_dict(d: Dictionary) -> World:
 	wd.layout_dirty = true
 	wd.labor_dirty = true
 	wd.recompute_layout()
+	wd.route_imports = d.get("route_imports",{}).duplicate()
+	wd.districts = d.get("districts",{}).duplicate(true)
+	wd.district_grace = int(d.get("district_grace",0 if d.has("districts") else 3))
+	District.refresh(wd)
 	return wd
 
 

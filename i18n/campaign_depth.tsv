@@ -1,0 +1,13 @@
+key	ko	en	ja	zh_CN	zh_TW
+depth.bonus	추가 목표 · 승리에 필요하지 않음	Optional goals · not required to win	追加目標 · 勝利条件には含まれません	额外目标 · 不影响胜利	額外目標 · 不影響勝利
+depth.discover	새 항구 발견	New ports	新たな港	新发现港口	新發現港口
+depth.profit	최장 교역 흑자(개월)	Best trade streak (mo.)	最長交易黒字（月）	最长贸易顺差（月）	最長貿易順差（月）
+depth.landmark	명소	Landmarks	名所	名胜	名勝
+depth.unlock	격퇴를 제외한 목표를 모두 달성하면 첫 습격 일정을 앞당길 수 있습니다.	Meet all other goals to bring the first raid forward.	撃退以外の目標を達成すると、最初の襲来を早められます。	完成击退以外的所有目标后，可提前首次袭击。	完成擊退以外的所有目標後，可提前首次襲擊。
+depth.advance	첫 습격 앞당기기	Bring first raid forward	初回の襲来を早める	提前首次袭击	提前首次襲擊
+depth.early_help	다음 달에 첫 습격 일정이 잡힙니다. 준비 기간은 그대로입니다.	Schedule the first raid next month. You keep the full preparation period.	来月、初回の襲来の日程が決まります。準備期間は変わりません。	下月安排首次袭击，准备时间不变。	下月安排首次襲擊，準備時間不變。
+depth.advanced	첫 습격 일정을 앞당겼습니다.	First raid brought forward.	初回の襲来を早めました。	已提前首次袭击。	已提前首次襲擊。
+depth.priority	우선 수입품	First import	優先輸入品	优先进口	優先進口
+depth.normal	기본 순서	Default order	通常の順序	默认顺序	預設順序
+depth.rule	이 항로의 모든 상선이 우선 품목을 먼저 삽니다. 교역품에서 정한 수입 기준량을 따릅니다.	All ships on this route buy the priority item first, up to the import target set in Goods.	この航路の全商船が、交易品で設定した輸入基準量まで優先品を先に買います。	本航线的所有商船优先购买所选货物，不超过货物页设定的进口目标。	本航線的所有商船優先購買所選貨物，不超過貨物頁設定的進口目標。
+depth.enable	우선 품목이 아직 수입 대상이 아닙니다. 교역품에서 수입을 선택하고 기준량을 정하세요.	To buy this item, select Import in Goods and set a target above zero.	購入するには交易品で「輸入」を選び、基準量を1以上にしてください。	请在货物页选择进口，并将目标量设为大于零。	請在貨物頁選擇進口，並將目標量設為大於零。

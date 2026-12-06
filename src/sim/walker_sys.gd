@@ -325,15 +325,15 @@ static func _serve(w: World, wk: Walker) -> void:
 				continue
 			match wk.svc:
 				"food":
-					b.svc["market"] = Balance.SERVICE_DAYS
+					b.svc["market"] = World.District.service_days(w,wk.home,b.id,"market")
 					if home != null:
 						_sell_food(home, b)
 				"goods":
-					b.svc["goods"] = Balance.SERVICE_DAYS
+					b.svc["goods"] = World.District.service_days(w,wk.home,b.id,"goods")
 					if home != null:
 						_sell_goods(w, home, b)
 				_:
-					b.svc[wk.svc] = Balance.SERVICE_DAYS
+					b.svc[wk.svc] = World.District.service_days(w,wk.home,b.id,wk.svc)
 
 
 ## Cloth for tiled houses and better, pottery for manors; the city earns on each sale.

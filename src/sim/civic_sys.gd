@@ -156,9 +156,10 @@ static func _quote(w: World, a: int, target: int, terms: int = 0) -> Dictionary:
 				if _depot(w,target).stored("rice") < q.qty and q.reason == "":
 					q.reason = "civic.short"
 			"japan":
-				if a == 0:
-					q.cost += 25
-				else:
+				# Pay the workshops up front. The delivery premium recovers
+				# only part of this fee, and only on a successful delivery.
+				q.cost += 25 if a == 0 else 50
+				if a != 0:
 					q.pay += 35
 				q.days = maxi(2, int(q.days) / 2)
 				q.express = true
@@ -302,6 +303,8 @@ static func daily(w: World) -> void:
 				w.sentiment = minf(100.0, w.sentiment + 2.0)
 			elif q.a == 2:
 				w.favor = minf(100.0, w.favor + 2.0)
+		if nation == "korea":
+			q.pay += preload("res://src/sim/district_sys.gd").arrival(w, int(q.a), int(q.pay))
 		if q.pay > 0:
 			w.earn(q.pay, "trade")
 			if nation == "korea":

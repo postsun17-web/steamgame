@@ -253,6 +253,45 @@ static func goal_text(goal: Array) -> String:
 	return Lang.t(g[0], g[1])
 
 
+## Optional distinctions stay out of the progress fraction and the win check.
+static func mission_extras(w: World, parent: Control, on_change: Callable = Callable()) -> void:
+	var entries := MissionSys.bonuses(w)
+	if entries.is_empty():
+		return
+	var band := UI.vbox(3)
+	band.name = "MissionExtras"
+	parent.add_child(band)
+	band.add_child(UI.heading(Lang.t("depth.bonus"), 14))
+	var strip := UI.hbox(10)
+	band.add_child(strip)
+	for entry: Array in entries:
+		var earned: bool = entry[1] >= entry[2]
+		var text := Lang.t(entry[0]) + "  " + Lang.t("camp.count", [entry[1],entry[2]])
+		var label := UI.label(("● " if earned else "○ ") + text, 14, UI.GREEN if earned else UI.DIM)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		strip.add_child(label)
+	if w.mission != "korea_silla_2" or w.mission_state != "" or w.raids_repelled > 0:
+		return
+	if MissionSys.can_advance_event(w):
+		var action := UI.hbox(10)
+		band.add_child(action)
+		var hint := UI.text(Lang.t("depth.early_help"), 395, 13, UI.DIM)
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		action.add_child(hint)
+		var b := UI.button(Lang.t("depth.advance"), func() -> void:
+			if MissionSys.advance_event(w):
+				UI.clear(action)
+				action.add_child(UI.label(Lang.t("depth.advanced"), 14, UI.GREEN))
+				if on_change.is_valid():
+					on_change.call())
+		b.name = "AdvanceEvent"
+		action.add_child(b)
+	elif w.legacy.get("early_call", false) and w.raid.is_empty() and w.raid_cd == 1:
+		band.add_child(UI.label(Lang.t("depth.advanced"), 14, UI.GREEN))
+	elif w.raid.is_empty() and w.raid_cd > 1 and w.raid_count == 0 and not w.legacy.get("early_call", false):
+		band.add_child(UI.text(Lang.t("depth.unlock"), 590, 13, UI.DIM))
+
+
 ## The terms of a mission as lines of text: terrain, purse, time limit, raiders.
 static func mission_terms(m: Dictionary) -> Array[String]:
 	var out: Array[String] = []
@@ -936,6 +975,7 @@ static func menu(title: String, actions: Array) -> Dialog:
 ## In particular, a favourable or adverse random outcome must not be telegraphed.
 static func _letter_expression(w: World) -> String:
 	match str(w.decision.get("kind", "")):
+		"district": return "worried" if w.decision.get("request","")=="food" else "resolved"
 		"disaster": return "alert"
 		"officer": return "worried"
 		"court": return "resolved"
@@ -991,6 +1031,8 @@ static func _reply_expression(key: String, fx: Dictionary, lines: Array) -> Stri
 static func _reader(w: World) -> Dictionary:
 	var kind := str(w.decision.get("kind", ""))
 	var person := OfficerSys.find(w, int(w.decision.get("oid", 0))) if kind == "officer" else OfficerSys.holder(w, "admin")
+	if kind=="district":
+		person = w.decision.person
 	var nation := SettingDB.nation_of(w.setting_id)
 	var seed_value := int(person.get("seed", w.map_seed))
 	var who := Lang.t("atelier.clerk") if person.is_empty() else OfficerSys.name_of(person, Lang.locale, nation)

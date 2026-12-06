@@ -33,6 +33,8 @@ const DEN_NEAR_KM := 320.0         # a lair troubles lanes that pass this close
 const MODE_NONE := 0
 const MODE_EXPORT := 1
 const MODE_IMPORT := 2
+const STARTING_PORTS := 3
+static var _initial_charts := {}
 
 
 # =======================================================================================
@@ -45,19 +47,15 @@ static func setup(w: World) -> void:
 	w.fleet = {}
 	w.voyage_log.clear()
 	w.trade_policy = {}
+	w.route_imports.clear()
 	for g: String in st.get("exports", []):
 		# Keep enough timber for a shipyard and a first vessel.
 		w.trade_policy[g] = {"mode": MODE_EXPORT, "keep": 120 if g == "wood" else 40}
 	for g: String in st.get("imports", []):
 		w.trade_policy[g] = {"mode": MODE_IMPORT, "keep": 20}
 	# The nearest harbours are known from the start; the rest must be found.
-	var list := ports(w)
 	var h := home(w)
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return PortDB.distance(h, a["id"]) < PortDB.distance(h, b["id"]))
-	w.known_ports.clear()
-	for i in mini(3, list.size()):
-		w.known_ports.append(str(list[i]["id"]))
+	w.known_ports = starting_ports(w)
 	# Pirate lairs within reach of the home waters.
 	w.dens = {}
 	if w.threat > 0:
@@ -74,6 +72,21 @@ static func setup(w: World) -> void:
 
 static func home(w: World) -> String:
 	return str(SettingDB.get_setting(w.setting_id).get("home", "cheonghae"))
+
+
+## The opening chart depends only on the setting. Never share the mutable
+## list with a city, which appends destinations as its merchants reach them.
+static func starting_ports(w: World) -> Array:
+	if not _initial_charts.has(w.setting_id):
+		var list := ports(w)
+		var h := home(w)
+		list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			return PortDB.distance(h, a["id"]) < PortDB.distance(h, b["id"]))
+		var chart := []
+		for i in mini(STARTING_PORTS, list.size()):
+			chart.append(str(list[i]["id"]))
+		_initial_charts[w.setting_id] = chart
+	return _initial_charts[w.setting_id].duplicate()
 
 
 static func era(w: World) -> int:
@@ -109,6 +122,31 @@ static func policy(w: World, good: String) -> Dictionary:
 static func set_policy(w: World, good: String, mode: int, keep: int) -> void:
 	w.trade_policy[good] = {"mode": clampi(mode, 0, 2), "keep": clampi(keep, 0, 990)}
 	w.trade_changed.emit()
+
+
+## A route is the city's round trip to a particular port. All ships on it
+## share the same first purchase. The city's import limits still apply.
+static func set_route_import(w: World, port: String, good: String) -> bool:
+	if not known(w, port) or not port_open(w, port):
+		return false
+	if good == "":
+		w.route_imports.erase(port)
+	elif good in Goods.ALL and buy_price(w, port, good) > 0:
+		w.route_imports[port] = good
+	else:
+		return false
+	w.trade_changed.emit()
+	return true
+
+
+static func import_order(w: World, port: String) -> Array:
+	var first := str(w.route_imports.get(port, ""))
+	if first == "" or first not in Goods.ALL or buy_price(w, port, first) <= 0:
+		return Goods.ALL
+	var order := Goods.ALL.duplicate()
+	order.erase(first)
+	order.push_front(first)
+	return order
 
 
 ## Units above the level the city keeps for itself.
@@ -593,11 +631,11 @@ static func _arrive(w: World, s: Dictionary) -> void:
 		w.earn(revenue, "trade")
 		w.trade_total += revenue
 		s["earned"] = int(s["earned"]) + revenue
-	# Buy what the city has asked for, dearest wants first.
+	# Spend available space and cash on the route's preferred import first.
 	var hold := {}
 	var room := int(KINDS["merchant"]["cap"])
 	var spent := 0
-	for g: String in Goods.ALL:
+	for g: String in import_order(w, dest):
 		var price := buy_price(w, dest, g)
 		if price <= 0 or room <= 0:
 			continue
@@ -628,6 +666,9 @@ static func _inbound(w: World, good: String) -> int:
 
 
 static func _come_home(w: World, s: Dictionary) -> void:
+	# Draw the dock bustle on regular merchant returns as well. Only civic
+	# exports qualify for the extra settlement, paid in CivicSys.daily.
+	World.District.arrival(w,-1,0)
 	var cargo: Dictionary = s["cargo"]
 	var landed := 0
 	var extra := 0

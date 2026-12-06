@@ -1,0 +1,52 @@
+key	ko	en	ja	zh_CN	zh_TW
+district.ui.range	사람이 사는 집은 도로로 18칸 안에 있는 가장 가까운 시장에 속합니다.	Occupied homes belong to the nearest market within 18 road tiles.	住民のいる家は道のりで18マス以内の最も近い市場に属します。	有人居住的房屋归属沿路18格以内最近的市场。	有人居住的房屋歸屬沿路18格以內最近的市場。
+district.stage.1	작은 장터	Small market	小さな市	小集市	小市集
+district.stage.2	골목 장터	Neighbourhood market	路地の市	街巷集市	街巷市集
+district.stage.3	번화한 장터	Bustling market	にぎわう市	繁华集市	繁華市集
+district.stage.4	특화 거리	Specialist quarter	専門街	特色街区	特色街區
+district.stage.5	명소	Landmark	名所	名胜	名勝
+district.spec.life	생활 거리	Household row	暮らしの通り	民生街	民生街
+district.spec.port	포구 거리	Wharfside	湊通り	码头街	碼頭街
+district.spec.inn	객주 거리	Inn quarter	宿場通り	客栈街	客棧街
+district.spec.ship	조선 거리	Shipwrights’ row	造船通り	造船街	造船街
+district.spec.office	관청 거리	Civic quarter	官庁街	官署街	官署街
+district.spec.bazaar	상인 거리	Bazaar	商いの通り	商市街	商市街
+district.spec.school	학당 거리	Scholars’ row	学問の通り	书院街	書院街
+district.spec.craft	장인 거리	Artisans’ row	職人町	工匠街	工匠街
+district.spec.merchant	상점 거리	Merchant quarter	商人町	商铺街	商鋪街
+district.spec.pottery	도예 거리	Potters’ row	焼き物の町	陶艺街	陶藝街
+district.ui.title	장터와 거리	Market districts	市と街並み	市集与街区	市集與街區
+district.ui.open	거리 관리	Manage district	街区を管理	管理街区	管理街區
+district.ui.locate	지도에서 보기	Show on map	地図で見る	在地图上查看	在地圖上查看
+district.ui.no_market	시장을 지으면 주변에 거리가 형성됩니다.	Build a market to start a district.	市場を建てると周囲に街区ができます。	建造市场后，周围便会形成街区。	建造市場後，周圍便會形成街區。
+district.ui.name	거리 이름 (최대 16자)	District name (up to 16 characters)	街区名（16文字まで）	街区名称（最多16字）	街區名稱（最多16字）
+district.ui.renamed	거리 이름을 바꿨습니다.	District renamed.	街区名を変更しました。	街区已更名。	街區已更名。
+district.ui.invalid	거리 이름을 1~16자로 입력하세요.	Enter a name of 1–16 characters.	街区名を1～16文字で入力してください。	请输入1至16字的街区名。	請輸入1至16字的街區名。
+district.ui.plan	거리 육성	Development	街づくり	街区发展	街區發展
+district.ui.all	모든 거리	All districts	全街区	全部街区	全部街區
+district.ui.history	거리 연혁	History	沿革	街区沿革	街區沿革
+district.ui.empty	아직 기록이 없습니다.	No entries yet.	記録はまだありません。	暂无记录。	尚無紀錄。
+district.ui.people	주거 {0}칸  ·  주민 {1}명	{0} housing tiles  ·  {1} residents	住宅{0}マス  ·  住民{1}人	住宅{0}格  ·  居民{1}人	住宅{0}格  ·  居民{1}人
+district.ui.balance	지난달 수익 {0}냥  ·  유지비 {1}냥	Last month  ·  Income {0}  ·  Upkeep {1}	先月の収入{0}両  ·  維持費{1}両	上月收入{0}两  ·  维护费{1}两	上月收入{0}兩  ·  維護費{1}兩
+district.ui.benefit	거리의 혜택	District benefits	街区の恩恵	街区增益	街區增益
+district.ui.unset	거리가 성장하면 특화를 선택할 수 있습니다.	Grow the market to choose a specialisation.	市が発展すると街区の特色を選べます。	集市发展后可选择街区特色。	市集發展後可選擇街區特色。
+district.ui.idle	시장을 도로에 연결하고 일꾼을 배치하세요.	Connect the market to a road and assign workers.	市場を道路につなぎ、働き手を配置してください。	请让市场连接道路并安排劳工。	請讓市場連接道路並安排勞工。
+district.ui.next2	골목 장터까지 주거 6칸과 주민 35명이 필요합니다.	Reach 6 housing tiles and 35 residents for a neighbourhood market.	住宅6マスと住民35人で路地の市になります。	住宅达到6格、居民达到35人后可升为街巷集市。	住宅達到6格、居民達到35人後可升為街巷市集。
+district.ui.next3	주거 12칸과 주민 80명을 확보하고, 시장에서 식량을 공급받는 집이 80%에 이르게 하세요.	Reach 12 housing tiles and 80 residents. At least 80% of homes need market service and food.	住宅12マスと住民80人を確保し、8割以上の家に市場のサービスと食糧を届けましょう。	住宅达到12格、居民达到80人，且至少八成住户享有市场服务和粮食。	住宅達到12格、居民達到80人，且至少八成住戶享有市場服務和糧食。
+district.ui.streak	번화한 장터 유지  {0} / 2개월  ·  처음 특화할 때는 비용이 들지 않습니다.	Bustling market for {0} / 2 consecutive months. Your first specialisation is free.	にぎわう市を連続{0} / 2か月維持。初回の特色選択は無料です。	繁华集市已连续维持{0} / 2个月。首次选择特色免费。	繁華市集已連續維持{0} / 2個月。首次選擇特色免費。
+district.ui.fame	명소 조건 유지  {0} / 6개월	Landmark conditions met for {0} / 6 months	名所の条件を{0} / 6か月維持	名胜条件已维持{0} / 6个月	名勝條件已維持{0} / 6個月
+district.ui.famous	이 거리는 도시를 대표하는 명소입니다.	This district is now a city landmark.	この街区は町を代表する名所です。	这条街已成为全城名胜。	這條街已成為全城名勝。
+district.ui.warn	침체 1개월. 다음 달에도 조건이 부족하면 혜택이 멈춥니다.	One month in decline. Benefits will stop if conditions are still unmet next month.	低迷1か月。来月も条件を満たせないと恩恵が止まります。	已衰退1个月。下月仍不达标将暂停增益。	已衰退1個月。下月仍未達標將暫停增益。
+district.ui.halt	혜택 중단. 이번 달에 회복하지 못하면 특화를 잃습니다.	Benefits suspended. Restore conditions this month to keep the specialisation.	恩恵停止中。今月中に回復しなければ特色を失います。	增益已暂停。本月未恢复将失去街区特色。	增益已暫停。本月未恢復將失去街區特色。
+district.ui.rebuilding	{0} 재개발 중  ·  {1}개월 남음	Converting to {0}  ·  {1} months left	{0}に再開発中  ·  残り{1}か月	改建为{0}  ·  还需{1}个月	改建為{0}  ·  還需{1}個月
+district.ui.change	재개발	Redevelop	再開発	改建	改建
+district.ui.cost	특화 변경에는 {0}냥과 2개월이 듭니다.	Changing specialisation costs {0} coins and takes 2 months.	特色の変更には{0}両と2か月かかります。	变更特色需要{0}两和2个月。	變更特色需要{0}兩和2個月。
+district.ui.confirm	{0}로 재개발할까요?  {1}냥  ·  2개월	Convert to {0}?  {1} coins  ·  2 months	{0}に再開発しますか？  {1}両  ·  2か月	改建为{0}？  {1}两  ·  2个月	改建為{0}？  {1}兩  ·  2個月
+district.ui.choose	특화 선택	Specialise	特色を選ぶ	选择特色	選擇特色
+district.ui.current	현재 특화	Current	現在の特色	当前特色	目前特色
+district.ui.blocked	장터의 성장 단계와 아래 조건을 확인하세요.	Check the market stage and the conditions below.	市の発展段階と下記の条件を確認してください。	请查看集市等级与下方条件。	請查看市集等級與下方條件。
+district.ui.dock	선착장 연결	Dock connected	船着場に接続	已连接码头	已連接碼頭
+district.ui.no_dock	연결된 선착장 없음	No dock connected	船着場未接続	未连接码头	未連接碼頭
+district.ui.ship	최근 3개월 내 항해	Voyage in the last 3 months	直近3か月に航海あり	近3个月内有航行	近3個月內有航行
+district.ui.no_ship	최근 3개월간 항해 없음	No voyage in the last 3 months	直近3か月に航海なし	近3个月未航行	近3個月未航行
+district.ui.monthly	월 유지비 {0}냥	{0} coins/month	月の維持費{0}両	每月维护费{0}两	每月維護費{0}兩

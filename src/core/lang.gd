@@ -138,6 +138,12 @@ func t(key: String, args: Array = []) -> String:
 			var parts := (a as String).split(":")
 			var role := Roles.WOMAN if parts.size() > 2 and parts[2] == "1" else Roles.OFFICIAL
 			txt = str(Names.person(int(parts[1]), role, locale, scope_nation if scope_nation != "" else "korea")["name"])
+		elif a is String and a.begins_with("@street:") and a.count(":")==2:
+			var district_id := int(a.get_slice(":",2))
+			var setting: String = a.get_slice(":",1)
+			txt = t("district.place.plain",[district_id]) if setting=="plain" else World.District.formal_name(setting,district_id)
+		elif a is String and a.begins_with("@literal:"):
+			txt = a.trim_prefix("@literal:")
 		elif a is String and _keys.has(a):
 			txt = t(a)
 		elif a is int:

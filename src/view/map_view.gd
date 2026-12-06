@@ -19,6 +19,7 @@ var ghost: Sprite2D
 var status: Node2D
 var army: ArmyView
 var harbor := preload("res://src/view/harbor_view.gd").new()
+var street := preload("res://src/view/street_view.gd").new()
 
 ## Fraction of a simulation tick that has passed since the last step (for smooth walkers).
 var alpha: float = 0.0
@@ -35,6 +36,8 @@ var _overlay_dirty: bool = false
 var _range_cells: Array[Vector2i] = []
 var _status_dirty: bool = true
 var _select: Rect2i = Rect2i()     # footprint of the selected building (zero size = none)
+var _hover_point := Vector2.INF
+var _hover_building: Building
 
 
 func _init() -> void:
@@ -53,6 +56,7 @@ func _init() -> void:
 	nature = _layer(Assets.nature_tiles)
 	nature.y_sort_enabled = true
 	sorted.add_child(nature)
+	add_child(street)
 	marks = _layer(Assets.mark_tiles)
 	add_child(marks)
 	ghost = Sprite2D.new()
@@ -87,6 +91,8 @@ func bind(w: World) -> void:
 	w.walker_removed.connect(_on_walker_removed)
 	w.day_passed.connect(_on_day)
 	w.trade_changed.connect(_refresh_berths)
+	w.trade_changed.connect(street.invalidate)
+	w.notice.connect(street.on_notice)
 	army.bind(self)
 	_season_setup()
 	rebuild()
@@ -94,6 +100,7 @@ func bind(w: World) -> void:
 
 func rebuild() -> void:
 	harbor.dirty = true
+	street.reset(world)
 	ground.clear()
 	roads.clear()
 	nature.clear()
@@ -297,6 +304,8 @@ func _place_sprite(sp: Sprite2D, sp_name: String, x: int, y: int, n: int, flat: 
 
 
 func _on_building_added(b: Building) -> void:
+	_hover_point = Vector2.INF
+	street.register(b,sorted)
 	var sp := Sprite2D.new()
 	sp.centered = false
 	if b.def.flat:
@@ -336,6 +345,8 @@ func _refresh_building(b: Building) -> void:
 
 
 func _on_building_changed(b: Building) -> void:
+	_hover_point = Vector2.INF
+	street.changed(b)
 	if b.def_id in ["dock","fishery"]:
 		harbor.dirty = true
 	_refresh_building(b)
@@ -343,6 +354,9 @@ func _on_building_changed(b: Building) -> void:
 
 
 func _on_building_removed(b: Building) -> void:
+	_hover_point = Vector2.INF
+	_hover_building = null
+	street.remove(b)
 	if _bsprites.has(b.id):
 		(_bsprites[b.id] as Node).queue_free()
 		_bsprites.erase(b.id)
@@ -444,6 +458,8 @@ func _process(delta: float) -> void:
 	_anim += delta
 	_season_step(delta)
 	harbor.animate(world,sorted,alpha,_cast)
+	street.animate(world, sorted, alpha, _cast, overlay == "none")
+	_street_focus()
 	for wk in world.walkers:
 		if wk.dead:
 			continue
@@ -463,6 +479,23 @@ func _process(delta: float) -> void:
 # =======================================================================================
 # Overlays, ranges and cursors
 # =======================================================================================
+
+## Use the same roof hit test as a click, including when the camera moves under the pointer.
+func _street_focus() -> void:
+	var game := get_parent() as Game
+	if overlay != "none" or (game != null and (game.modal or game.tools == null or game.tools.mode != BuildTools.Mode.SELECT)):
+		street.focus(world, null)
+		return
+	var b: Building
+	if not world.districts.is_empty() and get_viewport().gui_get_hovered_control() == null:
+		var p := get_local_mouse_position()
+		if p != _hover_point:
+			_hover_point = p
+			_hover_building = building_at_point(p)
+		b = _hover_building
+	if not street.has_district(world,b) and _select.size.x > 0:
+		b = world.building_at(_select.position.x,_select.position.y)
+	street.focus(world,b)
 
 func set_overlay(id: String) -> void:
 	overlay = id

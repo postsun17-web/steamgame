@@ -122,6 +122,7 @@ func _signature() -> String:
 	match tab:
 		"port":
 			s += "|%s|%d|%s" % [TradeSys.known(w, map.selected), roundi(TradeSys.risk(w, map.selected) * 100.0), w.bonus("trade")]
+			s += "|" + str(w.route_imports.get(map.selected, ""))
 			for sh in w.ships:
 				s += "|%d%s%s%s" % [int(sh["id"]), str(sh["state"]), str(sh["dest"]), sh.get("next_dest", "-")]
 		"ships":
@@ -259,6 +260,37 @@ func _price_table(title: String, goods: Dictionary, selling: bool) -> void:
 			amount.text = Lang.num(n) if n > 0 else "—")
 
 
+func _route_import(id: String, goods: Dictionary) -> void:
+	if goods.is_empty():
+		return
+	var row := UI.hbox(10)
+	var label := UI.ink(Lang.t("depth.priority"), 14, true)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+	var pick := OptionButton.new()
+	pick.name = "RouteImport"
+	pick.accessibility_name = label.text
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.add_item(Lang.t("depth.normal"))
+	var current := str(world.route_imports.get(id, ""))
+	var options: Array[String] = [""]
+	for good: String in Goods.ALL:
+		if goods.has(good):
+			options.append(good)
+			pick.add_item(Lang.t(Goods.name_key(good)))
+	pick.selected = maxi(0, options.find(current))
+	pick.item_selected.connect(func(index: int) -> void:
+		if TradeSys.set_route_import(world, id, options[index]):
+			Sfx.play("click")
+			refresh())
+	row.add_child(pick)
+	row.add_child(UI.button(Lang.t("world.tab.goods"), func() -> void: show_tab("goods")))
+	_pane.add_child(row)
+	var policy := TradeSys.policy(world, current)
+	var inactive: bool = not current.is_empty() and (int(policy.mode) != TradeSys.MODE_IMPORT or int(policy.keep) <= 0)
+	_note(Lang.t("depth.enable") if inactive else Lang.t("depth.rule"), UI.YELLOW if inactive else UI.DIM)
+
+
 func _build_port() -> void:
 	var w := world
 	var id := map.selected
@@ -285,6 +317,7 @@ func _build_port() -> void:
 	info.add_child(_label(Lang.t("world.risk", [risk]), 13, UI.RED if risk >= 15 else (UI.YELLOW if risk > 0 else UI.GREEN)))
 	if seen:
 		_note(Lang.t(PortDB.desc_key(id)), UI.PAPER)
+		_route_import(id, p["sells"])
 		_price_table(Lang.t("world.they_buy"), p["buys"], true)
 		_note(Lang.t("world.other_goods", [int(TradeSys.OTHER_PRICE * 100.0)]))
 		_price_table(Lang.t("world.they_sell"), p["sells"], false)

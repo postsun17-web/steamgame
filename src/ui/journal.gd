@@ -245,7 +245,7 @@ func _people() -> void:
 		list.add_child(page)
 	list.add_child(UI.heading(Lang.t("journal.careers"), 16))
 	for e in world.chronicle:
-		if str(e.key).begins_with("chron.officer_"):
+		if str(e.key).begins_with("chron.officer_") or str(e.key).begins_with("district.person."):
 			list.add_child(UI.text(Lang.date(e.y, e.m) + "   " + Lang.t(e.key, e.args), 690))
 
 
