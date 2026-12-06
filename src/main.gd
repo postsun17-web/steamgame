@@ -197,12 +197,14 @@ func start_world(w: World) -> void:
 	add_child(game)
 	move_child(game, 0)
 	game.menu_requested.connect(open_pause_menu)
-	game.saved.connect(func(_slot: String) -> void: _dirty_since_save = false)
-	game.hud.civic_ordered.connect(func() -> void: _dirty_since_save = true)
+	game.saved.connect(_city_saved)
+	game.hud.city_policy_changed.connect(func() -> void: _dirty_since_save = true)
 	w.day_passed.connect(func() -> void: _dirty_since_save = true)
 	w.mission_ended.connect(_on_mission_ended)
 	w.month_passed.connect(_award_titles)
 	w.building_added.connect(_mark_changed)
+	w.building_changed.connect(_mark_changed)
+	w.trade_changed.connect(func() -> void: _dirty_since_save = true)
 	w.building_removed.connect(_mark_changed)
 	w.tile_changed.connect(func(_x: int, _y: int) -> void: _dirty_since_save = true)
 	w.decision_raised.connect(_show_decision)
@@ -256,7 +258,8 @@ func _on_mission_ended(won: bool) -> void:
 		return
 	Sfx.play("win" if won else "lose")
 	if won:
-		Profile.record_win(w.mission, w.months)
+		if not Profile.record_win(w.mission, w.months):
+			_profile_error()
 		if CampaignDB.next_of(w.mission) == "":
 			_checkpoint_result()
 			return
@@ -317,8 +320,21 @@ func _award_titles() -> void:
 		if not Profile.has_achievement(id) and Profile.qualifies(w, id) and Profile.earn(id):
 			w.log_chronicle("journal.earned", ["honour." + id])
 			unlocked.append(Lang.t("honour." + id))
-	if not unlocked.is_empty():
+	if not unlocked.is_empty() and Profile.save_failed:
+		_profile_error()
+	elif not unlocked.is_empty():
 		game.hud.toast(Lang.t("journal.earned", [", ".join(unlocked)]))
+
+
+func _profile_error() -> void:
+	game.hud.toast(Lang.t("legacy.profile_error"), 7.0)
+	Sfx.play("error")
+
+
+func _city_saved(_slot: String) -> void:
+	_dirty_since_save = false
+	if Profile.save_failed and not Profile.save_file():
+		_profile_error()
 
 
 func open_journal() -> void:
@@ -331,18 +347,19 @@ func load_slot(slot: String) -> void:
 	if w == null:
 		Dialog.confirm(ui, Lang.t("save.title_load"), Lang.t("save.bad_file"), Lang.t("ui.ok"), Lang.t("ui.close"), func() -> void: pass)
 		return
-	start_world(w)
-	if w.mode == "campaign" and w.mission_state != "" and CampaignDB.has(w.mission):
-		_campaign_result()
+	_confirm_leave(func() -> void:
+		start_world(w)
+		if w.mode == "campaign" and w.mission_state != "" and CampaignDB.has(w.mission):
+			_campaign_result())
 
 
 func save_to(slot: String, title: String) -> void:
 	if game == null:
 		return
 	if SaveStore.save_world(slot, game.world, title, game.minimap_image()):
-		_dirty_since_save = false
 		game.hud.toast(Lang.t("save.done"))
 		Sfx.play("save")
+		_city_saved(slot)
 	else:
 		game.hud.toast(Lang.t("save.failed"))
 		Sfx.play("error")
@@ -392,7 +409,9 @@ func open_pause_menu() -> void:
 
 
 func _confirm_leave(then: Callable) -> void:
-	if game != null and _dirty_since_save:
+	if Profile.save_failed and not Profile.save_file():
+		Dialog.confirm(ui, Lang.t("menu.unsaved"), Lang.t("legacy.profile_leave"), Lang.t("ui.yes"), Lang.t("ui.no"), then)
+	elif game != null and _dirty_since_save:
 		Dialog.confirm(ui, Lang.t("menu.unsaved"), Lang.t("menu.unsaved_q"), Lang.t("ui.yes"), Lang.t("ui.no"), then)
 	else:
 		then.call()

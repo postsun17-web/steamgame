@@ -595,10 +595,14 @@ static func _rename(host: Node, slot: String, current: String, then: Callable) -
 	row.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(row)
 	row.add_child(UI.button(Lang.t("ui.cancel"), d.close, 90))
+	var failure := UI.label(Lang.t("save.failed"), 14, UI.RED)
+	failure.visible = false
+	d.body.add_child(failure)
 	var apply := func() -> void:
 		var t := edit.text.strip_edges()
-		if t != "":
-			SaveStore.rename(slot, t)
+		if t != "" and not SaveStore.rename(slot, t):
+			failure.visible = true
+			return
 		d.close()
 		then.call()
 	row.add_child(UI.button(Lang.t("ui.ok"), apply, 90))

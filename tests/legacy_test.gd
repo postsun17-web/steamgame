@@ -22,6 +22,7 @@ func _run() -> void:
 	Settings.autosave_months = 0
 	SaveStore.DIR = "user://naru_test_legacy/"
 	Profile.PATH = "user://naru_test_legacy/profile.cfg"
+	_profile_recovery()
 	var args := OS.get_cmdline_user_args()
 	for nation in SettingDB.NATIONS:
 		if not args.has("read"):
@@ -35,6 +36,32 @@ func _run() -> void:
 		await _ui(args.has("shots"))
 	print("LEGACY: %d transitions read, %d checks, %d failures" % [completed, checks, failures])
 	quit(1 if failures else 0)
+
+
+func _profile_recovery() -> void:
+	SaveStore.ensure_dir()
+	var previous_path := Profile.PATH
+	Profile.PATH = SaveStore.DIR + "profile_probe_%d.cfg" % OS.get_process_id()
+	var path := ProjectSettings.globalize_path(Profile.PATH)
+	var backup := path + ".previous"
+	Profile.load_file()
+	check(Profile.record_win("korea_silla_1", 30), "write profile")
+	check(Profile.earn("town") and not Profile.save_failed, "persist honour")
+	var before := FileAccess.get_file_as_bytes(path)
+	# Block only the staging path. This works even when permission checks are disabled.
+	check(DirAccess.make_dir_absolute(path + ".tmp") == OK, "block profile staging")
+	check(not Profile.record_win("korea_silla_1", 14) and Profile.save_failed, "report profile failure")
+	check(before == FileAccess.get_file_as_bytes(path), "failure preserves committed profile")
+	check(Profile.missions["korea_silla_1"] == 14, "pending best time retained")
+	check(DirAccess.remove_absolute(path + ".tmp") == OK, "unblock profile staging")
+	check(Profile.save_file() and not Profile.save_failed, "retry pending profile")
+	check(DirAccess.rename_absolute(path, backup) == OK, "interrupt profile replacement")
+	Profile.load_file()
+	check(FileAccess.file_exists(path) and not FileAccess.file_exists(backup), "recover previous profile")
+	check(Profile.missions.get("korea_silla_1") == 14 and Profile.has_achievement("town"), "recover best time and honour")
+	check(DirAccess.remove_absolute(path) == OK, "remove isolated profile probe")
+	Profile.PATH = previous_path
+	Profile.load_file()
 
 
 func _city(id: String, carried: Dictionary = {}) -> World:

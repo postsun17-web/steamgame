@@ -7,6 +7,8 @@ signal tile_changed(x: int, y: int)
 signal building_added(b: Building)
 signal building_removed(b: Building)
 signal building_changed(b: Building)
+## Player edits while paused cannot rely on the next day_passed notification.
+signal trade_changed
 signal walker_added(wk: Walker)
 signal walker_removed(wk: Walker)
 signal notice(kind: String, key: String, args: Array, tile: Vector2i)

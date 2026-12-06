@@ -4,7 +4,7 @@ extends CanvasLayer
 ## minimap and city buttons on the right, build menu along the bottom, and the info
 ## panel for whatever is selected.
 
-signal civic_ordered
+signal city_policy_changed
 
 const CivicWindow = preload("res://src/ui/civic_window.gd")
 const MENU_CATS := MenuData.CATS
@@ -1048,7 +1048,7 @@ func open_civic() -> void:
 	var book := CivicWindow.new(world())
 	book.ordered.connect(func() -> void:
 		_refresh_top()
-		civic_ordered.emit())
+		city_policy_changed.emit())
 	book.locate.connect(func(site: Building, kind: String) -> void:
 		if site == null:
 			game.tools.set_build(kind)
@@ -1169,9 +1169,15 @@ func open_finance() -> void:
 		var total := income + spending
 		_kv(grid, Lang.t("fin.balance"), _signed(total), UI.GREEN if total >= 0 else UI.RED, true)
 	_step_row(policy, Lang.t("fin.tax_rate"), tax_l, func(dv: int) -> void:
-		world().tax_rate = clampi(world().tax_rate + dv, Balance.TAX_MIN, Balance.TAX_MAX), refresh)
+		var rate := clampi(world().tax_rate + dv, Balance.TAX_MIN, Balance.TAX_MAX)
+		if rate != world().tax_rate:
+			world().tax_rate = rate
+			city_policy_changed.emit(), refresh)
 	_step_row(policy, Lang.t("fin.wage"), wage_l, func(dv: int) -> void:
-		world().wage = clampi(world().wage + dv, 4, 30), refresh)
+		var wage := clampi(world().wage + dv, 4, 30)
+		if wage != world().wage:
+			world().wage = wage
+			city_policy_changed.emit(), refresh)
 	policy.add_child(UI.text(Lang.t("fin.hint"), 330, 14, UI.DIM))
 	policy.add_child(HSeparator.new())
 	policy.add_child(loan_l)
@@ -1179,10 +1185,12 @@ func open_finance() -> void:
 	policy.add_child(loan_row)
 	borrow.pressed.connect(func() -> void:
 		if world().take_loan():
+			city_policy_changed.emit()
 			Sfx.play("coin")
 		refresh.call())
 	repay.pressed.connect(func() -> void:
 		if world().repay_loan():
+			city_policy_changed.emit()
 			Sfx.play("coin")
 		refresh.call())
 	borrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1302,6 +1310,7 @@ func move_labor(cat: String, dir: int) -> void:
 	lp[i] = lp[j]
 	lp[j] = cat
 	w.labor_dirty = true
+	city_policy_changed.emit()
 	EconomySys.assign_labor(w)
 	for d in _window_refresh.keys():
 		if is_instance_valid(d):

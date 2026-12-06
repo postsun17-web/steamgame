@@ -109,6 +109,13 @@ func autosave() -> void:
 	var slot := SaveStore.next_autosave_slot()
 	if SaveStore.save_world(slot, world, Lang.t("save.autosave"), minimap_image()):
 		saved.emit(slot)
+	else:
+		_save_error("save.autosave")
+
+
+func _save_error(label: String) -> void:
+	hud.toast(Lang.t(label) + " · " + Lang.t("save.failed"), 5.0)
+	Sfx.play("error")
 
 
 func minimap_image() -> Image:
@@ -232,8 +239,10 @@ func _key(k: InputEventKey) -> bool:
 		KEY_F5:
 			var slot := "quick"
 			if SaveStore.save_world(slot, world, Lang.t("save.quick"), minimap_image()):
-				saved.emit(slot)
 				hud.toast(Lang.t("save.done"))
+				saved.emit(slot)
+			else:
+				_save_error("save.quick")
 		_:
 			return false
 	return true

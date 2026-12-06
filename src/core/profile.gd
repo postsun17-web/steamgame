@@ -7,6 +7,8 @@ static var PATH := "user://profile.cfg"
 
 static var missions: Dictionary = {}      # mission id -> months it took (best)
 static var achievements: Dictionary = {}  # achievement id -> unix time earned
+## Unsaved wins and honours stay in memory so save_file() can retry the whole profile.
+static var save_failed := false
 static var _loaded: bool = false
 const HONOURS := ["town", "festival", "merchant", "estate", "court", "challenge", "silla",
 	"korea_silla","korea_goryeo","korea_joseon1","korea_joseon2",
@@ -45,26 +47,85 @@ static func qualifies(w: World, id: String) -> bool:
 	return false
 
 
+static func _read_profile(path: String, complete: bool = false) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var cf := ConfigFile.new()
+	if cf.load(path) != OK:
+		return {}
+	var has_m := cf.has_section_key("campaign", "missions")
+	var has_a := cf.has_section_key("progress", "achievements")
+	# Legacy profiles may predate honours. A new write must contain both sections.
+	if not (has_m or has_a) or (complete and not (has_m and has_a)):
+		return {}
+	var m: Variant = cf.get_value("campaign", "missions", {})
+	var a: Variant = cf.get_value("progress", "achievements", {})
+	if not (m is Dictionary and a is Dictionary):
+		return {}
+	return {"missions": m, "achievements": a}
+
+
+## An interrupted replacement can leave the old file under .previous. Prefer that
+## committed copy. A complete .tmp alone can also recover a first-ever save.
+static func _recover(path: String) -> void:
+	if FileAccess.file_exists(path):
+		return
+	var backup := path + ".previous"
+	if FileAccess.file_exists(backup):
+		DirAccess.rename_absolute(backup, path)
+	elif not _read_profile(path + ".tmp", true).is_empty():
+		DirAccess.rename_absolute(path + ".tmp", path)
+
+
 static func load_file() -> void:
 	_loaded = true
-	missions = {}
-	achievements = {}
-	var cf := ConfigFile.new()
-	if cf.load(PATH) != OK:
-		return
-	var m: Variant = cf.get_value("campaign", "missions", {})
-	if m is Dictionary:
-		missions = m
-	var a: Variant = cf.get_value("progress", "achievements", {})
-	if a is Dictionary:
-		achievements = a
+	var path := ProjectSettings.globalize_path(PATH)
+	_recover(path)
+	var data := _read_profile(path)
+	save_failed = data.is_empty() and (FileAccess.file_exists(path) or FileAccess.file_exists(path + ".previous"))
+	if data.is_empty():
+		data = _read_profile(path + ".previous")
+	missions = data.get("missions", {})
+	achievements = data.get("achievements", {})
 
 
-static func save_file() -> void:
+static func save_file() -> bool:
+	save_failed = not _commit(ProjectSettings.globalize_path(PATH))
+	return not save_failed
+
+
+static func _commit(path: String) -> bool:
+	_recover(path)
+	var tmp := path + ".tmp"
+	var backup := path + ".previous"
+	var replacing := FileAccess.file_exists(path)
+	if not replacing and FileAccess.file_exists(backup):
+		return false
+	# Never overwrite an unreadable profile with an empty or partial session.
+	if replacing and _read_profile(path).is_empty():
+		return false
+	if DirAccess.dir_exists_absolute(tmp) or DirAccess.dir_exists_absolute(backup):
+		return false
 	var cf := ConfigFile.new()
 	cf.set_value("campaign", "missions", missions)
 	cf.set_value("progress", "achievements", achievements)
-	cf.save(PATH)
+	if cf.save(tmp) != OK:
+		return false
+	var verified := _read_profile(tmp, true)
+	if verified.is_empty() or verified.missions != missions or verified.achievements != achievements:
+		return false
+	if replacing:
+		if FileAccess.file_exists(backup) and DirAccess.remove_absolute(backup) != OK:
+			return false
+		if DirAccess.rename_absolute(path, backup) != OK:
+			return false
+	if DirAccess.rename_absolute(tmp, path) != OK:
+		if replacing:
+			_recover(path)
+		return false
+	if replacing:
+		DirAccess.remove_absolute(backup)
+	return true
 
 
 static func _ensure() -> void:
@@ -83,11 +144,11 @@ static func is_open(mission_id: String) -> bool:
 	return prev == "" or is_won(prev)
 
 
-static func record_win(mission_id: String, months: int) -> void:
+static func record_win(mission_id: String, months: int) -> bool:
 	_ensure()
 	var best := int(missions.get(mission_id, 1 << 30))
 	missions[mission_id] = mini(best, months)
-	save_file()
+	return save_file()
 
 
 static func won_count() -> int:

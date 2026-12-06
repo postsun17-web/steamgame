@@ -1,4 +1,6 @@
 key	ko	en	ja	zh_CN	zh_TW
+legacy.profile_error	캠페인 기록과 업적을 저장하지 못했습니다. 도시를 저장하면 다시 시도합니다.	Campaign records and achievements could not be saved. Saving the city will retry.	キャンペーン記録と実績を保存できませんでした。都市の保存時に再試行します。	未能保存战役记录和成就。保存城市时将重试。	未能儲存戰役紀錄和成就。儲存城市時將重試。
+legacy.profile_leave	캠페인 기록과 업적을 저장하지 못했습니다. 저장되지 않은 진행을 포기하고 계속할까요?	Campaign records and achievements could not be saved. Continue and discard unsaved progress?	キャンペーン記録と実績を保存できませんでした。未保存の進行を破棄して続けますか？	未能保存战役记录和成就。放弃未保存的进度并继续吗？	未能儲存戰役紀錄和成就。要放棄未儲存的進度並繼續嗎？
 legacy.direct	각 시대의 첫 장은 열려 있습니다. 여기서 시작하면 새 회차가 됩니다. 유산을 이어가려면 저장한 도시를 불러오세요.	Every era’s first chapter is open. Starting here begins a new run. Load a saved city to continue a legacy.	各時代の第一章から始められます。ここから始めると新たな記録になります。遺産を継ぐには保存した都市を読み込んでください。	各时代的第一章均已开放。从这里开始将另开新局。要继承旧业，请载入已保存的城市。	各時代的第一章均已開放。從這裡開始將另開新局。要繼承舊業，請載入已儲存的城市。
 legacy.review	임무 결산 다시 보기	Review chapter	章の結果を見る	回顾章节	回顧章節
 legacy.history	도시의 계보	City lineage	都市の系譜	城市沿革	城市沿革

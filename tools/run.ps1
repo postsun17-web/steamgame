@@ -6,7 +6,7 @@
 #   tools\run.ps1 launch            open the game in its own window
 #   tools\run.ps1 probe [months]    print how the untouched starting village fares month by month
 #   tools\run.ps1 shots <scenario>  run an autoplay scenario and save screenshots to .shots\
-#                                   scenarios: homes, muster, streets, nations, letters, title, village, build, ui, city, stages, campaign, battle, affairs, input, journal, locales, all
+#                                   scenarios: safeguards, homes, muster, streets, nations, letters, title, village, build, ui, city, stages, campaign, battle, affairs, input, journal, locales, all
 #   tools\run.ps1 play              start the game
 #   tools\run.ps1 edit              open the project in the Godot editor
 param(

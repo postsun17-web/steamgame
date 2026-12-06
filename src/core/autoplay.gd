@@ -89,6 +89,8 @@ func _run() -> void:
 			await _street_life()
 		"muster":
 			await _muster()
+		"safeguards":
+			await _save_and_harbor()
 		"homes":
 			await _homes()
 		"nations":
@@ -876,6 +878,87 @@ func _homes() -> void:
 	print("Distinct homes: ", hashes.size(), " / 72")
 
 
+## Use player actions while paused. The next day must not mask a stale berth.
+func _save_and_harbor() -> void:
+	var w := Scenario.new_game({"seed":4242,"setting":"korea_silla","map_kind":"harbor","threat":1})
+	for kind in ["merchant","war"]:
+		w.ships.append({"id":w.next_ship,"kind":kind,"state":"home","dest":"","t":0,"days":12,
+			"cargo":{},"wait":0,"trips":0,"earned":0,"met":false})
+		w.next_ship += 1
+	main.start_world(w)
+	_calm()
+	var g: Game = main.game
+	g.set_speed_index(0)
+	await frames(5)
+	var dock := _find("dock")
+	g.cam.set_zoom_index(4)
+	g.cam.focus_tile(Vector2i(dock.x+1,dock.y+1))
+	await shot("berths")
+	var harbor = g.map.harbor
+	_check(harbor.lanes.any(func(l): return l.merchant) and harbor.lanes.any(func(l): return l.warship), "both classes at home")
+	main.save_to("baseline","Harbor")
+	_check(not main._dirty_since_save and SaveStore.exists("baseline"), "baseline saved")
+	g.hud.open_finance()
+	await frames(2)
+	var plus := g.hud._windows[0].body.find_child("TaxIncrease",true,false) as Button
+	if plus != null:
+		plus.pressed.emit()
+	_check(plus != null and main._dirty_since_save,"paused tax change counted as unsaved")
+	g.hud.close_top_window()
+	main.save_to("baseline","Harbor")
+	_check(TradeSys.sell_ship(w,w.ships[0].id),"sell merchant")
+	await frames(3)
+	_check(not harbor.lanes.any(func(l): return l.merchant), "sold ship disappears while paused")
+	_check(main._dirty_since_save, "sale counted as unsaved")
+	_check(TradeSys.launch(w,str(w.dens.keys()[0]),0),"launch fleet")
+	await frames(3)
+	_check(not harbor.lanes.any(func(l): return l.warship),"fleet disappears while paused")
+	# An existing directory in place of the temporary file forces an isolated write failure.
+	for slot in ["quick",SaveStore.next_autosave_slot()]:
+		var blocked := ProjectSettings.globalize_path(SaveStore._path(slot)+".tmp")
+		var made := DirAccess.make_dir_absolute(blocked) == OK
+		_check(made,"create isolated failure fixture")
+		if not made:
+			continue
+		g.hud._toast_label.text = ""
+		if slot == "quick":
+			await _key(KEY_F5)
+		else:
+			g.autosave()
+		_check(g.hud._toast_label.text.contains(Lang.t("save.failed")),slot+" failure visible")
+		_check(main._dirty_since_save,slot+" failure keeps dirty flag")
+		DirAccess.remove_absolute(blocked)
+	main.load_slot("baseline")
+	await frames(2)
+	_check(main.game == g and main._dialog_count() == 1,"loading asks before discarding progress")
+	if main.game == g and main._dialog_count() == 1:
+		await _key(KEY_ESCAPE)
+		_check(main.game == g and main._dialog_count() == 0 and main._dirty_since_save,"cancel keeps city")
+		main.load_slot("baseline")
+		for child in main.ui.get_children():
+			if child is Dialog and not child.is_queued_for_deletion():
+				var buttons: Array[Button] = []
+				_buttons_in(child,buttons)
+				for button in buttons:
+					if button.text == Lang.t("ui.yes"):
+						button.pressed.emit()
+						break
+		await frames(3)
+		_check(main.game != g and main.game.world.ships.size() == 2,"confirmed load restores city")
+	var tmp := ProjectSettings.globalize_path(Profile.PATH + ".tmp")
+	if DirAccess.make_dir_absolute(tmp) == OK:
+		_check(not Profile.record_win("korea_silla_1",17),"profile write failure reported")
+		main.save_to("baseline","Harbor")
+		_check(Profile.save_failed and main.game.hud._toast_label.text == Lang.t("legacy.profile_error"),"city save warns about pending profile")
+		DirAccess.remove_absolute(tmp)
+		main.save_to("baseline","Harbor")
+		Profile.load_file()
+		_check(not Profile.save_failed and Profile.missions.get("korea_silla_1") == 17,"city save retries profile")
+	else:
+		_check(false,"profile failure fixture")
+	print("Save and harbor checks failed: ",_fails)
+
+
 ## An isolated fixture with a berthed merchant, then the same ship at sea.
 func _street_life() -> void:
 	for id in SettingDB.ids():
@@ -987,10 +1070,10 @@ func _muster() -> void:
 		g.cam.focus_tile(Vector2i(dock.x + 1, dock.y + 1))
 		await shot(id + "_dock")
 		var den := str(w.dens.keys()[0])
-		w.fleet = {"den":den, "ships":[ship.id], "men":0, "camps":{},
-			"t":6, "days":12, "state":"out"}
-		ship.state = "fleet"
-		g.map.harbor.day(w)
+		_check(TradeSys.launch(w,den,0),id+" departure order accepted")
+		if w.fleet.is_empty():
+			continue
+		w.fleet.t = maxi(1,int(w.fleet.days)/2)
 		await frames(3)
 		var departed := false
 		for lane: Dictionary in g.map.harbor.lanes:

@@ -21,10 +21,20 @@ func day(w: World) -> void:
 		dirty = true
 
 
-func _lane(w: World, b: Building, used: Dictionary) -> Array[Vector2i]:
+## Match the actual sprite offset, including the one-pixel bob at either end.
+func _bounds(key: String, p: Vector2i) -> Rect2:
+	var texture := Assets.sprite(key)
+	var size := texture.get_size() if texture != null else Vector2(40,40)
+	return Rect2(Iso.top(p.x,p.y) - Assets.anchor(key), size).grow(2)
+
+
+func _lane(w: World, b: Building, used: Dictionary, kind: String, occupied: Array[Rect2]) -> Array[Vector2i]:
 	var best: Array[Vector2i] = []
+	var least := INF
+	var clearance := 0
 	var n := b.def.size
 	for d in AtlasLayout.DIRS:
+		var key := kind + ("_0" if d.x != 0 else "_1")
 		for i in n:
 			var start := Vector2i(b.x + i,b.y + (n if d.y>0 else -1))
 			if d.x != 0:
@@ -37,8 +47,31 @@ func _lane(w: World, b: Building, used: Dictionary) -> Array[Vector2i]:
 				if used.has(p) or w.road_at(p.x,p.y) != 0 or w.building_at(p.x,p.y) != null:
 					break
 				line.append(p)
-			if line.size() > best.size():
-				best = line
+			if kind == "boat":
+				# Keep the skiff's entire journey clear of the berthed silhouettes.
+				var clear := 0
+				for p in line:
+					var area := _bounds(key,p)
+					if occupied.any(func(r: Rect2) -> bool: return r.intersects(area)):
+						break
+					clear += 1
+				if clear > best.size():
+					best = line.slice(0,clear)
+				continue
+			# Leave one free water tile at either end. Try a deeper berth if
+			# adjacent parallel lanes put the upper works over another ship.
+			for k in range(1,line.size()-1):
+				var box := _bounds(key,line[k])
+				var overlap := 0.0
+				for r in occupied:
+					overlap += r.intersection(box).get_area()
+				var nearer := k+2 < best.size() or (k+2 == best.size() and line.size() > clearance)
+				if overlap < least or (overlap == least and nearer):
+					least = overlap
+					clearance = line.size()
+					best = line.slice(0,k+2)
+				if overlap == 0.0:
+					break
 	return best
 
 
@@ -50,6 +83,8 @@ func rebuild(w: World, layer: Node2D) -> void:
 	dirty = false
 	var remaining := {"warship":_warships, "ship":_merchants}
 	var used := {}
+	var occupied: Array[Rect2] = []
+	var skiffs: Array[Building] = []
 	for b: Building in w.buildings.values():
 		if b.def_id not in ["dock","fishery"] or b.paused or b.closed:
 			continue
@@ -58,17 +93,20 @@ func rebuild(w: World, layer: Node2D) -> void:
 			for kind in ["warship","ship"]:
 				if remaining[kind] <= 0:
 					continue
-				var berth := _lane(w,b,used)
+				var berth := _lane(w,b,used,kind,occupied)
 				if berth.size() < 3:
 					break
-				berth.resize(3)
 				_add_vessel(layer,b,berth,used,kind)
+				var key: String = kind + ("_0" if berth[0].x != berth[1].x else "_1")
+				occupied.append(_bounds(key,berth[-2]))
 				remaining[kind] -= 1
 				berthed = true
 		if not berthed:
-			var path := _lane(w,b,used)
-			if path.size() >= 2:
-				_add_vessel(layer,b,path,used,"boat")
+			skiffs.append(b)
+	for b in skiffs:
+		var path := _lane(w,b,used,"boat",occupied)
+		if path.size() >= 2:
+			_add_vessel(layer,b,path,used,"boat")
 
 
 func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictionary, kind: String) -> void:
@@ -82,7 +120,7 @@ func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictio
 	sp.centered = false
 	sp.offset = -Assets.anchor(key) - Vector2(0,Iso.HH)
 	layer.add_child(sp)
-	var first := path[0] if kind == "boat" else path[1]
+	var first := path[0] if kind == "boat" else path[-2]
 	var last: Vector2i = path.back() if kind == "boat" else first
 	lanes.append({"sprite":sp,"pier":b.id,"merchant":kind == "ship","warship":kind == "warship",
 		"from":Iso.centre(first.x,first.y),"to":Iso.centre(last.x,last.y),"phase":float(b.id)*2.4})

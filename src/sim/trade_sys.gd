@@ -108,6 +108,7 @@ static func policy(w: World, good: String) -> Dictionary:
 
 static func set_policy(w: World, good: String, mode: int, keep: int) -> void:
 	w.trade_policy[good] = {"mode": clampi(mode, 0, 2), "keep": clampi(keep, 0, 990)}
+	w.trade_changed.emit()
 
 
 ## Units above the level the city keeps for itself.
@@ -206,6 +207,7 @@ static func build_ship(w: World, kind: String) -> bool:
 	w.ships.append({"id": w.next_ship, "kind": kind, "state": "build", "dest": "", "t": 0, "days": int(k["days"]),
 		"cargo": {}, "wait": 0, "trips": 0, "earned": 0, "met": false})
 	w.next_ship += 1
+	w.trade_changed.emit()
 	return true
 
 
@@ -219,6 +221,7 @@ static func sell_ship(w: World, id: int) -> bool:
 			return false
 		w.earn(int(KINDS[str(s["kind"])]["cost"]) / 3, "build")
 		w.ships.remove_at(i)
+		w.trade_changed.emit()
 		return true
 	return false
 
@@ -236,10 +239,12 @@ static func assign(w: World, id: int, dest: String) -> bool:
 			s.erase("next_dest")
 		else:
 			s["next_dest"] = dest
+		w.trade_changed.emit()
 		return true
 	s["dest"] = dest
 	if str(s["state"]) == "home":
 		s["wait"] = 0
+	w.trade_changed.emit()
 	return true
 
 
@@ -697,6 +702,7 @@ static func launch(w: World, den: String, men: int) -> bool:
 	var aboard := -MilitarySys.change_soldiers(w, -men)
 	w.fleet = {"den": den, "ships": ids, "men": aboard, "camps": berths, "t": 0, "days": den_days(w, den), "state": "out"}
 	note(w, "log.fleet_out", [PortDB.den_key(den), ids.size(), aboard])
+	w.trade_changed.emit()
 	return true
 
 

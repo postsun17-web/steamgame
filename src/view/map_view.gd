@@ -86,6 +86,7 @@ func bind(w: World) -> void:
 	w.building_changed.connect(_on_building_changed)
 	w.walker_removed.connect(_on_walker_removed)
 	w.day_passed.connect(_on_day)
+	w.trade_changed.connect(_refresh_berths)
 	army.bind(self)
 	_season_setup()
 	rebuild()
@@ -356,8 +357,12 @@ func _on_building_removed(b: Building) -> void:
 	_status_dirty = true
 
 
-func _on_day() -> void:
+func _refresh_berths() -> void:
 	harbor.day(world)
+
+
+func _on_day() -> void:
+	_refresh_berths()
 	if overlay != "none":
 		_overlay_dirty = true
 	_status_dirty = true
