@@ -49,13 +49,19 @@ goal.wall	城牆、城門、望樓共{0}格
 goal.trade	海外貿易收入累計{0}兩
 goal.ships	貿易船 {0}艘
 goal.favor	朝廷信任達到{0}以上
+goal.requests	完成朝廷委託{0}次
+goal.ports	已知港口{0}處
 # ---- Missions ----
 mission.korea_silla_1	清海設鎮
 mission.korea_silla_1.brief	今奉命於南方海上的小島設鎮。請招徠百姓、興建村落，並設巡防所，做好守護海路的準備。
 mission.korea_silla_2	海路上的市集
 mission.korea_silla_2.brief	清海鎮聲名遠播，商人紛至沓來。請建起瓦房林立的街巷，並儲備陶瓷。海寇將來犯一次，切莫疏於防備。
-mission.korea_silla_3	海上王之城
-mission.korea_silla_3.brief	此地正位於連接唐與日本的海路中樞。請將其發展為大宅院與寺院兼備的城市，以貿易累積財富，並擊退接連不斷的侵襲。
+mission.korea_silla_3	海港鐘聲
+mission.korea_silla_3.brief	為祈求出海的親人平安歸來，鄉親們捐出了一塊地。請建起寺院，讓街坊住上瓦房，在貿易行賣出餘貨，補貼城中開支。
+mission.korea_silla_4	海圖之外
+mission.korea_silla_4.brief	水手帶回的海圖上只標了三座港口。在岸邊建造船廠，讓兩艘商船下水。在世界地圖上選取未曾到過的港口，派船開闢新航路。
+mission.korea_silla_5	清海燈火
+mission.korea_silla_5.brief	滿載而歸的船隻駛入港灣，岸上燈火通明。請擊退兩次侵襲，兌現對朝廷的承諾，再用貿易所得和糧倉裡的儲糧，在廣場上舉辦慶典。
 mission.china_tang_1	運河津渡
 mission.china_tang_1.brief	在運河與大江交會之處新開一座渡口。開墾水田，填滿兩座穀倉，揚州的生計便有了著落。
 mission.china_tang_2	揚州燈火

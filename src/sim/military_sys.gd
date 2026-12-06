@@ -45,7 +45,7 @@ static func daily(w: World) -> void:
 
 static func monthly(w: World) -> void:
 	# Pay of the men under arms.
-	var men := w.troops()
+	var men := w.troops() + int(w.fleet.get("men", 0))
 	if men > 0 and not w.sandbox:
 		w.spend(men * Balance.SOLDIER_UPKEEP, "army")
 	if w.threat <= 0:
@@ -178,7 +178,8 @@ static func _train(w: World) -> void:
 		if b.paused or not b.has_road or drill <= 0.0:
 			continue
 		var have := s.n if s != null else 0
-		if have >= b.def.garrison or (s != null and s.state != Squad.State.IDLE):
+		var away := int(w.fleet.get("camps", {}).get(b.id, 0))
+		if have + away >= b.def.garrison or (s != null and s.state != Squad.State.IDLE):
 			continue
 		if w.weapons <= 0 or (not w.sandbox and w.money < Balance.SOLDIER_COST):
 			continue
@@ -188,18 +189,27 @@ static func _train(w: World) -> void:
 		b.prog = 0.0
 		w.weapons -= 1
 		w.spend(Balance.SOLDIER_COST, "army")
-		if s == null:
-			s = Squad.new()
-			s.side = 0
-			s.kind = b.unit if UnitDB.has(b.unit) else "spear"
-			s.home = b.id
-			s.post = camp_post(w, b)
-			s.x = s.post.x
-			s.y = s.post.y
-			_add_squad(w, s)
-		s.n += 1
-		s.n_max = maxi(s.n_max, s.n)
-		s.hp += float(s.unit()["hp"])
+		receive_company(w, b, 1)
+
+
+## Both new recruits and returning travellers can refill an entirely empty camp.
+static func receive_company(w: World, b: Building, count: int) -> int:
+	var s := squad_of(w, b)
+	var added := mini(count, b.def.garrison - (s.n if s != null else 0))
+	if added <= 0:
+		return 0
+	if s == null:
+		s = Squad.new()
+		s.kind = b.unit if UnitDB.has(b.unit) else "spear"
+		s.home = b.id
+		s.post = camp_post(w, b)
+		s.x = s.post.x
+		s.y = s.post.y
+		_add_squad(w, s)
+	s.n += added
+	s.n_max = maxi(s.n_max, s.n)
+	s.hp += added * float(s.unit()["hp"])
+	return added
 
 
 static func disband(w: World, s: Squad, keep_weapons: bool = false) -> void:
@@ -407,6 +417,10 @@ static func raid_goal(w: World) -> Vector2i:
 static func schedule_raid(w: World, kind: String = "", size: int = 0, eta: int = RAID_ETA) -> bool:
 	_grids(w)
 	var k := kind if kind != "" else raid_kind(w)
+	# With every lair in the home waters put down, no sea raiders come for a while.
+	if kind == "" and k == "pirate" and TradeSys.pirates_quiet(w):
+		w.raid_cd = 10
+		return false
 	var from := _landing(w, k)
 	if from.x < 0:
 		w.raid_cd = 12

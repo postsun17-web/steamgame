@@ -1,6 +1,6 @@
 class_name CampaignDB
 extends RefCounted
-## Campaign missions: three for each of the twelve stages. The first mission of every
+## Campaign missions: five at Cheonghaejin and three elsewhere. The first mission of every
 ## stage is open from the start; each later one opens when the one before it is won.
 ##
 ## A mission is a new city with its own map, purse and time limit, and a list of goals.
@@ -18,11 +18,11 @@ extends RefCounted
 ##   ["wall", n]              n sections of wall, gates and towers
 ##   ["trade", n]             n coins earned from overseas trade in all
 ##   ["ships", n]             n trade ships owned
+##   ["ports", n]             n known ports abroad, including the first three
+##   ["requests", n]          n court requests fulfilled
 ##   ["favor", n]             standing with the court of n or more
 ## `years` is the time allowed (0 = no limit); `threat` scales how hard raiders press
 ## (0 = the city is left in peace).
-
-const PER_SETTING := 3
 
 const DATA: Array[Dictionary] = [
 	# ---- Unified Silla · Cheonghaejin ---------------------------------------------------
@@ -31,7 +31,11 @@ const DATA: Array[Dictionary] = [
 	{"id": "korea_silla_2", "setting": "korea_silla", "map": "harbor", "seed": 82802, "size": 128, "money": 5000, "years": 10, "threat": 1,
 		"goals": [["pop", 300], ["tier", 3, 6], ["stock", "pottery", 40], ["repel", 1]]},
 	{"id": "korea_silla_3", "setting": "korea_silla", "map": "peninsula", "seed": 82803, "size": 128, "money": 5000, "years": 15, "threat": 2,
-		"goals": [["pop", 600], ["tier", 4, 8], ["build", "temple", 1], ["trade", 3000], ["repel", 2]]},
+		"goals": [["pop", 350], ["tier", 3, 12], ["build", "temple", 1], ["trade", 6000]]},
+	{"id": "korea_silla_4", "setting": "korea_silla", "map": "harbor", "seed": 82804, "size": 128, "money": 5400, "years": 12, "threat": 1,
+		"goals": [["ships", 2], ["ports", 5], ["trade", 9000]]},
+	{"id": "korea_silla_5", "setting": "korea_silla", "map": "island", "seed": 82805, "size": 144, "money": 6000, "years": 18, "threat": 2,
+		"goals": [["pop", 350], ["trade", 15000], ["requests", 1], ["festival", 2], ["repel", 2]]},
 
 	# ---- Tang · Yangzhou ----------------------------------------------------------------
 	{"id": "china_tang_1", "setting": "china_tang", "map": "delta", "seed": 83001, "size": 112, "money": 6000, "years": 6, "threat": 0,
@@ -124,7 +128,7 @@ const DATA: Array[Dictionary] = [
 
 const GOAL_KINDS: Array[String] = [
 	"pop", "tier", "build", "stock", "money", "sentiment", "festival", "tools",
-	"repel", "troops", "wall", "trade", "ships", "favor",
+	"repel", "troops", "wall", "trade", "ships", "favor", "ports", "requests",
 ]
 
 static var _by_id: Dictionary = {}
@@ -172,6 +176,21 @@ static func previous(id: String) -> String:
 static func next_of(id: String) -> String:
 	var nx := "%s_%d" % [get_mission(id).get("setting", ""), number(id) + 1]
 	return nx if has(nx) else ""
+
+
+## The victory screen can continue into the next era without locking free selection.
+static func following(id: String) -> String:
+	if not has(id):
+		return ""
+	var next := next_of(id)
+	if not next.is_empty():
+		return next
+	var setting: String = get_mission(id)["setting"]
+	var era := SettingDB.era_of(setting) + 1
+	if era >= SettingDB.ERAS:
+		return ""
+	var stage := SettingDB.find(SettingDB.nation_of(setting), era)
+	return str(stage["id"]) + "_1"
 
 
 static func title_key(id: String) -> String:

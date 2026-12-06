@@ -2,7 +2,8 @@ extends Node
 ## Entry point: owns the current screen (title or a running game) and the menu windows
 ## on top of it.
 
-const VERSION := "0.1.0"
+const VERSION := "0.2.0"
+const Journal = preload("res://src/ui/journal.gd")
 const BACKDROP_SEED := 20828
 
 var game: Game
@@ -157,6 +158,10 @@ func show_title() -> void:
 	buttons.append([Lang.t("title.quit"), request_quit])
 	for b in buttons:
 		var btn := UI.button(b[0], b[1])
+		if b[0] == Lang.t("title.new"):
+			btn.name = "CustomGame"
+		elif b[0] == Lang.t("title.continue"):
+			btn.name = "ContinueCity"
 		btn.custom_minimum_size.y = 42
 		btn.add_theme_font_size_override("font_size", 17)
 		v.add_child(btn)
@@ -193,6 +198,10 @@ func start_world(w: World) -> void:
 	game.saved.connect(func(_slot: String) -> void: _dirty_since_save = false)
 	w.day_passed.connect(func() -> void: _dirty_since_save = true)
 	w.mission_ended.connect(_on_mission_ended)
+	w.month_passed.connect(_award_titles)
+	w.building_added.connect(_mark_changed)
+	w.building_removed.connect(_mark_changed)
+	w.tile_changed.connect(func(_x: int, _y: int) -> void: _dirty_since_save = true)
 	w.decision_raised.connect(_show_decision)
 	game.add_child(WeatherView.new(w))
 	if not w.decision.is_empty():
@@ -223,18 +232,24 @@ func _on_mission_ended(won: bool) -> void:
 	if game == null:
 		return
 	var w := game.world
+	if w.mode == "challenge":
+		Sfx.play("win" if won else "lose")
+		var result := Journal.challenge_result(w)
+		ui.add_child(result)
+		return
 	var id := w.mission
 	var actions: Array = []
 	if won:
 		Profile.record_win(id, w.months)
 		Sfx.play("win")
-		var nx := CampaignDB.next_of(id)
+		var nx := CampaignDB.following(id)
 		actions.append([Lang.t("camp.keep"), func() -> void: pass])
 		actions.append([Lang.t("camp.to_list"), func() -> void:
 			show_title()
 			open_campaign()])
 		if nx != "":
-			actions.append([Lang.t("camp.next"), func() -> void: start_mission(nx)])
+			var next_label := Lang.t("camp.next") if CampaignDB.number(nx) > 1 else Lang.t("camp.next_era")
+			actions.append([next_label, func() -> void: start_mission(nx)])
 	else:
 		Sfx.play("lose")
 		actions.append([Lang.t("camp.keep"), func() -> void: pass])
@@ -247,6 +262,28 @@ func _on_mission_ended(won: bool) -> void:
 
 func start_new(opts: Dictionary) -> void:
 	start_world(Scenario.new_game(opts))
+	if game.world.mode == "challenge" or opts.get("guide", false):
+		open_journal()
+
+
+func _mark_changed(_building: Building) -> void:
+	_dirty_since_save = true
+
+
+func _award_titles() -> void:
+	var w := game.world
+	var unlocked: Array[String] = []
+	for id: String in Profile.HONOURS:
+		if not Profile.has_achievement(id) and Profile.qualifies(w, id) and Profile.earn(id):
+			w.log_chronicle("journal.earned", ["honour." + id])
+			unlocked.append(Lang.t("honour." + id))
+	if not unlocked.is_empty():
+		game.hud.toast(Lang.t("journal.earned", [", ".join(unlocked)]))
+
+
+func open_journal() -> void:
+	if game != null and _dialog_count() == 0:
+		ui.add_child(Journal.new(game.world))
 
 
 func load_slot(slot: String) -> void:

@@ -8,6 +8,21 @@ static var PATH := "user://profile.cfg"
 static var missions: Dictionary = {}      # mission id -> months it took (best)
 static var achievements: Dictionary = {}  # achievement id -> unix time earned
 static var _loaded: bool = false
+const HONOURS := ["town", "festival", "merchant", "estate", "court", "challenge", "silla"]
+
+
+static func qualifies(w: World, id: String) -> bool:
+	if w.sandbox:
+		return false
+	match id:
+		"town": return w.pop >= 100
+		"festival": return w.festivals >= 1
+		"merchant": return w.trade_total >= 1000
+		"estate": return MissionSys.value(w, ["tier", 6, 1]) > 0
+		"court": return w.requests_met >= 3
+		"challenge": return w.mode == "challenge" and w.mission_state == "won"
+		"silla": return is_won("korea_silla_5")
+	return false
 
 
 static func load_file() -> void:

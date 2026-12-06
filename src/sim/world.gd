@@ -53,6 +53,8 @@ var start: Vector2i = Vector2i(-1, -1)
 
 # ---- Entities -------------------------------------------------------------------------
 var buildings: Dictionary = {}       # id -> Building
+# Derived in building order, so equally distant stores keep the same tie-break on reload.
+var depots: Array[Building] = []
 var walkers: Array[Walker] = []
 var next_bid: int = 1
 var next_wid: int = 1
@@ -112,6 +114,20 @@ var officers: Array[Dictionary] = []
 var candidates: Array[Dictionary] = []
 var posts: Dictionary = {}           # post -> officer id
 var next_oid: int = 1
+
+# ---- Trade, the fleet and the court ------------------------------------------------------
+var ships: Array[Dictionary] = []    # see TradeSys
+var next_ship: int = 1
+var trade_policy: Dictionary = {}    # good -> {mode: 0 none / 1 export / 2 import, keep: units}
+var known_ports: Array = []          # port ids the city's ships have found
+var dens: Dictionary = {}            # pirate lair id -> {str: strength, quiet: months it lies low}
+var fleet: Dictionary = {}           # the expedition at sea, if any
+var voyage_log: Array = []           # [{y, m, key, args}], newest last
+var comforts: float = 0.0            # imported comforts the well-off enjoy, 0..4
+var dens_cleared: int = 0
+var request: Dictionary = {}         # what the court has asked for
+var request_cd: int = 30
+var requests_met: int = 0
 
 # Cached statistics, refreshed daily.
 var pop: int = 0
@@ -277,9 +293,8 @@ func road_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 
 func stock(good: String) -> int:
 	var n := 0
-	for b: Building in buildings.values():
-		if b.def.is_depot():
-			n += b.stored(good)
+	for b in depots:
+		n += b.stored(good)
 	return n
 
 
@@ -294,22 +309,20 @@ func food_total() -> int:
 ## Removes up to `amount` of a good from the city's storages; returns what was taken.
 func take_stock(good: String, amount: int) -> int:
 	var left := amount
-	for b: Building in buildings.values():
+	for b in depots:
 		if left <= 0:
 			break
-		if b.def.is_depot():
-			left -= b.take(good, left)
+		left -= b.take(good, left)
 	return amount - left
 
 
 ## Puts goods into any storage with room (used for start supplies and trade).
 func give_stock(good: String, amount: int) -> int:
 	var left := amount
-	for b: Building in buildings.values():
+	for b in depots:
 		if left <= 0:
 			break
-		if b.def.is_depot():
-			left -= b.add(good, left)
+		left -= b.add(good, left)
 	return amount - left
 
 
@@ -436,6 +449,15 @@ func soil_quality(b: Building) -> float:
 	return clampf(q, 0.25, 1.0)
 
 
+func _register_building(b: Building) -> void:
+	buildings[b.id] = b
+	if b.def.is_depot():
+		depots.append(b)
+	for j in b.def.size:
+		for i in b.def.size:
+			bmap[(b.y + j) * w + b.x + i] = b.id
+
+
 func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool = true) -> Building:
 	var def := BuildingDB.get_def(def_id)
 	if def == null or can_place(def, x, y) != "":
@@ -460,10 +482,7 @@ func place(def_id: String, x: int, y: int, free: bool = false, record_undo: bool
 	if def.effect == "camp":
 		b.unit = "spear"
 	mil_dirty = true
-	buildings[b.id] = b
-	for j in def.size:
-		for i in def.size:
-			bmap[(y + j) * w + x + i] = b.id
+	_register_building(b)
 	refresh_access(b)
 	layout_dirty = true
 	labor_dirty = true
@@ -554,11 +573,9 @@ func hold_festival() -> bool:
 		return false
 	spend(Balance.FESTIVAL_COST, "festival")
 	var left := Balance.FESTIVAL_FOOD
-	for b: Building in buildings.values():
+	for b in depots:
 		if left <= 0:
 			break
-		if not b.def.is_depot():
-			continue
 		for g in Goods.FOODS:
 			left -= b.take(g, left)
 	sentiment = clampf(sentiment + Balance.FESTIVAL_SENTIMENT, 0.0, 100.0)
@@ -581,15 +598,14 @@ func wall_count() -> int:
 
 ## Trade ships owned.
 func ship_count() -> int:
-	return 0
+	return TradeSys.afloat(self)
 
 
 ## Food held in storehouses (not on market shelves or in homes).
 func food_stock() -> int:
 	var n := 0
-	for b: Building in buildings.values():
-		if b.def.is_depot():
-			n += b.stored_food()
+	for b in depots:
+		n += b.stored_food()
 	return n
 
 
@@ -600,6 +616,8 @@ func remove_building(b: Building, refund: float = Balance.REFUND_RATIO) -> void:
 		for i in b.def.size:
 			bmap[(b.y + j) * w + b.x + i] = 0
 	buildings.erase(b.id)
+	if b.def.is_depot():
+		depots.erase(b)
 	mil_dirty = true
 	if b.def.effect == "camp":
 		var sq := MilitarySys.squad_of(self, b)
@@ -940,6 +958,7 @@ func _new_day() -> void:
 	MilitarySys.daily(self)
 	DisasterSys.daily(self)
 	EventSys.daily(self)
+	TradeSys.daily(self)
 	day_passed.emit()
 	if day > Balance.DAYS_PER_MONTH:
 		day = 1
@@ -955,6 +974,8 @@ func _new_day() -> void:
 		PopulationSys.monthly(self)
 		MilitarySys.monthly(self)
 		OfficerSys.monthly(self)
+		TradeSys.monthly(self)
+		CourtSys.monthly(self)
 		DisasterSys.monthly(self)
 		EventSys.monthly(self)
 		FinanceSys.monthly(self)
@@ -1025,6 +1046,9 @@ func to_dict() -> Dictionary:
 		"disaster": disaster, "disaster_cd": disaster_cd, "effects": effects,
 		"weather": weather, "weather_days": weather_days,
 		"officers": officers, "candidates": candidates, "posts": posts, "next_oid": next_oid,
+		"ships": ships, "next_ship": next_ship, "trade_policy": trade_policy, "known_ports": known_ports,
+		"dens": dens, "fleet": fleet, "voyage_log": voyage_log, "comforts": comforts,
+		"dens_cleared": dens_cleared, "request": request, "request_cd": request_cd, "requests_met": requests_met,
 		"ledger": ledger, "last_ledger": last_ledger, "history": history, "chronicle": chronicle,
 	}
 
@@ -1064,11 +1088,7 @@ static func from_dict(d: Dictionary) -> World:
 	for bd: Dictionary in d["buildings"]:
 		if not BuildingDB.has(bd["def"]):
 			continue
-		var b := Building.from_dict(bd)
-		wd.buildings[b.id] = b
-		for j in b.def.size:
-			for i in b.def.size:
-				wd.bmap[(b.y + j) * wd.w + b.x + i] = b.id
+		wd._register_building(Building.from_dict(bd))
 	for wdict: Dictionary in d.get("walkers", []):
 		wd.walkers.append(Walker.from_dict(wdict))
 	wd.next_bid = d.get("next_bid", 1)
@@ -1125,6 +1145,25 @@ static func from_dict(d: Dictionary) -> World:
 		wd.candidates.append(od as Dictionary)
 	wd.posts = d.get("posts", {})
 	wd.next_oid = d.get("next_oid", 1)
+	for sd in d.get("ships", []):
+		wd.ships.append(sd as Dictionary)
+	wd.next_ship = d.get("next_ship", 1)
+	wd.trade_policy = d.get("trade_policy", {})
+	wd.known_ports = d.get("known_ports", [])
+	wd.dens = d.get("dens", {})
+	wd.fleet = d.get("fleet", {})
+	wd.voyage_log = d.get("voyage_log", [])
+	wd.comforts = d.get("comforts", 0.0)
+	wd.dens_cleared = d.get("dens_cleared", 0)
+	wd.request = d.get("request", {})
+	wd.request_cd = d.get("request_cd", 30)
+	wd.requests_met = d.get("requests_met", 0)
+	if not d.has("ships"):
+		# Pre-chart saves have no trade data. Generate the missing chart without
+		# changing the city's next random event, and never reset a player's orders.
+		var saved_state := wd.rng.state
+		TradeSys.setup(wd)
+		wd.rng.state = saved_state
 	wd.ledger = d.get("ledger", {})
 	wd.last_ledger = d.get("last_ledger", {})
 	var hist: Array[Dictionary] = []

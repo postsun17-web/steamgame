@@ -45,6 +45,8 @@ static func new_game(opts: Dictionary) -> World:
 	w.event_cd = EventSys.FIRST_MONTHS
 	w.disaster_cd = DisasterSys.first_delay(w)
 	OfficerSys.setup(w)
+	TradeSys.setup(w)
+	w.request_cd = CourtSys.FIRST_MONTHS + w.rng.randi_range(0, 8)
 	w.log_chronicle("chron.founded", [w.city_name])
 	return w
 

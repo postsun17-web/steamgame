@@ -19,7 +19,9 @@ func _ready() -> void:
 
 func fit() -> void:
 	var vp := get_viewport_rect().size
-	ui_scale = Settings.effective_ui_scale(vp.y)
+	# Keep dialogs and HUD actions reachable when a window shrinks or moves screens.
+	var fit_scale := minf(vp.x / 1280.0, vp.y / 720.0)
+	ui_scale = minf(Settings.effective_ui_scale(vp.y), maxf(0.01, fit_scale))
 	scale = Vector2(ui_scale, ui_scale)
 	position = Vector2.ZERO
 	size = vp / ui_scale

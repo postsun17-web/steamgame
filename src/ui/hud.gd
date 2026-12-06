@@ -101,7 +101,7 @@ func _build() -> void:
 
 
 func _stat_item(parent: Node, id: String, icon_name: String, tip_key: String, min_w: float) -> void:
-	var box := UI.hbox(4)
+	var box := UI.hbox(7)
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.tooltip_text = Lang.t(tip_key)
 	var ic := Assets.icon(icon_name)
@@ -120,14 +120,17 @@ func _build_top() -> void:
 	var top := UI.panel("bar", 4)
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	root.add_child(top)
-	var h := UI.hbox(14)
+	var h := UI.hbox(12)
 	top.add_child(h)
 	var menu := UI.button(Lang.t("hud.menu"), func() -> void: game.menu_requested.emit(), 70)
 	menu.tooltip_text = "Esc"
 	h.add_child(menu)
 	_city = UI.heading(world().city_name, 18)
+	_city.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_city.custom_minimum_size.x = 90
+	_city.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_city.tooltip_text = world().city_name
 	h.add_child(_city)
-	h.add_child(UI.spacer())
 	_stat_item(h, "money", "coin", "hud.money", 70)
 	_stat_item(h, "pop", "pop", "hud.pop", 70)
 	_stat_item(h, "food", "food", "hud.food", 50)
@@ -156,7 +159,7 @@ func _build_right() -> void:
 	p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.offset_right = -6
-	p.offset_top = 50
+	p.offset_top = 61
 	root.add_child(p)
 	var v := UI.vbox(6)
 	p.add_child(v)
@@ -195,9 +198,17 @@ func _build_right() -> void:
 	var off_btn := UI.button(Lang.t("hud.officers"), open_officers)
 	off_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row3.add_child(off_btn)
+	var row4 := UI.hbox(4)
+	v.add_child(row4)
+	var trade_btn := UI.button(Lang.t("hud.trade"), open_world)
+	trade_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row4.add_child(trade_btn)
 	var graph_btn := UI.button(Lang.t("stats.graphs"), open_graphs)
 	graph_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_row3.add_child(graph_btn)
+	row4.add_child(graph_btn)
+	var journal := UI.button(Lang.t("journal.title"), func() -> void: game.get_parent().call("open_journal"))
+	journal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row4.add_child(journal)
 	_mission_btn = null
 	if world().mission != "":
 		_mission_btn = UI.button(Lang.t("hud.mission"), open_mission)
@@ -217,7 +228,7 @@ func _build_right() -> void:
 
 func _build_left() -> void:
 	_notices = UI.vbox(4)
-	_notices.position = Vector2(8, 54)
+	_notices.position = Vector2(8, 62)
 	root.add_child(_notices)
 
 
@@ -236,7 +247,7 @@ func _menu_button(caption: String, tex: Texture2D, on_press: Callable, size: Vec
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	b.custom_minimum_size = size
-	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_font_size_override("font_size", 14)
 	b.add_theme_constant_override("icon_max_width", int(size.x - 18))
 	b.clip_text = true
 	return b
@@ -244,10 +255,12 @@ func _menu_button(caption: String, tex: Texture2D, on_press: Callable, size: Vec
 
 func _build_bottom() -> void:
 	_bar = UI.panel("bar", 4)
-	_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_bar.offset_bottom = -6
 	root.add_child(_bar)
-	var h := UI.hbox(4)
+	var h := UI.hbox(5)
 	_bar.add_child(h)
 	for cat in MENU_CATS:
 		if cat != "road" and BuildingDB.in_category(cat).is_empty():
@@ -257,7 +270,9 @@ func _build_bottom() -> void:
 		b.toggle_mode = true
 		h.add_child(b)
 		_cat_btns[cat] = b
-	h.add_child(UI.spacer())
+	h.add_child(UI.gap(6))
+	h.add_child(VSeparator.new())
+	h.add_child(UI.gap(6))
 	var undo := _menu_button(Lang.t("hud.undo"), Assets.icon("undo"), game.tools.undo, Vector2(84, 66))
 	undo.tooltip_text = "Ctrl+Z"
 	h.add_child(undo)
@@ -271,8 +286,8 @@ func _build_bottom() -> void:
 
 	_sub = UI.panel("panel", 6)
 	_sub.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_sub.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_sub.offset_left = 6
+	_sub.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_sub.offset_bottom = -86
 	_sub.visible = false
 	root.add_child(_sub)
@@ -280,7 +295,7 @@ func _build_bottom() -> void:
 	_sub.add_child(v)
 	_sub_row = UI.hbox(4)
 	v.add_child(_sub_row)
-	_sub_desc = UI.text("", 420, 13, UI.DIM)
+	_sub_desc = UI.text("", 450, 14, UI.DIM)
 	v.add_child(_sub_desc)
 
 
@@ -353,6 +368,22 @@ func _toggle_cat(cat: String) -> void:
 			_add_item(Lang.t(d.name_key()), world().cost_of(d), Assets.sprite(sp), game.tools.set_build.bind(d.id), describe_def(d))
 	_sub.visible = true
 	_sub.reset_size()
+	UI.reveal(_sub)
+
+
+func _input(event: InputEvent) -> void:
+	# Right-click still dismisses a construction palette when the pointer is over
+	# its controls. Those controls consume the mouse event before Game normally sees it.
+	if game.modal or not _sub or not _sub.visible or not event is InputEventMouseButton:
+		return
+	var mb := event as InputEventMouseButton
+	if mb.button_index != MOUSE_BUTTON_RIGHT or mb.pressed:
+		return
+	var hovered := get_viewport().gui_get_hovered_control()
+	if hovered != null and (hovered == _sub or _sub.is_ancestor_of(hovered) or hovered == _bar or _bar.is_ancestor_of(hovered)):
+		game.cancel()
+		_close_sub()
+		get_viewport().set_input_as_handled()
 
 
 func _paved_icon() -> Texture2D:
@@ -425,7 +456,9 @@ func _process(delta: float) -> void:
 	if _tick >= 0.2:
 		_tick = 0.0
 		_refresh_top()
-	var bar_off := -(_bar.size.y + 4.0)
+	var bar_off := -(_bar.size.y + 12.0)
+	if _sub.visible:
+		_sub.position.x = maxf(6.0, minf(_bar.position.x, root.size.x - _sub.size.x - 6.0))
 	if absf(_sub.offset_bottom - bar_off) > 0.5:
 		_sub.offset_bottom = bar_off
 		_sel.offset_bottom = bar_off
@@ -528,11 +561,15 @@ func _on_notice(kind: String, key: String, args: Array, tile: Vector2i) -> void:
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_stylebox_override("normal", Assets.box("tip", 4))
-	b.add_theme_stylebox_override("hover", Assets.box("tip", 4))
-	b.add_theme_stylebox_override("pressed", Assets.box("tip", 4))
 	b.add_theme_font_size_override("font_size", 14)
 	var col: Color = KIND_COLOR.get(kind, UI.PAPER)
+	var flag := UI.surface(UI.lacquer().darkened(0.2), col, 7, 12)
+	flag.set_border_width_all(0)
+	flag.border_width_left = 3
+	b.add_theme_stylebox_override("normal", flag)
+	if tile.x < 0:
+		b.add_theme_stylebox_override("hover", flag)
+		b.add_theme_stylebox_override("pressed", flag)
 	b.add_theme_color_override("font_color", col)
 	b.add_theme_color_override("font_hover_color", col.lightened(0.3))
 	b.set_meta("ttl", NOTICE_SECONDS)
@@ -554,10 +591,23 @@ func _on_notice(kind: String, key: String, args: Array, tile: Vector2i) -> void:
 
 func show_selection() -> void:
 	_refresh_selection()
+	if _sel.visible:
+		UI.reveal(_sel)
 
 
 func _line(text: String, color: Color = UI.PAPER, size: int = 14) -> void:
-	_sel_body.add_child(UI.text(text, 300, size, color))
+	var label := UI.text(text, 300, maxi(14, size), color)
+	if color == UI.YELLOW or color == UI.RED:
+		var strip := PanelContainer.new()
+		var style := UI.surface(UI.lacquer().darkened(0.32), color, 5, 8)
+		style.set_border_width_all(0)
+		style.border_width_left = 2
+		strip.add_theme_stylebox_override("panel", style)
+		label.custom_minimum_size.x = 284
+		strip.add_child(label)
+		_sel_body.add_child(strip)
+	else:
+		_sel_body.add_child(label)
 
 
 func _refresh_selection() -> void:
@@ -592,14 +642,15 @@ func _head(title: String, tex: Texture2D) -> void:
 	var h := UI.hbox(8)
 	_sel_body.add_child(h)
 	if tex != null:
-		h.add_child(UI.icon_rect(tex, Vector2(44, 44)))
-	var name_l := UI.heading(title, 17)
+		h.add_child(UI.icon_rect(tex, Vector2(60, 48)))
+	var name_l := UI.heading(title, 18)
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(name_l)
 	var x := UI.button("×", game.clear_selection)
 	x.custom_minimum_size = Vector2(28, 24)
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(x)
+	_sel_body.add_child(HSeparator.new())
 
 
 func _fill_building(b: Building) -> void:
@@ -619,6 +670,7 @@ func _fill_building(b: Building) -> void:
 	if d.is_house():
 		var cap := HousingDB.cap(maxi(1, b.tier))
 		_line(Lang.t("info.residents", [b.pop, cap]))
+		_sel_body.add_child(UI.meter(float(b.pop) / maxi(1, cap)))
 		if b.pop > 0:
 			var months := float(b.stored_food()) / maxf(1.0, b.pop * Balance.FOOD_PER_PERSON_MONTH)
 			_line(Lang.t("info.larder", [b.stored_food(), "%.1f" % months]), UI.RED if months < 0.3 else UI.PAPER)
@@ -647,8 +699,10 @@ func _fill_building(b: Building) -> void:
 	else:
 		if d.workers > 0:
 			_line(Lang.t("info.workers", [b.staff, d.workers]), UI.YELLOW if b.staff < d.workers else UI.PAPER)
+			_sel_body.add_child(UI.meter(b.staff_ratio(), UI.GOLD if b.staff < d.workers else UI.GREEN))
 		if d.farm != "":
 			_line(Lang.t("info.crop", [int(b.grow * 100.0), int(w.soil_quality(b) * 100.0)]))
+			_sel_body.add_child(UI.meter(b.grow, UI.GREEN))
 			if w.effects.has("drought") and not w.irrigated(b):
 				_line(Lang.t("info.drought"), UI.YELLOW, 13)
 			var months: Array[String] = []
@@ -662,6 +716,7 @@ func _fill_building(b: Building) -> void:
 				_line(Lang.t("info.irrigated"), UI.GREEN, 13)
 		elif d.produce != "" and d.cycle_days > 0:
 			_line(Lang.t("info.producing", [Goods.name_key(d.produce), int(b.prog * 100.0)]))
+			_sel_body.add_child(UI.meter(b.prog, UI.GREEN))
 			if d.consume != "":
 				_line(Lang.t("info.input", [Goods.name_key(d.consume), b.in_stock, d.consume_n]),
 					UI.YELLOW if b.in_stock < d.consume_n else UI.PAPER)
@@ -670,6 +725,8 @@ func _fill_building(b: Building) -> void:
 				UI.RED if b.closed else UI.DIM, 13)
 		if d.effect == "canal":
 			_line(Lang.t("info.canal_flow" if b.stage > 0 else "info.canal_dry"), UI.GREEN if b.stage > 0 else UI.YELLOW)
+		if d.effect == "shipyard" or d.effect == "tradepost" or d.id == "dock":
+			_fill_port(b)
 		if d.effect == "camp":
 			_fill_camp(b)
 		if d.effect == "tower" and b.staff <= 0:
@@ -719,10 +776,12 @@ func _fill_building(b: Building) -> void:
 			w.building_changed.emit(b)
 			_refresh_selection()))
 	if not d.unique:
-		row.add_child(UI.button(Lang.t("info.demolish"), func() -> void:
+		var demolish := UI.button(Lang.t("info.demolish"), func() -> void:
 			w.demolish(b.x, b.y)
 			Sfx.play("demolish")
-			game.clear_selection()))
+			game.clear_selection())
+		demolish.add_theme_color_override("font_color", UI.RED)
+		row.add_child(demolish)
 
 
 func _fill_walker(wk: Walker) -> void:
@@ -839,9 +898,13 @@ func close_top_window() -> bool:
 	return false
 
 
-func _kv(grid: GridContainer, key: String, value: String, color: Color = UI.PAPER) -> void:
-	grid.add_child(UI.label(key, 14, UI.DIM))
-	var v := UI.label(value, 14, color)
+func _kv(grid: GridContainer, key: String, value: String, color: Color = UI.PAPER, strong: bool = false) -> void:
+	var k := UI.label(key, 15 if strong else 14, UI.PAPER if strong else UI.DIM)
+	grid.add_child(k)
+	var v := UI.label(value, 15, color)
+	if strong:
+		k.add_theme_font_override("font", UI.font_bold)
+		v.add_theme_font_override("font", UI.font_bold)
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(v)
@@ -849,18 +912,19 @@ func _kv(grid: GridContainer, key: String, value: String, color: Color = UI.PAPE
 
 func open_stats() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("stats.title"), Vector2(640, 0), false)
-	# Two columns so the window stays within a 720p screen: people on the left, stock on the right.
+	var d := Dialog.new(Lang.t("stats.title"), Vector2(840, 0), false)
 	var cols := UI.hbox(18)
 	d.body.add_child(cols)
-	var grid := _stat_grid(cols)
-	cols.add_child(VSeparator.new())
-	var goods := _stat_grid(cols)
+	var grid := _report_column(cols, Lang.t("cat.housing"), 275)
+	var services := _report_column(cols, Lang.t("cat.public"), 210)
+	services.columns = 3
+	var goods := _report_column(cols, Lang.t("stats.stock"), 190)
 	_open_window(d, func() -> void:
 		var w := world()
 		UI.clear(grid)
+		UI.clear(services)
 		UI.clear(goods)
-		_kv(grid, Lang.t("stats.pop"), "%s / %s" % [Lang.num(w.pop), Lang.num(w.housing_cap)])
+		_kv(grid, Lang.t("stats.pop"), "%s / %s" % [Lang.num(w.pop), Lang.num(maxi(w.pop, w.housing_cap))], UI.PAPER, true)
 		var tiers := {}
 		for b: Building in w.buildings.values():
 			if b.def.is_house():
@@ -868,18 +932,26 @@ func open_stats() -> void:
 		for t in range(HousingDB.MAX_TIER, -1, -1):
 			if tiers.has(t):
 				_kv(grid, "  " + Lang.t(HousingDB.tier(t)["key"]), Lang.num(tiers[t]))
+		grid.add_child(HSeparator.new())
+		grid.add_child(HSeparator.new())
 		_kv(grid, Lang.t("stats.workforce"), Lang.num(w.workforce))
 		_kv(grid, Lang.t("stats.employed"), "%s / %s" % [Lang.num(w.employed), Lang.num(w.jobs)],
 			UI.YELLOW if w.jobs > w.workforce else UI.PAPER)
 		var idle := maxi(0, w.workforce - w.employed)
 		_kv(grid, Lang.t("stats.unemployed"), Lang.num(idle), UI.YELLOW if w.workforce > 0 and idle * 100 / maxi(1, w.workforce) > 15 else UI.PAPER)
-		_kv(grid, Lang.t("stats.mood"), str(int(w.sentiment)))
+		_kv(grid, Lang.t("stats.mood"), str(int(w.sentiment)), UI.RED if w.sentiment < 35 else UI.PAPER, true)
 		var cov := FinanceSys.coverage(w)
 		for s: String in MenuData.STAT_SERVICES:
-			if cov.has(s) or s == "water":
-				_kv(grid, "  " + Lang.t("svc." + s), "%d%%" % int(float(cov.get(s, 0.0)) * 100.0))
-		goods.add_child(UI.label(Lang.t("stats.stock"), 14, UI.GOLD))
-		goods.add_child(Control.new())
+			var fraction := float(cov.get(s, 0.0))
+			services.add_child(UI.label(Lang.t("svc." + s), 14, UI.DIM))
+			var bar := UI.meter(fraction, UI.GREEN)
+			bar.custom_minimum_size.x = 50
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			services.add_child(bar)
+			var pct := UI.label("%d%%" % roundi(fraction * 100.0), 14, UI.PAPER if fraction > 0 else UI.DIM)
+			pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			services.add_child(pct)
 		if w.tools > 0:
 			_kv(goods, "  " + Lang.t("good.tools"), Lang.num(w.tools))
 		if w.materials > 0:
@@ -892,7 +964,24 @@ func open_stats() -> void:
 					if b.def.store_food > 0:
 						n += b.stored(g)
 			if n > 0:
-				_kv(goods, "  " + Lang.t(Goods.name_key(g)), Lang.num(n)))
+				_kv(goods, Lang.t(Goods.name_key(g)), Lang.num(n))
+		if goods.get_child_count() == 0:
+			goods.add_child(UI.label(Lang.t("info.nothing"), 14, UI.DIM)))
+
+
+func _report_column(parent: HBoxContainer, title: String, width: float) -> GridContainer:
+	if parent.get_child_count() > 0:
+		parent.add_child(VSeparator.new())
+	var section := UI.vbox(8)
+	section.custom_minimum_size.x = width
+	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(section)
+	section.add_child(UI.heading(title, 16))
+	section.add_child(HSeparator.new())
+	var grid := _stat_grid(section)
+	grid.add_theme_constant_override("v_separation", 7)
+	grid.add_theme_constant_override("h_separation", 12)
+	return grid
 
 
 func _stat_grid(parent: Node) -> GridContainer:
@@ -923,6 +1012,7 @@ func _step_row(parent: Node, caption: String, value: Label, change: Callable, re
 	var plus := UI.button("+", func() -> void:
 		change.call(1)
 		refresh.call())
+	plus.name = "TaxIncrease" if caption == Lang.t("fin.tax_rate") else "WageIncrease"
 	plus.custom_minimum_size = Vector2(32, 26)
 	row.add_child(plus)
 
@@ -933,7 +1023,16 @@ func _signed(v: int) -> String:
 
 func open_finance() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("fin.title"), Vector2(440, 0), false)
+	var d := Dialog.new(Lang.t("fin.title"), Vector2(780, 0), false)
+	var cols := UI.hbox(20)
+	d.body.add_child(cols)
+	var policy := UI.vbox(10)
+	policy.custom_minimum_size.x = 335
+	cols.add_child(policy)
+	cols.add_child(VSeparator.new())
+	var report := UI.vbox(10)
+	report.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(report)
 	var tax_l := UI.label("", 15)
 	var wage_l := UI.label("", 15)
 	var loan_l := UI.label("", 14)
@@ -957,7 +1056,7 @@ func open_finance() -> void:
 		borrow.disabled = not w.can_borrow()
 		repay.disabled = w.loan <= 0 or w.money < Balance.LOAN_UNIT
 		UI.clear(grid)
-		_kv(grid, Lang.t("fin.treasury"), Lang.t("unit.coins", [w.money]), UI.RED if w.money < 0 else UI.GOLD)
+		_kv(grid, Lang.t("fin.treasury"), Lang.t("unit.coins", [Lang.num(w.money)]), UI.RED if w.money < 0 else UI.GOLD, true)
 		var book: Dictionary = w.last_ledger
 		if period.selected == 1:
 			book = w.ledger
@@ -973,19 +1072,21 @@ func open_finance() -> void:
 				spending += v
 			if v != 0 or cat == "tax" or cat == "wage" or cat == "upkeep":
 				_kv(grid, Lang.t("fin.cat." + cat), _signed(v), UI.GREEN if v > 0 else (UI.RED if v < 0 else UI.PAPER))
+		grid.add_child(HSeparator.new())
+		grid.add_child(HSeparator.new())
 		_kv(grid, Lang.t("fin.income"), _signed(income), UI.GREEN)
 		_kv(grid, Lang.t("fin.spending"), _signed(spending), UI.RED if spending < 0 else UI.PAPER)
 		var total := income + spending
-		_kv(grid, Lang.t("fin.balance"), _signed(total), UI.GREEN if total >= 0 else UI.RED)
-	_step_row(d.body, Lang.t("fin.tax_rate"), tax_l, func(dv: int) -> void:
+		_kv(grid, Lang.t("fin.balance"), _signed(total), UI.GREEN if total >= 0 else UI.RED, true)
+	_step_row(policy, Lang.t("fin.tax_rate"), tax_l, func(dv: int) -> void:
 		world().tax_rate = clampi(world().tax_rate + dv, Balance.TAX_MIN, Balance.TAX_MAX), refresh)
-	_step_row(d.body, Lang.t("fin.wage"), wage_l, func(dv: int) -> void:
+	_step_row(policy, Lang.t("fin.wage"), wage_l, func(dv: int) -> void:
 		world().wage = clampi(world().wage + dv, 4, 30), refresh)
-	d.body.add_child(UI.text(Lang.t("fin.hint"), 420, 13, UI.DIM))
-	d.body.add_child(HSeparator.new())
-	d.body.add_child(loan_l)
+	policy.add_child(UI.text(Lang.t("fin.hint"), 330, 14, UI.DIM))
+	policy.add_child(HSeparator.new())
+	policy.add_child(loan_l)
 	var loan_row := UI.hbox(8)
-	d.body.add_child(loan_row)
+	policy.add_child(loan_row)
 	borrow.pressed.connect(func() -> void:
 		if world().take_loan():
 			Sfx.play("coin")
@@ -994,14 +1095,15 @@ func open_finance() -> void:
 		if world().repay_loan():
 			Sfx.play("coin")
 		refresh.call())
+	borrow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	repay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	loan_row.add_child(borrow)
 	loan_row.add_child(repay)
-	d.body.add_child(HSeparator.new())
 	period.item_selected.connect(func(_i: int) -> void:
 		Sfx.play("click")
 		refresh.call())
-	d.body.add_child(period)
-	d.body.add_child(grid)
+	report.add_child(period)
+	report.add_child(grid)
 	_open_window(d, refresh)
 
 
@@ -1009,23 +1111,26 @@ func open_finance() -> void:
 func open_mission() -> void:
 	close_top_window()
 	var w := world()
-	var d := Dialog.new(Lang.t(CampaignDB.title_key(w.mission)), Vector2(470, 0), false)
-	d.body.add_child(UI.text(Lang.t(CampaignDB.brief_key(w.mission)), 450, 13, UI.DIM))
+	var d := Dialog.new(Lang.t(CampaignDB.title_key(w.mission)), Vector2(520, 0), false)
+	d.body.add_child(UI.text(Lang.t(CampaignDB.brief_key(w.mission)), 470, 15, UI.DIM))
 	d.body.add_child(HSeparator.new())
-	var list := UI.vbox(4)
+	var list := UI.vbox(8)
 	d.body.add_child(list)
 	var left := UI.label("", 14, UI.GOLD)
 	d.body.add_child(left)
 	_open_window(d, func() -> void:
 		UI.clear(list)
 		for g: Array in MissionSys.goals(w):
-			var ok := MissionSys.met(w, g)
+			var current := MissionSys.value(w, g)
+			var target := MissionSys.target(g)
+			var ok := current >= target
 			var row := UI.hbox(8)
 			list.add_child(row)
 			var name_l := UI.label(("● " if ok else "○ ") + Screens.goal_text(g), 14, UI.GREEN if ok else UI.PAPER)
 			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(name_l)
-			row.add_child(UI.label(Lang.t("camp.count", [MissionSys.value(w, g), MissionSys.target(g)]), 14, UI.GREEN if ok else UI.DIM))
+			row.add_child(UI.label(Lang.t("camp.count", [current, target]), 15, UI.GREEN if ok else UI.PAPER))
+			list.add_child(UI.meter(float(current) / maxi(1, target), UI.GREEN if ok else UI.GOLD))
 		if w.mission_state == "won":
 			left.text = Lang.t("camp.result.won")
 		elif w.mission_state == "lost":
@@ -1308,15 +1413,16 @@ func _stats_row(o: Dictionary) -> HBoxContainer:
 func _officer_card(o: Dictionary, hired: bool, changed: Callable) -> Control:
 	var w := world()
 	var card := UI.panel("tip", 6)
-	var h := UI.hbox(8)
+	var h := UI.hbox(14)
 	card.add_child(h)
-	h.add_child(_portrait(o, Vector2(56, 64)))
-	var v := UI.vbox(2)
+	h.add_child(_portrait(o, Vector2(64, 72)))
+	var v := UI.vbox(5)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
 	var top := UI.hbox(8)
 	v.add_child(top)
-	top.add_child(UI.label(_officer_name(o), 15, UI.PAPER))
+	top.add_child(UI.heading(_officer_name(o), 16))
 	top.add_child(UI.label(Lang.t("off.age", [int(o["age"])]), 13, UI.DIM))
 	top.add_child(UI.label(Lang.t("off.salary", [int(o["salary"])]), 13, UI.DIM))
 	if hired:
@@ -1355,7 +1461,9 @@ func _officer_card(o: Dictionary, hired: bool, changed: Callable) -> Control:
 				Sfx.play("error")
 			changed.call())
 		hb.disabled = w.officers.size() >= OfficerSys.MAX_OFFICERS or (not w.sandbox and w.money < OfficerSys.sign_cost(o))
-		row.add_child(hb)
+		hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.custom_minimum_size = Vector2(96, 38)
+		h.add_child(hb)
 	return card
 
 
@@ -1375,7 +1483,10 @@ func open_officers() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(right)
 	var state := {"sig": ""}
-	var rebuild_ref: Array[Callable] = [Callable()]
+	var changed := func() -> void:
+		state["sig"] = ""
+		if _window_refresh.has(d):
+			(_window_refresh[d] as Callable).call()
 	var rebuild := func() -> void:
 		var w := world()
 		UI.clear(left)
@@ -1400,15 +1511,14 @@ func open_officers() -> void:
 		if w.officers.is_empty():
 			right.add_child(UI.text(Lang.t("off.none"), 560, 13, UI.DIM))
 		for o in w.officers:
-			right.add_child(_officer_card(o, true, rebuild_ref[0]))
+			right.add_child(_officer_card(o, true, changed))
 		right.add_child(UI.heading(Lang.t("off.candidates"), 15))
 		if w.candidates.is_empty():
 			right.add_child(UI.text(Lang.t("off.no_candidates"), 560, 13, UI.DIM))
 		if w.officers.size() >= OfficerSys.MAX_OFFICERS:
 			right.add_child(UI.text(Lang.t("off.full", [OfficerSys.MAX_OFFICERS]), 560, 13, UI.YELLOW))
 		for o in w.candidates:
-			right.add_child(_officer_card(o, false, rebuild_ref[0]))
-	rebuild_ref[0] = rebuild
+			right.add_child(_officer_card(o, false, changed))
 	# Rebuilt only when something changed, so an open drop-down is not torn away.
 	_open_window(d, func() -> void:
 		var w := world()
@@ -1455,3 +1565,40 @@ func open_graphs() -> void:
 			for k in range(from, hist.size()):
 				vals.append(float(hist[k].get(str(series[i][0]), 0)))
 			graphs[i].set_values(vals, Lang.date(int(a["y"]), int(a["m"])), Lang.date(int(b["y"]), int(b["m"]))))
+
+
+# =======================================================================================
+# The harbour and the world chart
+# =======================================================================================
+
+func open_world(tab: String = "") -> void:
+	for d in _windows:
+		if d is WorldWindow and is_instance_valid(d):
+			if tab != "":
+				(d as WorldWindow).show_tab(tab)
+			return
+	var win := WorldWindow.new(world())
+	if tab != "":
+		win.tab = tab
+	_open_window(win, win.refresh)
+
+
+func _fill_port(b: Building) -> void:
+	var w := world()
+	match b.def.effect:
+		"shipyard":
+			var on_slip := 0
+			for s in w.ships:
+				if str(s["state"]) == "build":
+					on_slip += 1
+					_line(Lang.t("world.st.build", [int(s["t"]), int(s["days"])]), UI.GOLD, 13)
+			if on_slip == 0:
+				_line(Lang.t("port.yard_idle"), UI.DIM, 13)
+			_line(Lang.t("world.berths", [w.ships.size(), TradeSys.berths(w)]), UI.DIM, 13)
+			_sel_body.add_child(UI.button(Lang.t("port.open_ships"), func() -> void: open_world("ships")))
+		"tradepost":
+			_line(Lang.t("port.office_info", [int(TradeSys.VISITOR_UNITS * b.staff_ratio())]), UI.DIM, 13)
+			_sel_body.add_child(UI.button(Lang.t("port.open_goods"), func() -> void: open_world("goods")))
+		_:
+			_line(Lang.t("world.berths", [w.ships.size(), TradeSys.berths(w)]), UI.DIM, 13)
+			_sel_body.add_child(UI.button(Lang.t("port.open_chart"), func() -> void: open_world()))

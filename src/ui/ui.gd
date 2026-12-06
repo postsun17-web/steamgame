@@ -8,8 +8,8 @@ const TEAL := Color("#123a40")
 const TEAL_LIGHT := Color("#1d565c")
 const GOLD := Color("#e2c069")
 const GOLD_DIM := Color("#a8883f")
-const PAPER := Color("#f1e8d2")
-const DIM := Color("#a7bbb2")
+const PAPER := Color("#fbf2da")
+const DIM := Color("#bdc9bf")
 const RED := Color("#f08a72")
 const GREEN := Color("#9ad68c")
 const YELLOW := Color("#f0d070")
@@ -69,25 +69,34 @@ static func build_theme() -> Theme:
 	t.default_font_size = 15
 
 	t.set_color("font_color", "Label", PAPER)
-	t.set_color("font_shadow_color", "Label", Color(0, 0, 0, 0.55))
-	t.set_constant("shadow_offset_x", "Label", 1)
-	t.set_constant("shadow_offset_y", "Label", 1)
+	t.set_constant("line_spacing", "Label", 3)
 
 	t.set_stylebox("panel", "PanelContainer", Assets.box("panel", 6))
 	t.set_stylebox("panel", "Panel", Assets.box("panel", 6))
 
+	# Reserve brass for the active tool. A quiet rim keeps adjacent controls distinct.
+	var base := lacquer()
+	var idle := surface(base.lightened(0.085), Color(PAPER, 0.21))
+	var hover := surface(base.lightened(0.16), Color(GOLD, 0.9))
+	var active := surface(base.darkened(0.25), GOLD_DIM)
+	active.border_width_bottom = 3
+	var disabled := surface(base.darkened(0.12), Color(PAPER, 0.09))
+	var focus := surface(Color.TRANSPARENT, GOLD)
+	focus.draw_center = false
 	for cls in ["Button", "OptionButton", "MenuButton"]:
-		t.set_stylebox("normal", cls, Assets.box("btn", 4))
-		t.set_stylebox("hover", cls, Assets.box("btn_hover", 4))
-		t.set_stylebox("pressed", cls, Assets.box("btn_down", 4))
-		t.set_stylebox("disabled", cls, Assets.box("btn_off", 4))
-		t.set_stylebox("focus", cls, StyleBoxEmpty.new())
+		t.set_stylebox("normal", cls, idle)
+		t.set_stylebox("hover", cls, hover)
+		t.set_stylebox("pressed", cls, active)
+		t.set_stylebox("hover_pressed", cls, active)
+		t.set_stylebox("disabled", cls, disabled)
+		t.set_stylebox("focus", cls, focus)
 		t.set_color("font_color", cls, PAPER)
 		t.set_color("font_hover_color", cls, Color.WHITE)
 		t.set_color("font_pressed_color", cls, GOLD)
 		t.set_color("font_hover_pressed_color", cls, GOLD)
 		t.set_color("font_focus_color", cls, PAPER)
-		t.set_color("font_disabled_color", cls, Color(0.62, 0.62, 0.58, 0.8))
+		t.set_color("font_disabled_color", cls, Color("#919c97"))
+		t.set_color("icon_disabled_color", cls, Color(1, 1, 1, 0.45))
 		t.set_color("icon_normal_color", cls, Color.WHITE)
 		t.set_constant("h_separation", cls, 6)
 
@@ -103,7 +112,7 @@ static func build_theme() -> Theme:
 	t.set_font_size("font_size", "TooltipLabel", 14)
 
 	t.set_stylebox("panel", "PopupMenu", Assets.box("tip", 4))
-	t.set_stylebox("hover", "PopupMenu", _flat(TEAL_LIGHT))
+	t.set_stylebox("hover", "PopupMenu", hover)
 	t.set_color("font_color", "PopupMenu", PAPER)
 	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
 	t.set_constant("v_separation", "PopupMenu", 8)
@@ -113,10 +122,10 @@ static func build_theme() -> Theme:
 	t.set_stylebox("grabber_area_highlight", "HSlider", _flat(GOLD, 3, 3))
 
 	t.set_stylebox("panel", "ScrollContainer", StyleBoxEmpty.new())
-	t.set_stylebox("scroll", "VScrollBar", _flat(Color(0.03, 0.1, 0.11, 0.7), 4, 0))
-	t.set_stylebox("grabber", "VScrollBar", _flat(GOLD_DIM, 4, 0))
-	t.set_stylebox("grabber_highlight", "VScrollBar", _flat(GOLD, 4, 0))
-	t.set_stylebox("grabber_pressed", "VScrollBar", _flat(GOLD, 4, 0))
+	t.set_stylebox("scroll", "VScrollBar", _flat(Color(0.03, 0.1, 0.11, 0.7), 4, 5))
+	t.set_stylebox("grabber", "VScrollBar", _flat(GOLD_DIM, 4, 5))
+	t.set_stylebox("grabber_highlight", "VScrollBar", _flat(GOLD, 4, 5))
+	t.set_stylebox("grabber_pressed", "VScrollBar", _flat(GOLD, 4, 5))
 
 	t.set_color("font_color", "CheckBox", PAPER)
 	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
@@ -128,9 +137,13 @@ static func build_theme() -> Theme:
 
 	t.set_constant("separation", "HSeparator", 8)
 	var line := StyleBoxLine.new()
-	line.color = Color(GOLD_DIM, 0.6)
+	line.color = Color(GOLD, 0.34)
 	line.thickness = 1
 	t.set_stylebox("separator", "HSeparator", line)
+	var vertical := StyleBoxLine.new()
+	vertical.vertical = true
+	vertical.color = Color(GOLD, 0.25)
+	t.set_stylebox("separator", "VSeparator", vertical)
 	theme = t
 	return t
 
@@ -144,6 +157,47 @@ static func _flat(c: Color, margin_v: float = 2, margin_h: float = 6) -> StyleBo
 	sb.content_margin_left = margin_h
 	sb.content_margin_right = margin_h
 	return sb
+
+
+## The same family of ink colours as the three pixel-art frames.
+static func lacquer() -> Color:
+	match Assets.skin:
+		"china":
+			return Color("#36191a")
+		"japan":
+			return Color("#16223b")
+	return Color("#0d3034")
+
+
+static func surface(fill: Color, rim: Color, pad_v: float = 6, pad_h: float = 9) -> StyleBoxFlat:
+	var box := _flat(fill, pad_v, pad_h)
+	box.set_corner_radius_all(0)
+	box.set_border_width_all(1)
+	box.border_color = rim
+	return box
+
+
+## Narrow inlaid bar for quantities that already have a text label.
+static func meter(fraction: float, tint: Color = GOLD) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.show_percentage = false
+	bar.custom_minimum_size.y = 4
+	bar.max_value = 1.0
+	bar.step = 0.001
+	bar.value = clampf(fraction, 0.0, 1.0)
+	bar.add_theme_stylebox_override("background", _flat(Color(PAPER, 0.13), 0, 0))
+	bar.add_theme_stylebox_override("fill", _flat(tint, 0, 0))
+	return bar
+
+
+static func reveal(control: Control) -> void:
+	# Let automated captures see the resting state even on high-refresh displays.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--autoplay="):
+			return
+	control.modulate.a = 0.75
+	control.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT).tween_property(control, "modulate:a", 1.0, 0.12)
 
 
 # =======================================================================================
@@ -199,7 +253,12 @@ static func icon_rect(tex: Texture2D, size: Vector2, smooth: bool = false) -> Te
 
 static func panel(style: String = "panel", pad: float = 6.0) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Assets.box(style, pad))
+	if style == "lining":
+		p.add_theme_stylebox_override("panel", _flat(lacquer(), pad, pad))
+	elif style == "tip":
+		p.add_theme_stylebox_override("panel", surface(lacquer().darkened(0.22), Color(GOLD, 0.4), pad + 4, pad + 6))
+	else:
+		p.add_theme_stylebox_override("panel", Assets.box(style, pad))
 	return p
 
 

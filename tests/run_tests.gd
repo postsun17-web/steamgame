@@ -9,6 +9,7 @@ var _checks := 0
 func _init() -> void:
 	var t0 := Time.get_ticks_msec()
 	_test_new_game()
+	_test_progress()
 	_test_construction()
 	_test_run_years()
 	_test_save_roundtrip()
@@ -55,6 +56,25 @@ func _count(w: World, def_id: String) -> int:
 func _run(w: World, ticks: int) -> void:
 	for i in ticks:
 		w.step()
+
+
+func _test_progress() -> void:
+	var w := Scenario.new_game({"mode": "challenge", "seed": 828})
+	check(MissionSys.months_left(w) == 60 and w.money == 2000, "five-year challenge begins")
+	w.months = 60
+	MissionSys.monthly(w)
+	check(w.mission_state == "lost", "deadline applies to challenge")
+	w = World.from_dict(w.to_dict())
+	w.pop = 100
+	w.sentiment = 65
+	MissionSys.monthly(w)
+	check(w.mission_state == "lost", "lost challenge stays closed after save")
+	w.mission_state = ""
+	MissionSys.monthly(w)
+	check(w.mission_state == "won", "all goals on last month count")
+	check(Profile.qualifies(w, "challenge"), "win unlocks challenge title")
+	w.sandbox = true
+	check(not Profile.qualifies(w, "town"), "sandbox cannot unlock titles")
 
 
 func _test_new_game() -> void:
@@ -312,7 +332,7 @@ func _test_i18n() -> void:
 		if not lang.call("has", k):
 			missing.append("%s (%s)" % [k, used[k]])
 	check(missing.is_empty(), "keys used by the game but missing from i18n: %s" % ", ".join(missing))
-	for l in ["ko", "en"]:
+	for l in ["ko", "en", "ja", "zh_CN", "zh_TW"]:
 		var gaps: Array = lang.call("missing", l)
 		check(gaps.is_empty(), "%s lacks: %s" % [l, ", ".join(gaps)])
 	check((lang.get("available") as Array).has("ko") and (lang.get("available") as Array).has("en"), "ko and en are offered")
@@ -419,6 +439,12 @@ func _test_storage_rules() -> void:
 	check(WalkerSys.nearest_storage(w, Vector2i(30, 20), ["rice"], false) == gran, "rice is fetched from the granary")
 	check(w.stock("rice") == 10 and w.stock("fish") == 10 and w.stock("wood") == 5, "city stock counts storehouses")
 	check(w.take_stock("wood", 9) == 5 and w.stock("wood") == 0, "take_stock gives what there is")
+	check(w.depots == [gran, fs, wh], "depot order excludes shop shelves")
+	var back := World.from_dict(w.to_dict())
+	check(back.depots.size() == 3 and back.stock("rice") == 10, "load rebuilds the depot index")
+	back.destroy(back.buildings[gran.id])
+	check(back.stock("rice") == 0 and WalkerSys.nearest_storage(back, Vector2i(30, 20), ["rice"], false) == null,
+		"destroyed stores no longer supply stock or buyers")
 
 
 func _test_workshops() -> void:
@@ -554,9 +580,16 @@ func _test_manor() -> void:
 	_days(w, 10)
 	check(m.tier == 5, "a manor with culture, books, pottery and varied food becomes a mansion (tier %d)" % m.tier)
 	check(m.pop <= HousingDB.cap(5), "mansion population within its capacity")
+	w.comforts = 2.0
+	HousingSys._evolve(w, m)
+	check(m.tier == 6, "imported comforts unlock the sixth tier")
+	var restored := World.from_dict(w.to_dict())
+	check(restored.building_at(m.x, m.y).tier == 6 and restored.comforts == 2.0, "trade estate survives a save")
+	w.comforts = 0.0
+	check(HousingSys.target_tier(w, m) == 5, "losing imports removes top tier eligibility")
 	# Without services it sinks back and finally breaks up into four houses again.
 	m.svc.clear()
-	_days(w, Balance.DEVOLVE_GRACE_DAYS * 2 + 12)
+	_days(w, Balance.DEVOLVE_GRACE_DAYS * 3 + 18)
 	check(_count(w, "manor") == 0 and _count(w, "house") == 4, "a neglected manor splits into four houses (%d manors, %d houses)" % [_count(w, "manor"), _count(w, "house")])
 	var people := 0
 	for b: Building in w.buildings.values():
@@ -772,10 +805,12 @@ func _test_settings() -> void:
 	check(Names.simplify("張寶") == "张宝", "names are simplified for zh_CN")
 
 
-## Campaign: three missions for each stage, all of them playable, won and lost properly.
+## Campaign: Cheonghaejin has five chapters; the other stages have three.
 func _test_campaign() -> void:
 	print("campaign")
-	check(CampaignDB.DATA.size() == SettingDB.ids().size() * CampaignDB.PER_SETTING, "three missions for each of the twelve stages")
+	check(CampaignDB.DATA.size() == 38, "thirty-eight campaign missions")
+	check(CampaignDB.following("korea_silla_5") == "korea_goryeo_1", "Silla continues into Goryeo")
+	check(CampaignDB.following("japan_edo_3") == "", "final era ends the campaign")
 	var seen := {}
 	for m in CampaignDB.DATA:
 		var id: String = m["id"]
@@ -799,10 +834,12 @@ func _test_campaign() -> void:
 			check(str(d[0]) == "goal." + kind and (d[1] as Array).size() >= 1, "%s: goal %s can be described" % [id, kind])
 	for sid in SettingDB.ids():
 		var list := CampaignDB.of_setting(sid)
-		check(list.size() == CampaignDB.PER_SETTING, "%s has its missions" % sid)
+		check(list.size() == (5 if sid == "korea_silla" else 3), "%s has its missions" % sid)
 		check(int(list[0]["threat"]) == 0, "%s: the first mission is left in peace" % sid)
-		check(CampaignDB.previous(list[0]["id"]) == "" and CampaignDB.previous(list[1]["id"]) == list[0]["id"], "%s: missions follow one another" % sid)
-		check(CampaignDB.next_of(list[0]["id"]) == list[1]["id"] and CampaignDB.next_of(list[2]["id"]) == "", "%s: the last mission ends the stage" % sid)
+		for i in list.size():
+			var mid := str(list[i]["id"])
+			check(CampaignDB.previous(mid) == ("" if i == 0 else list[i-1]["id"]), mid + ": previous chapter")
+			check(CampaignDB.next_of(mid) == ("" if i == list.size()-1 else list[i+1]["id"]), mid + ": next chapter")
 
 	# A mission founds a city on its own terms.
 	var w := Scenario.new_game(CampaignDB.start_opts("china_tang_1", "T"))
@@ -862,6 +899,12 @@ func _test_campaign() -> void:
 	check(Profile.is_won("korea_silla_1") and int(Profile.missions["korea_silla_1"]) == 50, "the best time is kept")
 	check(Profile.is_open("korea_silla_2") and not Profile.is_open("korea_silla_3"), "the next mission opens")
 	check(Profile.is_open("japan_edo_1"), "every stage's first mission is open")
+	Profile.record_win("korea_silla_2", 70)
+	Profile.record_win("korea_silla_3", 100)
+	Profile.load_file()
+	check(Profile.is_open("korea_silla_4") and not Profile.is_open("korea_silla_5"), "legacy three-chapter progress unlocks chapter four")
+	Profile.record_win("korea_silla_4", 120)
+	check(Profile.is_open("korea_silla_5"), "winning chapter four unlocks the finale")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.PATH))
 
 
@@ -1214,10 +1257,11 @@ func _test_affairs() -> void:
 				if watch == null and g.can_place(fh, g.start.x + dx, g.start.y + dy) == "":
 					watch = g.place("firehouse", g.start.x + dx, g.start.y + dy, true, false)
 	check(watch != null, "a fire watch fits near the village")
-	for m in 120:
+	for m in 240:
 		_run(g, Balance.TICKS_PER_DAY * Balance.DAYS_PER_MONTH)
-	print("  10 years: %d kinds of event seen, %d officials on offer, pop %d, money %d" % [g.event_seen.size(), g.candidates.size(), g.pop, g.money])
-	check(g.event_seen.size() >= 6, "events keep coming over ten years (%d)" % g.event_seen.size())
-	check(g.pop >= 20, "a watched village lives through ten years of events (pop %d)" % g.pop)
+		check(is_finite(g.sentiment) and g.money > -1000000 and g.pop >= 0, "stable monthly accounts at %d" % m)
+	print("  20 years: %d kinds of event seen, %d officials on offer, pop %d, money %d" % [g.event_seen.size(), g.candidates.size(), g.pop, g.money])
+	check(g.event_seen.size() >= 6, "events keep coming over twenty years (%d)" % g.event_seen.size())
+	check(g.pop >= 20, "a watched village lives through twenty years of events (pop %d)" % g.pop)
 	check(int(g.decision.get("age", 0)) <= EventSys.PATIENCE_DAYS + 1, "no question waits forever")
 	check(g.candidates.size() >= 2, "there is always someone to hire")

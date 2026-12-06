@@ -1,0 +1,131 @@
+key	ja
+# ---- Decisions (events, omens, officials) ----
+decision.cost	費用 {0}
+decision.need	{0} {1}
+decision.cant	不足
+decision.ok	OK
+chron.event	{0}
+fx.money	資金 {0}
+fx.mood	民心 {0}
+fx.favor	朝廷の信任 {0}
+fx.pop	住民 {0}
+fx.tools	農具 {0}
+fx.weapons	武器 {0}
+fx.materials	建築資材 {0}
+fx.soldiers	兵士 {0}
+fx.good	{0} {1}
+fx.burn	建物{0}棟が焼失
+fx.raid	襲撃が早まる
+# ---- Calamities ----
+dis.typhoon	台風
+dis.flood	洪水
+dis.drought	日照り
+dis.epidemic	疫病
+dis.quake	地震
+dis.fire	大火
+dis.wait	様子を見る
+dis.wait.o	これといった備えもしないまま、日が過ぎていきます。
+dis.typhoon.omen	風が荒くなり、海鳥が陸へ群れ集まっています。年老いた船乗りたちは、大風が来ると口をそろえています。
+dis.typhoon.c0	船をつなぎ、屋根を手入れする
+dis.typhoon.c0.o	船を陸に揚げ、屋根という屋根に縄をかけました。
+dis.typhoon.c1	蔵の戸だけを固く閉ざす
+dis.typhoon.c1.o	蔵と倉庫の戸を固く閉ざしました。
+dis.flood.omen	長雨がやまず、川の水が堤のすぐ下まで上がってきました。
+dis.flood.c0	堤を高く築く
+dis.flood.c0.o	夜通し石と土を運び、堤を高くしました。
+dis.flood.c1	穀物を高い所へ移す
+dis.flood.c1.o	穀物の俵を高い所へ移しました。
+dis.drought.omen	春から雨が一滴も降らず、田の底がひび割れはじめました。
+dis.drought.c0	井戸をさらに掘り、水を汲んで田畑に入れる
+dis.drought.c0.o	井戸を掘り、桶を担いで田畑に水を運んでいます。
+dis.drought.c1	雨乞いの儀式を行う
+dis.drought.c1.o	雨乞いを行いました。雨が降るかはわかりませんが、民はひとまず胸をなでおろしています。
+dis.epidemic.omen	下の集落で、熱を出して寝込む者が増えています。病が広がる兆しです。
+dis.epidemic.c0	病人を分けて看病し、薬を配る
+dis.epidemic.c0.o	病人のための小屋を建て、薬を配りました。
+dis.epidemic.c1	薬だけを配る
+dis.epidemic.c1.o	薬を配りました。
+dis.quake.omen	地面がかすかに揺れ、井戸の水が濁りました。獣たちが夜通し鳴き騒いでいます。
+dis.quake.c0	古い家を空け、支え木を当てる
+dis.quake.c0.o	古い家に支え木を当て、人々を屋外に集めました。
+dis.fire.omen	乾いた風が何日も吹き、町じゅうがからからに乾いています。小さな火種でも大火になりかねません。
+dis.fire.c0	夜の見回りを増やし、水がめを満たす
+dis.fire.c0.o	毎晩見回りが巡り、家々は水がめを満たしました。
+dis.fire.c1	火の用心の触れ書きを貼る
+dis.fire.c1.o	通りごとに火の用心の触れ書きを貼りました。
+notice.omen	兆し：{0}
+notice.dis.typhoon	台風が過ぎ去りました。失った建物 {0}棟
+notice.dis.flood	洪水が起きました。水に浸かった穀物 {0}
+notice.dis.drought	日照りになりました。{0}か月ほど続きそうです
+notice.dis.epidemic	疫病で{0}人が亡くなりました
+notice.dis.quake	地震が起きました。倒れた建物 {0}棟
+notice.dis.fire	大火が起きました。焼けた建物 {0}棟
+notice.dis_over	収まりました：{0}
+chron.dis	災害：{0}
+weather.clear	晴れ
+weather.rain	雨
+weather.storm	暴風雨
+weather.snow	雪
+info.drought	日照りで育ちが悪くなっています。水路の水が届く所は影響を受けません。
+# ---- Officials ----
+hud.officers	人材
+off.title	人材
+post.admin	行政
+post.farm	農政
+post.works	土木
+post.trade	交易
+post.army	軍務
+post.navy	水軍
+post.justice	刑獄
+post.rites	儀礼
+post.admin.desc	税収が増えます。
+post.farm.desc	収穫が増えます。
+post.works.desc	建設費用が下がり、台風・洪水・地震の被害が減ります。
+post.trade.desc	交易の利益が増えます。
+post.army.desc	兵士と望楼の戦いぶりが良くなります。
+post.navy.desc	航海が安全になり、海での戦いに強くなります。
+post.justice.desc	盗人が減り、横領が発覚しやすくなります。
+post.rites.desc	民心が上がります。
+stat.lead	統率
+stat.might	武力
+stat.wit	知略
+stat.pol	政治
+stat.charm	魅力
+off.posts	役職
+off.vacant	空席
+off.roster	官員
+off.candidates	仕官を望む人材
+off.none	まだ登用した人材がいません。
+off.no_candidates	いまは訪ねてきた人材がいません。春になるたびに新しい人材が訪れます。
+off.age	{0}歳
+off.salary	俸禄 {0}
+off.loyalty	忠誠 {0}
+off.hire	登用（{0}）
+off.appoint	任命
+off.unpost	役職なし
+off.dismiss	暇を出す
+off.raise	俸禄を上げる
+off.effect	効果 +{0}%
+off.heir	推挙された人材
+off.full	これ以上は登用できません。（最大{0}人）
+off.payroll	毎月の俸禄 {0}
+off.embezzle	横領の発覚
+off.embezzle.text	蔵から金が消えた件を調べたところ、{0}の仕業でした。着服された額は{1}です。
+off.embezzle.c0	罷免して金を返させる
+off.embezzle.c1	金だけ返させて役職に留める
+off.embezzle.c2	見逃す
+off.embezzle.c0.o	罷免しました。着服された金の大半を取り戻し、ほかの官員たちも襟を正しています。
+off.embezzle.c1.o	金は取り戻しましたが、本人の心にはわだかまりが残りました。
+off.embezzle.c2.o	本人は感謝していますが、噂は市中に広まりました。
+off.embezzle.gone	本人はすでに去っており、ここにはいません。
+notice.officer_retired	{0}：老いて官職を退きました
+chron.officer_hired	人材を登用する：{0}
+chron.officer_retired	官職を退く：{0}
+fin.cat.officer	俸禄
+# ---- Trends ----
+stats.graphs	推移
+graph.pop	人口
+graph.money	財政
+graph.food	食糧
+graph.sent	民心
+graph.empty	まだ記録がありません。1か月たつとグラフが描かれます。

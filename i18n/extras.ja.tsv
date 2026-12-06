@@ -1,0 +1,7 @@
+key	ja
+# ---- Sound test ----
+set.snd.styles	音楽（国ごとの試聴）
+set.snd.instruments	楽器
+set.snd.drums	打楽器
+set.snd.ambience	環境音
+set.snd.effects	効果音

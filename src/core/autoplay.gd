@@ -29,6 +29,7 @@ static func from_args(m: Node) -> Autoplay:
 func _ready() -> void:
 	# Keep test runs away from the player's real saves.
 	SaveStore.DIR = "user://autoplay_saves/"
+	Settings.PATH = "user://autoplay_settings.cfg"
 	Profile.PATH = "user://autoplay_profile.cfg"
 	Profile.load_file()
 	Profile.missions = {}
@@ -89,6 +90,12 @@ func _run() -> void:
 			await _campaign()
 		"input":
 			await _scenario_input()
+		"journal":
+			await _journal()
+		"playtest":
+			await _playtest()
+		"locales":
+			await _locales()
 		"all":
 			main.show_title()
 			await frames(30)
@@ -100,6 +107,14 @@ func _run() -> void:
 			await _ui()
 		_:
 			push_error("unknown autoplay scenario: " + scenario)
+	main.set_process(false)
+	if main.game != null:
+		main.game.modal = true
+	Music.stop()
+	for voice in Sfx.get_children():
+		if voice is AudioStreamPlayer:
+			voice.stop()
+	await get_tree().create_timer(0.15).timeout
 	get_tree().quit(1 if _fails > 0 else 0)
 
 
@@ -263,8 +278,7 @@ func _key(code: Key, ctrl: bool = false) -> void:
 
 
 func _centre(c: Control) -> Vector2:
-	var hud_scale: float = main.game.hud.root.ui_scale
-	return c.get_global_rect().get_center() * hud_scale
+	return c.get_global_transform_with_canvas() * (c.size * 0.5)
 
 
 func _tile_screen(t: Vector2i) -> Vector2:
@@ -385,10 +399,7 @@ func _scenario_input() -> void:
 	hud.open_finance()
 	await frames(3)
 	var tax := w.tax_rate
-	var plus: Control = null
-	for c in hud._windows[0].body.get_child(0).get_children():
-		if c is Button and (c as Button).text == "+":
-			plus = c
+	var plus: Control = hud._windows[0].body.find_child("TaxIncrease", true, false)
 	if plus != null:
 		await _click(_centre(plus))
 	_check(w.tax_rate == tax + 1, "finance window raises the tax rate")
@@ -401,6 +412,83 @@ func _scenario_input() -> void:
 	await frames(3)
 	_check(main.call("_dialog_count") == 0, "Esc closes the menu")
 	print("input checks failed: %d" % _fails)
+
+
+func _playtest() -> void:
+	Settings.last_setting = "korea_silla"
+	main.show_title()
+	await frames(10)
+	var custom := main.ui.find_child("CustomGame", true, false) as Button
+	await _click(_centre(custom))
+	await frames(5)
+	var launch := main.ui.find_child("FoundCity", true, false) as Button
+	_check(launch != null, "title opens custom game")
+	await _click(_centre(launch))
+	await frames(10)
+	_check(main.game != null and main.game.world.setting_id == "korea_silla", "custom game starts in Silla")
+	_check(main.game.modal and main.ui.find_child("Tab_guide", true, false) != null, "guide opens on first city")
+	await shot("guide")
+	await _key(KEY_ESCAPE)
+	await _key(KEY_SPACE)
+	_check(main.game.speed() == 0, "return from tutorial and pause")
+	var w: World = main.game.world
+	var seed_before := w.map_seed
+	await _key(KEY_F5)
+	_check(SaveStore.exists("quick"), "quick save on disk")
+	main.show_title()
+	await frames(8)
+	var resume := main.ui.find_child("ContinueCity", true, false) as Button
+	_check(resume != null, "title offers continue")
+	await _click(_centre(resume))
+	await frames(4)
+	_check(main.game.world != w and main.game.world.map_seed == seed_before and main.game.world.money == w.money, "continue restores the saved city")
+	await shot("resume")
+	main.start_new({"mode": "challenge", "city": "Test", "seed": 828})
+	await frames(5)
+	await _key(KEY_ESCAPE)
+	w = main.game.world
+	w.pop = 100
+	w.sentiment = 75
+	MissionSys.monthly(w)
+	w.month_passed.emit()
+	Profile.load_file()
+	_check(Profile.has_achievement("challenge") and Profile.has_achievement("town"), "titles persist in isolated profile")
+	_check(not Profile.is_won(""), "challenge never writes an empty campaign ID")
+
+
+func _journal() -> void:
+	main.show_title()
+	await frames(8)
+	main.open_new_game()
+	await frames(14)
+	await shot("setup")
+	main.start_new({"mode": "challenge", "city": Lang.t("city.korea_silla"), "seed": 828})
+	await frames(14)
+	var w: World = main.game.world
+	var tick := w.tick
+	await shot("challenge")
+	_check(main.game.modal and w.tick == tick, "reading pauses the city")
+	await _key(KEY_ESCAPE)
+	await frames(6)
+	OfficerSys.hire(w, int(w.candidates[0]["id"]))
+	await _key(KEY_J)
+	await frames(12)
+	for id in ["guide", "buildings", "people", "history", "honours"]:
+		var btn := main.ui.find_child("Tab_" + id, true, false) as Button
+		_check(btn != null, "journal tab " + id)
+		if btn != null:
+			await _click(_centre(btn))
+			await frames(4)
+			_check(btn.button_pressed, "selected " + id)
+			await shot(id)
+	await _key(KEY_ESCAPE)
+	await frames(6)
+	_check(not main.game.modal, "closing journal returns control")
+	w.months = MissionSys.CHALLENGE_MONTHS
+	MissionSys.monthly(w)
+	await frames(12)
+	_check(w.mission_state == "lost" and main.game.modal, "challenge deadline result")
+	await shot("deadline")
 
 
 # =======================================================================================
@@ -694,12 +782,44 @@ func _stages() -> void:
 # Campaign: mission list, briefing, goals window, result
 # =======================================================================================
 
+func _locales() -> void:
+	Settings.last_setting = "korea_silla"
+	for language in Lang.ORDER:
+		_check(language in Lang.available, language + " ready")
+		Lang.locale = language
+		main.show_title()
+		main.call("_on_language")
+		await frames(3)
+		main.open_campaign()
+		await frames(6)
+		var start := main.ui.find_child("CampaignStart", true, false) as Button
+		_check(start != null and get_viewport().get_visible_rect().encloses(start.get_global_rect()), language + " start on screen")
+		var chapter := main.ui.find_child("korea_silla_5", true, false) as Button
+		if chapter != null:
+			await _click(_centre(chapter))
+			_check(start.disabled, language + " locked fifth chapter")
+			await shot(language + "_five")
+		main.call("_close_dialogs")
+		await frames(3)
+		main.open_new_game()
+		await frames(6)
+		for child in main.ui.get_children():
+			if child is Dialog:
+				_check(get_viewport().get_visible_rect().encloses(child.frame.get_global_rect()), language + " custom game fits")
+		await shot(language + "_new")
+		main.call("_close_dialogs")
+		await frames(3)
+
+
 func _campaign() -> void:
 	main.show_title()
 	await frames(20)
 	await shot("1_title")
 	Settings.last_setting = "korea_silla"
 	main.open_campaign()
+	await frames(5)
+	var start := main.ui.find_child("CampaignStart", true, false) as Button
+	_check(start != null and get_viewport().get_visible_rect().encloses(start.get_global_rect()), "campaign start button visible")
 	await shot("2_list_korea")
 	main.call("_close_dialogs")
 	Profile.record_win("china_tang_1", 40)
@@ -816,7 +936,7 @@ func _battle() -> void:
 	g.cam.focus_tile(sq.tile())
 	await frames(45)
 	g.clear_selection()
-	_click(_tile_screen(sq.tile()) + Vector2(0, -6))
+	await _click(_tile_screen(sq.tile()) + Vector2(0, -6))
 	await frames(3)
 	_check(g.selected_squad == sq, "a click selects the company")
 	var to := sq.tile() + Vector2i(3, 2)
@@ -824,7 +944,7 @@ func _battle() -> void:
 		if w.building_at(to.x, to.y) == null:
 			break
 		to += Vector2i(1, 0)
-	_click(_tile_screen(to), MOUSE_BUTTON_RIGHT)
+	await _click(_tile_screen(to), MOUSE_BUTTON_RIGHT)
 	await frames(3)
 	_check(sq.post == to and sq.state == Squad.State.MOVE, "a right-click sends it to stand there (%s -> %s)" % [str(sq.post), str(to)])
 	await shot("4_company")

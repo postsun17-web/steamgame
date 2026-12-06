@@ -131,6 +131,9 @@ static func raise_event(w: World, id: String) -> void:
 
 ## Puts a question before the player.
 static func ask(w: World, decision: Dictionary) -> void:
+	# One question at a time: whatever was waiting is settled the quiet way first.
+	if not w.decision.is_empty():
+		choose(w, default_choice(w))
 	decision["age"] = 0
 	w.decision = decision
 	w.decision_raised.emit()
@@ -150,6 +153,12 @@ static func describe(w: World) -> Dictionary:
 			return DisasterSys.describe(w)
 		"officer":
 			return OfficerSys.describe(w)
+		"court":
+			return CourtSys.describe(w)
+		"report":
+			return {"title": [str(w.decision["title"]), []], "text": [str(w.decision["text"]), w.decision.get("args", [])],
+				"lines": w.decision.get("lines", []),
+				"choices": [{"label": ["decision.ok", []], "cost": 0, "need": {}, "ok": true}]}
 	return {}
 
 
@@ -199,6 +208,8 @@ static func choose(w: World, c: int) -> Dictionary:
 			out = DisasterSys.choose(w, c)
 		"officer":
 			out = OfficerSys.choose(w, c)
+		"court":
+			out = CourtSys.choose(w, c)
 	w.decision = {}
 	return out
 

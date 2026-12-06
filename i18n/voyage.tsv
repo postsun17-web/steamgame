@@ -1,0 +1,166 @@
+key	ko	en
+# ---- Harbour buildings ----
+b.shipyard	조선소	Shipyard
+b.shipyard.desc	상선과 군선을 짓습니다. 배 한 척마다 선착장의 자리가 필요합니다.	Builds merchant ships and warships. Every ship needs a berth at a pier.
+b.tradepost	객주	Trade Office
+b.tradepost.desc	다른 나라 상인이 찾아와 수출품을 사 가고 수입품을 팔고 갑니다. 값은 직접 배를 띄우는 것만 못합니다.	Foreign merchants call here to buy your exports and sell you imports, at poorer prices than your own ships get.
+hud.trade	교역	Trade
+port.yard_idle	짓고 있는 배가 없습니다.	No ship on the slip.
+port.open_ships	배 짓기·선박 보기	Build and manage ships
+port.office_info	찾아오는 상인이 한 달에 {0}단위까지 사 갑니다.	Visiting merchants buy up to {0} units a month.
+port.open_goods	교역품 정하기	Choose what is traded
+port.open_chart	해도 펼치기	Open the chart
+# ---- Ships ----
+ship.merchant	상선	Merchant ship
+ship.war	군선	Warship
+ship.war@korea_joseon1	맹선	War galley
+ship.war@korea_joseon2	판옥선	Panokseon
+ship.war@china_ming	복선	Fuchuan
+ship.war@japan_edo	세키부네	Sekibune
+ship.name	{0} {1}호	{0} No. {1}
+err.ship_kind	그런 배는 지을 수 없습니다.	No such kind of ship.
+err.no_shipyard	일꾼이 있는 조선소가 필요합니다.	A staffed shipyard is needed.
+err.no_berth	배 댈 자리가 없습니다. 선착장을 더 지으세요.	No free berth. Build another pier.
+err.yard_busy	조선소가 이미 배를 짓고 있습니다.	The shipyard is already building a ship.
+err.ship_cost	돈이나 목재가 모자랍니다.	Not enough coins or timber.
+err.fleet_out	원정대가 아직 돌아오지 않았습니다.	The fleet has not yet returned.
+err.den_quiet	그 소굴은 지금 잠잠합니다.	That lair lies quiet now.
+err.no_warship	항구에 있는 군선이 없습니다.	No warship is in harbour.
+err.no_men	태울 병사가 모자랍니다.	Not enough soldiers to embark.
+err.under_raid	도시가 침입을 받고 있습니다.	The city is under attack.
+# ---- Notices and the chronicle ----
+notice.ship_built	{0} {1}호가 물에 떴습니다	{0} No. {1} has been launched
+notice.den_back	해적이 다시 모여듭니다: {0}	Pirates are gathering again: {0}
+notice.ship_taken	{0} {1}호를 해적에게 빼앗겼습니다	{0} No. {1} was taken by pirates
+notice.ship_robbed	{0} {1}호가 해적을 만나 짐 {2}을 잃었습니다	{0} No. {1} met pirates and lost {2} cargo
+notice.port_found	새 뱃길이 열렸습니다: {0}	A new sea road is open: {0}
+notice.den_cleared	해적 소굴을 쳐부쉈습니다: {0}	A pirate lair is destroyed: {0}
+notice.fleet_beaten	원정대가 패했습니다: {0}	The fleet was beaten: {0}
+notice.request_failed	조정의 요청을 기한 안에 채우지 못했습니다	The court's request was not met in time
+notice.request_done	조정의 요청을 이행했습니다. 하사금 {0}	The court's request is fulfilled. Reward: {0}
+notice.court_gift	조정에서 하사금을 내렸습니다: {0}	The court sends a gift: {0}
+notice.court_levy	조정에서 벌금을 물렸습니다: {0}	The court imposes a levy: {0}
+chron.port_found	뱃길을 열다: {0}	A sea road opened: {0}
+chron.den_cleared	해적 소굴을 토벌하다: {0}	A pirate lair destroyed: {0}
+chron.request_failed	조정의 요청을 이행하지 못하다	A request of the court went unmet
+chron.request_done	조정의 요청을 이행하다	A request of the court fulfilled
+# ---- Log of voyages ----
+log.launched	{0} {1}호 진수	{0} No. {1} launched
+log.depart	{0} {1}호 출항 → {2} (짐 {3})	{0} No. {1} sails for {2} (cargo {3})
+log.ship_taken	{0} {1}호를 해적에게 빼앗김	{0} No. {1} taken by pirates
+log.ship_robbed	{0} {1}호가 해적에게 짐 {2}을 빼앗김	{0} No. {1} robbed of {2} cargo
+log.ship_chased	{0} {1}호가 해적을 만났으나 빈 배라 화를 면함	{0} No. {1} met pirates but had nothing to take
+log.storm	{0} {1}호가 풍랑을 만나 짐 {2}을 잃음	{0} No. {1} caught in a storm, {2} cargo lost
+log.fair_wind	{0} {1}호가 순풍을 만남	{0} No. {1} has a fair wind
+log.port_found	처음으로 닿은 항구: {0}	First landfall at {0}
+log.traded	{0} {1}호 {2} 도착 · 판 값 {3}, 산 값 {4}	{0} No. {1} at {2}: sold for {3}, bought for {4}
+log.home	{0} {1}호 귀항 · 부린 짐 {2}	{0} No. {1} home, {2} cargo landed
+log.visitors	찾아온 상인과의 거래 · 판 값 {0}, 산 값 {1}	Visiting merchants: sold for {0}, bought for {1}
+log.fleet_out	원정대 출정 → {0} (군선 {1}척, 병사 {2}명)	Fleet sails against {0} ({1} warships, {2} soldiers)
+log.fleet_home	원정대 귀환 (군선 {0}척, 병사 {1}명)	Fleet home ({0} warships, {1} soldiers)
+log.battle_won	{0} 토벌 성공 · 전사 {1}, 잃은 배 {2}, 노획 {3}	{0} destroyed: {1} dead, {2} ships lost, {3} taken
+log.battle_lost	{0} 토벌 실패 · 전사 {1}, 잃은 배 {2}	Beaten at {0}: {1} dead, {2} ships lost
+# ---- Battle report ----
+report.won	승전 보고	Victory
+report.lost	패전 보고	Defeat
+report.won.text	원정대가 {0}을(를) 덮쳐 해적을 쓸어버렸습니다. 한동안 이 바다는 조용할 것입니다.	The fleet fell on {0} and swept the pirates away. These waters will be quiet for a while.
+report.lost.text	원정대가 {0}에서 밀려났습니다. 해적은 기세가 꺾였으나 아직 남아 있습니다.	The fleet was driven off at {0}. The pirates are weakened, but they remain.
+report.dead	전사한 병사 {0}명	{0} soldiers lost
+report.sunk	잃은 군선 {0}척	{0} warships lost
+report.loot	노획한 재물 {0}	Plunder recovered: {0}
+# ---- The court ----
+court.title	조정의 요청	A Request from the Court
+court.goods	조정에 {0} {1}을(를) 바쳐야 합니다.	Deliver {1} {0} to the court.
+court.coins	조정에 돈 {0}을(를) 바쳐야 합니다.	Send {0} coins to the court.
+court.den	해적 소굴 {0}을(를) 토벌해야 합니다.	Destroy the pirate lair {0}.
+court.goods.ask	조정에서 사람이 내려와 {0} {1}을(를) {2}개월 안에 올려 보내라 합니다. 얼마간의 값은 쳐 준다고 합니다.	A messenger from the court asks for {1} {0} within {2} months. Something will be paid for it.
+court.coins.ask	조정에서 나라 살림이 어렵다며 돈 {0}을(를) {1}개월 안에 올려 보내라 합니다.	The court pleads hard times and asks for {0} coins within {1} months.
+court.den.ask	조정에서 뱃길을 어지럽히는 {0}을(를) {1}개월 안에 토벌하라 명합니다.	The court orders the lair {0}, which troubles the sea roads, destroyed within {1} months.
+court.accept	명을 받든다	Accept
+court.decline	형편이 어렵다고 아뢴다	Plead hardship
+court.accept.o	명을 받들었습니다. 기한 안에 채우면 조정의 신임이 두터워질 것입니다. 교역 창의 '조정' 항목에서 바칠 수 있습니다.	Accepted. Meeting it in time will raise the court's favour. Deliver from the Court tab of the trade window.
+court.decline.o	사자는 못마땅한 얼굴로 돌아갔습니다.	The messenger left with a sour face.
+# ---- World chart window ----
+world.title	해도와 교역	Chart and Trade
+world.tab.port	항구	Port
+world.tab.ships	선박	Ships
+world.tab.goods	교역품	Goods
+world.tab.fleet	원정	Expedition
+world.tab.court	조정·일지	Court & Log
+world.pick_port	해도에서 항구를 고르세요.	Pick a port on the chart.
+world.distance	뱃길 {0}km	{0} km by sea
+world.days	편도 {0}일	{0} days one way
+world.risk	해적 위험 {0}%	Pirate risk {0}%
+world.they_buy	이 항구에서 잘 팔리는 물건	What sells well here
+world.they_sell	이 항구에서 싸게 사는 물건	What is cheap here
+world.other_goods	그 밖의 물건은 제값의 {0}%에 팔립니다.	Anything else sells at {0}% of its usual price.
+world.unknown.desc	아직 가 보지 못한 항구입니다. 배를 보내 뱃길을 열면 시세를 알 수 있습니다.	No ship of yours has been here yet. Send one to open the way and learn the prices.
+world.routes	상선의 항로	Routes of your merchant ships
+world.send_here	이 항구로 보내기	Send here
+world.route_off	항로 해제	End route
+world.no_ships	가진 배가 없습니다. 조선소에서 배를 지으세요.	You have no ships. Build one at a shipyard.
+world.col.good	물건	Good
+world.col.price	값	Price
+world.col.vs	시세 대비	vs. usual
+world.col.ours	남는 재고	Our surplus
+world.col.want	들여올 양	We want
+world.col.stock	재고	Stock
+world.col.mode	방침	Policy
+world.col.keep	기준량	Level
+world.berths	배 {0}척 / 자리 {1}	Ships {0} / Berths {1}
+world.yards	조선소 {0}곳	Shipyards: {0}
+world.ship_upkeep	매달 유지비 {0}	Upkeep {0} a month
+world.build	{0} 건조 (돈 {1}, 목재 {2})	Build {0} ({1} coins, {2} timber)
+world.ships.help	상선은 정해 준 항구를 오가며 수출품을 팔고 수입품을 사 옵니다. 군선은 항구에 머물며 가까운 바다의 해적 위험을 줄이고, 원정에 나섭니다.	A merchant ship plies the route you give it, selling exports and bringing imports home. Warships in harbour make the home waters safer, and sail on expeditions.
+world.cargo	짐 {0}	cargo {0}
+world.route	항로	Route
+world.no_route	항로 없음	No route
+world.ship_tally	항해 {0}회 · 손익 {1}	Voyages {0} · net {1}
+world.sell_ship	팔기 ({0})	Sell ({0})
+world.st.build	건조 중 {0}/{1}일	Building, day {0} of {1}
+world.st.guard	항구를 지키는 중	Guarding the harbour
+world.st.idle	항구에 정박	In harbour
+world.st.loading	짐을 기다리는 중 → {0}	Waiting for cargo → {0}
+world.st.out	{0}(으)로 항해 중 · {1}일 남음	Sailing to {0}, {1} days left
+world.st.port	{0}에서 거래 중	Trading at {0}
+world.st.back	돌아오는 중 · {0}일 남음	Homeward, {0} days left
+world.st.fleet	원정 중	On expedition
+world.goods.help	물건마다 방침을 정합니다. 수출: 기준량을 넘는 재고를 내다 팝니다. 수입: 재고가 기준량에 못 미치면 사 옵니다.	Set a policy for each good. Export: stock above the level is sold. Import: stock is bought up to the level.
+world.offices	객주 {0}곳에 다른 나라 상인이 드나듭니다.	Foreign merchants call at {0} trade offices.
+world.no_office	운영 중인 객주가 없어 외국 상인이 찾아오지 않습니다. 우리 배로는 교역할 수 있습니다.	No staffed trade office is open. Only your own ships can trade.
+world.mode.0	거래 안 함	No trade
+world.mode.1	수출	Export
+world.mode.2	수입	Import
+world.comforts	넉넉한 집들이 누리는 수입품(차·비단·향신료·사치품): {0}% — 민심이 오르고 판매 수입이 생깁니다.	Imported comforts (tea, silk, spice, luxuries) reaching well-off homes: {0}% — they lift the mood and bring sales income.
+world.dens	해적 소굴	Pirate Lairs
+world.no_dens	가까운 바다에 알려진 해적 소굴이 없습니다.	No pirate lair is known in the home waters.
+world.dens.help	소굴 가까이를 지나는 뱃길은 위험합니다. 소굴을 모두 쳐부수면 한동안 바다로 오는 침입도 멎습니다.	Sea roads that pass near a lair are dangerous. With every lair destroyed, raids from the sea stop for a time.
+world.den.str	세력 {0}	strength {0}
+world.den.quiet	잠잠함 ({0}개월)	quiet ({0} months)
+world.den.pick	목표로 삼기	Target
+world.den.none	해도에서 칠 소굴을 고르세요.	Pick a lair to attack.
+world.war_ready	항구의 군선 {0}척	Warships in harbour: {0}
+world.troops	도시의 병사 {0}명	Soldiers in the city: {0}
+world.fleet.out	원정대가 {0}(으)로 가는 중 · {1}일 남음 · 병사 {2}명	The fleet is bound for {0}: {1} days left, {2} soldiers
+world.fleet.back	원정대가 {0}에서 돌아오는 중 · {1}일 남음 · 병사 {2}명	The fleet is coming home from {0}: {1} days left, {2} soldiers
+world.men	태울 병사	Soldiers to embark
+world.power	우리 전력 {0} : 해적 세력 {1}	Our strength {0} : theirs {1}
+world.odds.good	(우세)	(favourable)
+world.odds.even	(비슷함)	(even)
+world.odds.poor	(열세)	(poor)
+world.launch	{0} 토벌에 나선다	Sail against {0}
+world.fleet.help	항구의 군선이 모두 나서고, 태운 병사는 돌아올 때까지 도시를 지키지 못합니다. 수군 직책의 인재가 전력을 높입니다.	Every warship in harbour sails, and the soldiers aboard cannot guard the city until they return. An official in the Navy post strengthens the fleet.
+world.favor	조정의 신임 {0}	Court favour {0}
+world.favor.help	신임이 70 이상이면 해마다 하사금이 내려오고, 25 아래면 벌금을 뭅니다.	At 70 or more the court sends a gift each new year; below 25 it imposes a levy.
+world.no_request	지금은 조정의 요청이 없습니다.	The court asks nothing at present.
+world.request.left	남은 기한 {0}개월	{0} months left
+world.request.reward	보상 {0}	Reward {0}
+world.deliver	바친다	Deliver
+world.log	항해 일지	Log of Voyages
+world.log.empty	아직 적힌 것이 없습니다.	Nothing has been entered yet.
+log.overflow	창고에 들이지 못한 짐을 부두에서 팔아 {0}을 받음	Surplus cargo sold on the quay for {0}
+log.retired	돌아갈 진영이 없는 병사 {0}명이 고향으로 떠남	{0} soldiers retired because their camps were full or gone
+world.next_route	귀항 후 적용 · {0}	After returning home · {0}
+world.no_merchant	항로에 배치할 상선이 없습니다.	You have no merchant ships to assign.
+world.wait.help	수출할 짐이 {0}단위 이상이거나 현지에서 살 물건이 있으면 출항합니다.	Departs with at least {0} units for export or an affordable import order.
+world.map_key	● 항구     ? 미답항     × 해적 소굴	● Port     ? Unvisited     × Pirate lair

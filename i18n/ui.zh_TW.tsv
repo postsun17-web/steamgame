@@ -56,7 +56,7 @@ mode.free	自由建設
 mode.challenge	挑戰
 mode.sandbox	沙盒
 mode.free.desc	沒有既定目標，自由發展城市。
-mode.challenge.desc	僅以2,000兩資金起步，手頭吃緊。
+mode.challenge.desc	以2,000開局，五年內使人口達到100、民心60、存款2,000。
 mode.sandbox.desc	建造不需花費資金，盡情建設吧。
 diff.0	簡單
 diff.1	普通

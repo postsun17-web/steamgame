@@ -216,6 +216,8 @@ func _key(k: InputEventKey) -> bool:
 			cam.zoom_step(-1)
 		KEY_HOME:
 			go_to_city()
+		KEY_J, KEY_F1:
+			get_parent().call("open_journal")
 		KEY_R:
 			tools.set_road(Terrain.ROAD_DIRT)
 		KEY_H:

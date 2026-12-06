@@ -56,7 +56,7 @@ mode.free	自由建設
 mode.challenge	チャレンジ
 mode.sandbox	サンドボックス
 mode.free.desc	決まった目標なしに都市を育てます。
-mode.challenge.desc	資金2,000両の厳しい懐事情で始めます。
+mode.challenge.desc	資金2,000で開始。5年以内に人口100人、民心60、資金2,000を達成。
 mode.sandbox.desc	建設費用がかかりません。思うままに建ててみましょう。
 diff.0	やさしい
 diff.1	ふつう

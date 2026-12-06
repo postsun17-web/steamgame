@@ -56,7 +56,7 @@ mode.free	자유 건설	Free Build
 mode.challenge	도전	Challenge
 mode.sandbox	샌드박스	Sandbox
 mode.free.desc	정해진 목표 없이 도시를 키웁니다.	Grow the city with no set goals.
-mode.challenge.desc	자금 2,000냥으로 빠듯하게 시작합니다.	Start on a tight budget of 2,000 coins.
+mode.challenge.desc	자금 2,000냥으로 시작해 5년 안에 인구 100명, 민심 60, 금고 2,000냥을 달성하세요.	Start with 2,000. Reach 100 residents, 60 mood and 2,000 coins within five years.
 mode.sandbox.desc	건설 비용이 들지 않습니다. 마음껏 지어 보세요.	Building costs nothing. Build whatever you like.
 diff.0	쉬움	Easy
 diff.1	보통	Normal

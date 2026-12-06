@@ -49,13 +49,19 @@ goal.wall	성벽·성문·망루 {0}칸	{0} sections of wall, gate and tower
 goal.trade	해외 무역 수입 누계 {0}냥	{0} coins earned from overseas trade
 goal.ships	무역선 {0}척	{0} trade ships
 goal.favor	조정의 신임 {0} 이상	Court favour of {0} or more
+goal.requests	조정의 요청 {0}회 이행	Fulfil {0} court requests
+goal.ports	알려진 항구 {0}곳	{0} known ports
 # ---- Missions ----
 mission.korea_silla_1	청해에 진을 열다	Opening the Garrison
 mission.korea_silla_1.brief	남쪽 바다의 작은 섬에 진을 세우라는 명이 내렸습니다. 백성을 모아 마을을 일으키고, 치안소를 두어 바닷길을 지킬 채비를 갖추십시오.	The order has come to raise a garrison on a small island off the southern coast. Gather settlers, build up the village, and set a watch post to guard the sea road.
 mission.korea_silla_2	바닷길의 장터	Market of the Sea Roads
 mission.korea_silla_2.brief	청해진의 이름이 알려지며 상인이 모여듭니다. 기와집이 늘어선 거리를 만들고 도자기를 쌓아 두십시오. 해적이 한 차례 넘볼 것이니 방비도 잊지 마십시오.	Word of Cheonghaejin spreads and merchants gather. Raise streets of tiled houses and lay in a stock of pottery. Sea raiders will try the harbour once; be ready for them.
-mission.korea_silla_3	해상왕의 도시	City of the Sea Lord
-mission.korea_silla_3.brief	당과 일본을 잇는 뱃길의 한가운데에 섰습니다. 큰 저택과 사찰을 갖춘 도시로 키우고, 무역으로 재물을 쌓으며, 거듭되는 침입을 물리치십시오.	You stand at the middle of the sea road between Tang and Japan. Grow a city of great houses and a temple, grow rich on trade, and drive off the raids that will keep coming.
+mission.korea_silla_3	부둣가의 종소리	The Harbour Bell
+mission.korea_silla_3.brief	먼 바다에 나간 식구의 무사 귀환을 빌고자 마을 사람들이 터를 내놓았습니다. 사찰을 세우고 기와집이 늘어선 거리를 가꾸십시오. 교역소에서 남는 물건을 팔면 마을 살림에 보탬이 됩니다.	Families have offered land for a temple where they can pray for sailors to come home safely. Build it among streets of tiled houses and sell surplus goods at a trade office to support the town.
+mission.korea_silla_4	해도 밖으로	Beyond the Chart
+mission.korea_silla_4.brief	뱃사람들이 가져온 해도에는 세 항구만 그려져 있습니다. 물가에 조선소를 짓고 무역선 두 척을 띄우십시오. 세계 지도에서 아직 가 보지 않은 항구로 배를 보내 새 뱃길을 여십시오.	The sailors’ chart shows just three ports. Build a shipyard on the shore and launch two merchant ships. Send them to uncharted ports on the world map to open new routes.
+mission.korea_silla_5	청해의 등불	Lights of Cheonghae
+mission.korea_silla_5.brief	만선으로 돌아온 배를 맞아 포구에 등불을 밝힙니다. 두 차례의 침입을 막고 조정과의 약속을 지키십시오. 무역으로 벌어들인 돈과 곳간에 모은 식량으로 광장에 잔치를 여십시오.	Lanterns greet the returning ships. Repel two raids and fulfil a request from the court. Use your trade earnings and food reserves to hold festivals in the plaza.
 mission.china_tang_1	운하의 나루	Wharf on the Canal
 mission.china_tang_1.brief	운하와 강이 만나는 곳에 새 나루를 엽니다. 논을 일구어 곡물창고 두 곳을 채우면 양주의 살림이 섭니다.	A new wharf opens where the canal meets the river. Work the paddies and fill two granaries, and Yangzhou will stand on its own feet.
 mission.china_tang_2	양주의 등불	Lanterns of Yangzhou

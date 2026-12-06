@@ -2,7 +2,7 @@ class_name Settings
 extends RefCounted
 ## Player preferences, stored in user://settings.cfg.
 
-const PATH := "user://settings.cfg"
+static var PATH := "user://settings.cfg"
 const BUSES: Array[String] = ["Master", "Music", "SFX", "Ambience"]
 
 static var lang: String = ""            # "" = follow the system language

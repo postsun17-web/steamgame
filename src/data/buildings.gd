@@ -118,6 +118,10 @@ const DATA: Array[Dictionary] = [
 	# ---- Port -------------------------------------------------------------------------
 	{"id": "dock", "cat": "port", "size": 2, "sprite": "dock", "cost": 250, "wood": 30, "upkeep": 6,
 		"workers": 2, "place": "pier", "des": -1, "des_range": 2},
+	{"id": "shipyard", "cat": "port", "size": 3, "sprite": "shipyard", "cost": 400, "wood": 40, "upkeep": 8,
+		"workers": 6, "place": "shore", "effect": "shipyard", "des": -2, "des_range": 3, "fire": 2},
+	{"id": "tradepost", "cat": "port", "size": 2, "sprite": "tradepost", "cost": 220, "wood": 20, "upkeep": 5,
+		"workers": 3, "effect": "tradepost", "des": 1, "des_range": 2, "fire": 1},
 ]
 
 static var _defs: Dictionary = {}

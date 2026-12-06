@@ -1,0 +1,37 @@
+key	ko	en	ja	zh_CN	zh_TW
+house.t6	해상 거상의 저택	Merchant prince’s estate	豪商の屋敷	海商大宅	海商大宅
+need.comforts	수입 사치품 보급률 50% 이상	Imported comforts at 50% or more	舶来品の供給率50%以上	进口奢侈品供应率达到50%	進口奢侈品供應率達到50%
+say.need.comforts	먼 항구에서 온 차와 비단을 구할 수 있을까요?	Could we get tea and silk from overseas?	異国の茶と絹が欲しいものです。	可有海外的茶和丝绸？	可有海外的茶和絲綢？
+journal.title	기록부	Journal	記録帳	记事簿	記事簿
+journal.show	시작할 때 길잡이 열기	Show guide at start	開始時に手引きを開く	开局时显示指南	開局時顯示指南
+journal.guide	길잡이	Guide	手引き	指南	指南
+journal.history	연대기	Chronicle	年代記	编年史	編年史
+journal.buildings	건물 도감	Buildings	建物図鑑	建筑图鉴	建築圖鑑
+journal.people	인물 열전	Biographies	人物伝	人物列传	人物列傳
+journal.careers	관직 이력	Appointments and retirements	仕官と隠退	任免记录	任免紀錄
+journal.honours	업적과 칭호	Honours	実績と称号	成就与称号	成就與稱號
+journal.earned	새 칭호를 얻었습니다 · {0}	Title earned · {0}	称号獲得 · {0}	获得称号 · {0}	獲得稱號 · {0}
+journal.rule	칭호는 모든 도시에서 공유합니다. 샌드박스에서는 새 칭호를 얻을 수 없습니다.	Titles carry across cities. Sandbox games do not unlock titles.	称号は全都市共通です。サンドボックスでは獲得できません。	称号由各城共享。沙盒模式无法获取称号。	稱號由各城共享。沙盒模式無法獲取稱號。
+journal.keys	J  기록부     Space  일시정지     F5  빠른 저장	J  Journal     Space  Pause     F5  Quick save	J  記録帳     Space  一時停止     F5  保存	J  记事簿     Space  暂停     F5  快速保存	J  記事簿     Space  暫停     F5  快速儲存
+journal.intro	새 마을을 키우는 다섯 단계입니다. 기록부를 닫고 도시로 돌아간 뒤 J 키로 진행 상황을 확인하세요.	Try these steps to grow a new village. Close the journal to resume. Press J to check progress.	村を育てる目安です。閉じると時間が進み、Jで進み具合を確認できます。	依次发展村庄。关闭后时间继续，按 J 查看进度。	依次發展村莊。關閉後時間繼續，按 J 查看進度。
+guide.step0	R로 우물 근처까지 흙길을 잇고 H로 길가에 집터 두 곳을 놓으세요. 우클릭하면 건설을 마칩니다.	Press R to extend a road near the well, then H to place two plots beside it. Right-click to finish.	Rで井戸の近くに道を延ばし、Hで沿道に宅地を二つ置きます。右クリックで終了。	按 R 在井旁铺路，按 H 在路边放两块宅地。右键结束。	按 R 在井旁鋪路，按 H 在路邊放兩塊宅地。右鍵結束。
+guide.step1	우물 가까이에 집을 짓고 시장까지 길을 이으세요. 이주민이 도착하면 빈집이 채워집니다.	Keep homes within well coverage. Connect the market by road and give settlers time to arrive.	井戸の範囲に家を建て、市場と道でつなぎ、移住を待ちます。	让民宅靠近水井，道路连通市场，等待移民入住。	讓民宅靠近水井，道路連通市場，等待移民入住。
+guide.step2	집을 눌러 부족한 서비스를 확인하세요. 의원과 치안 담당자가 주택가를 지나려면 일꾼과 연결된 길이 필요합니다.	Click a home to see what it lacks. Staff the clinic and guard post and connect them to the neighbourhood.	家を選んで不足を確認し、診療所と詰所に人を配し、道をつなぎます。	点击民宅查看需求。医馆和岗哨要有人手，且与住宅区通路。	點擊民宅查看需求。醫館和崗哨要有人手，且與住宅區通路。
+guide.step3	항구에서 조선소를 짓고 일꾼을 배치하세요. 선착장에 빈자리가 있으면 교역 창에서 상선을 주문할 수 있습니다.	Staff a shipyard and leave a berth free at the pier. Order a merchant ship in Trade.	造船所に人を配し、船着場に空きがあれば交易画面で商船を発注できます。	建造船厂并配备工人。码头有空位时，可在贸易窗口订造商船。	建造船廠並配備工人。碼頭有空位時，可在貿易視窗訂造商船。
+guide.step4	교역 창에서 재고가 넉넉한 물품을 수출로 정하세요. 도시에서 쓸 양을 남기고, 해도에서 물건을 사 줄 항구를 골라 출항하세요.	Set a surplus good to export, reserve enough for your city, then sail to a port that buys it.	余剰品を輸出に設定し、町の分を確保したら、買い手の港へ出航します。	将余货设为出口，留足城中所需，再从海图选择收购港出航。	將餘貨設為出口，留足城中所需，再從海圖選擇收購港出航。
+honour.town	백 명의 터전	Growing town	町の礎	城镇初兴	城鎮初興
+honour.town.desc	인구 100명 달성	Reach 100 residents	人口100人に達する	人口达到100人	人口達到100人
+honour.festival	잔치의 주인	Festival host	祭りの主	盛宴之主	盛宴之主
+honour.festival.desc	첫 축제 개최	Hold a festival	祭りを開く	举办一次庆典	舉辦一次慶典
+honour.merchant	바닷길의 거상	Master trader	海の豪商	海上巨商	海上巨商
+honour.merchant.desc	무역 수입 누계 1,000냥 달성	Earn 1,000 coins from trade	交易収入が累計1,000に達する	贸易收入累计达到1,000	貿易收入累計達到1,000
+honour.estate	번영의 거리	Prosperous quarter	繁栄の街	繁华街市	繁華街市
+honour.estate.desc	주택을 6단계까지 발전시키기	Develop a tier 6 home	住宅を第6段階にする	住宅升至6级	住宅升至6級
+honour.court	조정의 신임	Court favourite	朝廷の信頼	朝廷重臣	朝廷重臣
+honour.court.desc	조정 요청 3회 완수	Fulfil three court requests	朝廷の要請に3回答える	完成三次朝廷委托	完成三次朝廷委託
+honour.challenge	자수성가	Self-made	立身出世	白手起家	白手起家
+honour.challenge.desc	5년 안에 도전 모드 목표 달성	Beat the five-year challenge	5年以内に挑戦を達成する	五年内达成挑战	五年內達成挑戰
+honour.silla	청해진의 주인	Lord of Cheonghae	清海鎮の主	清海镇之主	清海鎮之主
+honour.silla.desc	청해진 캠페인 5장 완료	Complete Cheonghae chapter 5	清海鎮の第5章をクリア	完成清海镇第五章	完成清海鎮第五章
+gripe.comforts	수입품이 부족함	Imported goods are scarce	舶来品が足りない	进口货不足	進口貨不足
+camp.next_era	다음 시대로	Next era	次の時代へ	进入下一时代	進入下一時代

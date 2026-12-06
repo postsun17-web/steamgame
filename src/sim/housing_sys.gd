@@ -96,6 +96,8 @@ static func met(w: World, b: Building, need: String, t: int = 0) -> bool:
 			return b.stored_food() > 0 and b.hungry_days < 10
 		"variety":
 			return b.food_kinds() >= 2
+		"comforts":
+			return w.comforts >= 2.0
 		"cloth", "pottery":
 			return b.stored(need) > 0
 		"des":

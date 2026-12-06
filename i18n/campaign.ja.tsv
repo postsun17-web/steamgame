@@ -49,13 +49,19 @@ goal.wall	城壁・城門・望楼 {0}マス
 goal.trade	海外貿易の収入 累計{0}両
 goal.ships	貿易船 {0}隻
 goal.favor	朝廷の信任 {0}以上
+goal.requests	朝廷の要請を{0}回達成
+goal.ports	既知の港{0}か所
 # ---- Missions ----
 mission.korea_silla_1	清海に鎮を開く
 mission.korea_silla_1.brief	南の海の小さな島に鎮を置くよう、命が下りました。民を集めて村を興し、見回り番所を置いて海路を守る備えを整えてください。
 mission.korea_silla_2	海路の市
 mission.korea_silla_2.brief	清海鎮の名が知れわたり、商人が集まってきます。瓦葺きの家が並ぶ通りをつくり、陶磁器を蓄えてください。海賊が一度は狙ってくるので、守りの備えも忘れないでください。
-mission.korea_silla_3	海上王の都市
-mission.korea_silla_3.brief	唐と日本を結ぶ海路の真ん中に立ちました。立派な邸宅と寺院を備えた都市に育て、貿易で財を築き、繰り返される襲撃を退けてください。
+mission.korea_silla_3	波止場の鐘
+mission.korea_silla_3.brief	船乗りの無事を祈る寺のため、家族が土地を寄せました。寺を建て、瓦屋根の家が並ぶ町に育てましょう。交易所で余った品を売れば町の助けになります。
+mission.korea_silla_4	海図の向こうへ
+mission.korea_silla_4.brief	船乗りの海図にある港は三つだけです。海辺に造船所を建て、商船を二隻浮かべましょう。世界地図で未知の港を選んで船を送り、新たな航路を開いてください。
+mission.korea_silla_5	清海の灯
+mission.korea_silla_5.brief	荷を満載して帰る船を灯が迎えます。二度の襲撃を退け、朝廷との約束を果たしましょう。交易の稼ぎと蓄えた食糧で、広場に祭りを開いてください。
 mission.china_tang_1	運河の渡し場
 mission.china_tang_1.brief	運河と川が出会う地に、新しい渡し場を開きます。水田を拓いて穀物倉2か所を満たせば、揚州の暮らしが成り立ちます。
 mission.china_tang_2	揚州の灯火

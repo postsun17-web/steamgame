@@ -223,6 +223,13 @@ static func new_game(on_start: Callable) -> Dialog:
 	var buttons := UI.hbox(10)
 	buttons.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(buttons)
+	var guide := CheckButton.new()
+	guide.text = Lang.t("journal.show")
+	guide.button_pressed = Profile.won_count() == 0
+	guide.toggled.connect(func(active: bool) -> void: opts["guide"] = active)
+	opts["guide"] = guide.button_pressed
+	buttons.add_child(guide)
+	buttons.add_child(UI.spacer())
 	buttons.add_child(UI.button(Lang.t("ui.cancel"), d.close, 100))
 	buttons.add_child(UI.button(Lang.t("new.start"), func() -> void:
 		if str(opts["city"]).strip_edges() == "":
@@ -231,6 +238,7 @@ static func new_game(on_start: Callable) -> Dialog:
 		Settings.save_file()
 		d.close()
 		on_start.call(opts), 140))
+	buttons.get_child(-1).name = "FoundCity"
 	show_setting.call()
 	return d
 
@@ -259,7 +267,7 @@ static func _months_text(months: int) -> Array:
 	return [months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR]
 
 
-## Mission list: nation tabs, the four stages of the nation with three missions each,
+## Mission list: nation tabs, the four stages of the nation with their missions,
 ## and the chosen mission's briefing on the right. `on_start(mission_id)`.
 static func campaign(on_start: Callable) -> Dialog:
 	var d := Dialog.new(Lang.t("camp.title"), Vector2(1010, 0))
@@ -281,8 +289,14 @@ static func campaign(on_start: Callable) -> Dialog:
 		nation_names.append(Lang.t("nation." + n))
 	var pick_nation: Array[Callable] = [Callable()]
 	var nation_btns := _choice_row(left, nation_names, SettingDB.NATIONS.find(state["nation"]), func(i: int) -> void: pick_nation[0].call(i))
+	var missions := ScrollContainer.new()
+	missions.custom_minimum_size = Vector2(400, 436)
+	missions.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	missions.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(missions)
 	var list := UI.vbox(3)
-	left.add_child(list)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	missions.add_child(list)
 
 	# ---- Right: the briefing --------------------------------------------------------------
 	var title := UI.heading("", 21)
@@ -329,6 +343,7 @@ static func campaign(on_start: Callable) -> Dialog:
 		on_start.call(id), 150)
 
 	var show_mission: Array[Callable] = [Callable()]
+	start.name = "CampaignStart"
 	var mission_btns: Dictionary = {}
 	show_mission[0] = func(id: String) -> void:
 		state["mission"] = id
@@ -381,6 +396,9 @@ static func campaign(on_start: Callable) -> Dialog:
 				var id: String = m["id"]
 				var caption := "%d. %s" % [CampaignDB.number(id), Lang.t(CampaignDB.title_key(id))]
 				var b := UI.button(caption, func() -> void: show_mission[0].call(id))
+				b.name = id
+				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+				b.tooltip_text = caption
 				b.toggle_mode = true
 				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 				b.custom_minimum_size.y = 30
@@ -397,6 +415,7 @@ static func campaign(on_start: Callable) -> Dialog:
 		if pick == "":
 			pick = SettingDB.find(state["nation"], 0)["id"] + "_1"
 		show_mission[0].call(pick)
+		missions.call_deferred("ensure_control_visible", mission_btns[pick])
 	pick_nation[0] = func(i: int) -> void:
 		state["nation"] = SettingDB.NATIONS[i]
 		fill_list.call()
@@ -472,6 +491,8 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 	var list := UI.vbox(4)
 	var status := UI.label("", 13, UI.DIM)
 	var refresh: Array[Callable] = [Callable()]
+	# The callback rebuilds rows that capture refresh again. Break that cycle on exit.
+	d.tree_exiting.connect(func() -> void: refresh.clear())
 
 	if mode == "save":
 		var top := UI.hbox(8)
@@ -763,9 +784,11 @@ static func decision(w: World) -> Dialog:
 		return null
 	var title: Array = info["title"]
 	var text: Array = info["text"]
-	var d := Dialog.new(Lang.t(title[0], title[1]), Vector2(540, 0))
+	var d := Dialog.new(Lang.t(title[0], title[1]), Vector2(600, 0))
 	d.set_closable(false)
-	d.body.add_child(UI.text(Lang.t(text[0], text[1]), 520, 15))
+	d.body.add_child(UI.text(Lang.t(text[0], text[1]), 550, 16))
+	for line: Array in info.get("lines", []):
+		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
 	d.body.add_child(HSeparator.new())
 	var choices: Array = info["choices"]
 	for i in choices.size():
@@ -778,13 +801,27 @@ static func decision(w: World) -> Dialog:
 		var need: Dictionary = c["need"]
 		for g: String in need:
 			extras.append(Lang.t("decision.need", [Goods.name_key(g), int(need[g])]))
-		if not extras.is_empty():
-			caption += "  (" + ", ".join(extras) + ")"
-		var b := UI.button(caption, func() -> void: _decide(d, w, i))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(520, 36)
+		var b := UI.button("", func() -> void: _decide(d, w, i))
+		b.custom_minimum_size = Vector2(550, 46)
 		b.disabled = not bool(c["ok"])
+		b.accessibility_name = "  ".join([caption, ", ".join(extras)])
+		# Keep the consequence at the right edge and let long translations wrap.
+		var row := UI.hbox(14)
+		b.add_child(row)
+		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 14
+		row.offset_right = -14
+		var action := UI.text(caption, 0, 15, UI.DIM if b.disabled else UI.PAPER)
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		action.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(action)
+		if not extras.is_empty():
+			var cost := UI.text("  ·  ".join(extras), 170, 14, UI.RED if b.disabled else UI.GOLD)
+			cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(cost)
+		row.minimum_size_changed.connect(func() -> void:
+			b.custom_minimum_size.y = maxf(46, row.get_combined_minimum_size().y + 18))
 		if b.disabled:
 			b.tooltip_text = Lang.t("decision.cant")
 		d.body.add_child(b)
@@ -797,10 +834,11 @@ static func _decide(d: Dialog, w: World, choice: int) -> void:
 		d.close()
 		return
 	UI.clear(d.body)
+	UI.reveal(d.body)
 	Sfx.play("page")
 	if res.has("text"):
 		var text: Array = res["text"]
-		d.body.add_child(UI.text(Lang.t(text[0], text[1]), 520, 15))
+		d.body.add_child(UI.text(Lang.t(text[0], text[1]), 550, 16))
 	for line: Array in EventSys.fx_lines(res.get("fx", {})):
 		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
 	var row := UI.hbox(8)

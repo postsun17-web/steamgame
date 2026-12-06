@@ -16,7 +16,7 @@ func _init(title: String, min_size: Vector2 = Vector2(420, 0), dim: bool = true)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP if dim else Control.MOUSE_FILTER_IGNORE
 	_dim = ColorRect.new()
-	_dim.color = Color(0.02, 0.06, 0.07, 0.6 if dim else 0.0)
+	_dim.color = Color(0.02, 0.06, 0.07, 0.62 if dim else 0.21)
 	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_dim)
@@ -24,18 +24,26 @@ func _init(title: String, min_size: Vector2 = Vector2(420, 0), dim: bool = true)
 	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
 	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(centre)
-	frame = UI.panel("window", 10)
+	frame = UI.panel("window", -2)
 	frame.custom_minimum_size = min_size
 	centre.add_child(frame)
+	var lining := UI.panel("lining", 14)
+	frame.add_child(lining)
 	var v := UI.vbox(8)
-	frame.add_child(v)
-	var head := UI.hbox(8)
+	lining.add_child(v)
+	var head := UI.hbox(10)
 	v.add_child(head)
-	title_label = UI.heading(title, 19)
+	var accent := ColorRect.new()
+	accent.custom_minimum_size = Vector2(3, 21)
+	accent.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	accent.color = UI.GOLD
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(accent)
+	title_label = UI.heading(title, 21)
 	head.add_child(title_label)
 	head.add_child(UI.spacer())
 	var x := UI.button("×", close)
-	x.custom_minimum_size = Vector2(30, 26)
+	x.custom_minimum_size = Vector2(32, 32)
 	x.name = "Close"
 	head.add_child(x)
 	v.add_child(HSeparator.new())
@@ -51,6 +59,7 @@ func set_closable(v: bool) -> void:
 
 
 func _ready() -> void:
+	UI.reveal(self)
 	Sfx.play("menu_open")
 
 

@@ -56,7 +56,7 @@ mode.free	自由建设
 mode.challenge	挑战
 mode.sandbox	沙盒
 mode.free.desc	没有既定目标，自由发展城市。
-mode.challenge.desc	仅以2,000两资金起步，手头紧张。
+mode.challenge.desc	以2,000开局，五年内使人口达到100、民心60、存款2,000。
 mode.sandbox.desc	建造不花费资金，尽情建设吧。
 diff.0	简单
 diff.1	普通

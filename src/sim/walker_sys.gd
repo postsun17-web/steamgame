@@ -444,8 +444,8 @@ static func spawn_buyer(w: World, market: Building, storage: Building) -> Walker
 static func nearest_storage(w: World, from: Vector2i, goods: Array, want_space: bool, skip_id: int = 0) -> Building:
 	var best: Building = null
 	var best_d := 1 << 30
-	for b: Building in w.buildings.values():
-		if b.id == skip_id or not b.def.is_depot():
+	for b in w.depots:
+		if b.id == skip_id:
 			continue
 		if b.access.x < 0 or b.paused:
 			continue

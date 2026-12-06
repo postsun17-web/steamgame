@@ -78,6 +78,7 @@ static func monthly(w: World) -> void:
 			target += float(MOOD_SERVICES[s]) * float(cov.get(s, 0.0))
 	target += minf(3.0, monuments)
 	target += w.bonus("rites") * 30.0
+	target += w.comforts * 1.5
 	if w.effects.has("drought"):
 		target -= 4.0
 	if w.workforce > 0:

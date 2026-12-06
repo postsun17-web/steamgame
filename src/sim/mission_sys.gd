@@ -2,6 +2,9 @@ class_name MissionSys
 extends RefCounted
 ## Campaign goals: measuring them, and deciding when a mission is won or lost.
 
+const CHALLENGE_MONTHS := 60
+const CHALLENGE_GOALS := [["pop", 100], ["sentiment", 60], ["money", 2000]]
+
 
 ## Current value of what a goal measures.
 static func value(w: World, goal: Array) -> int:
@@ -39,7 +42,11 @@ static func value(w: World, goal: Array) -> int:
 		"trade":
 			return w.trade_total
 		"ships":
-			return w.ship_count()
+			return TradeSys.afloat(w, "merchant")
+		"ports":
+			return w.known_ports.size()
+		"requests":
+			return w.requests_met
 		"favor":
 			return int(w.favor)
 	return 0
@@ -54,6 +61,8 @@ static func met(w: World, goal: Array) -> bool:
 
 
 static func goals(w: World) -> Array:
+	if w.mode == "challenge":
+		return CHALLENGE_GOALS
 	return CampaignDB.get_mission(w.mission).get("goals", [])
 
 
@@ -67,6 +76,8 @@ static func met_count(w: World) -> int:
 
 ## Months left before the time limit; -1 when the mission has none.
 static func months_left(w: World) -> int:
+	if w.mode == "challenge":
+		return maxi(0, CHALLENGE_MONTHS - w.months)
 	var years := int(CampaignDB.get_mission(w.mission).get("years", 0))
 	if years <= 0:
 		return -1
@@ -87,17 +98,17 @@ static func describe(goal: Array) -> Array:
 
 
 static func monthly(w: World) -> void:
-	if w.mission == "" or w.mission_state != "":
+	if (w.mission == "" and w.mode != "challenge") or w.mission_state != "":
 		return
 	var list := goals(w)
 	if list.is_empty():
 		return
 	if met_count(w) == list.size():
 		w.mission_state = "won"
-		w.log_chronicle("chron.mission_won", [CampaignDB.title_key(w.mission)])
+		w.log_chronicle("chron.mission_won", ["mode.challenge" if w.mode == "challenge" else CampaignDB.title_key(w.mission)])
 		w.mission_ended.emit(true)
 		return
 	if months_left(w) == 0:
 		w.mission_state = "lost"
-		w.log_chronicle("chron.mission_lost", [CampaignDB.title_key(w.mission)])
+		w.log_chronicle("chron.mission_lost", ["mode.challenge" if w.mode == "challenge" else CampaignDB.title_key(w.mission)])
 		w.mission_ended.emit(false)
