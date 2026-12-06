@@ -87,6 +87,8 @@ func _run() -> void:
 			await _stages()
 		"streets":
 			await _street_life()
+		"muster":
+			await _muster()
 		"homes":
 			await _homes()
 		"nations":
@@ -913,6 +915,107 @@ func _street_life() -> void:
 			await frames(4)
 			await shot(id+"_route")
 	print("Street life checks failed: ",_fails)
+
+
+## Find an unobstructed patch in front of the village, without clearing any scenery.
+func _muster_green(w: World) -> Vector2i:
+	for r in range(2, 25):
+		for dy in range(r, -r - 1, -1):
+			for dx in range(r, -r - 1, -1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var centre := w.start + Vector2i(dx, dy)
+				var clear := true
+				for y in range(centre.y - 2, centre.y + 3):
+					for x in range(centre.x - 2, centre.x + 3):
+						if not w.is_free_land(x, y):
+							clear = false
+							break
+					if not clear:
+						break
+				if clear:
+					return centre
+	return Vector2i(-1, -1)
+
+
+## A paused, disposable scene. No campaign, ship purchase or voyage is advanced.
+func _muster() -> void:
+	for id: String in SettingDB.ids():
+		var w := Scenario.new_game({"seed":4242, "setting":id, "map_kind":"harbor",
+			"city":Lang.t(SettingDB.city_key(id)), "threat":1})
+		var ship := {"id":w.next_ship, "kind":"war", "state":"home", "dest":"",
+			"t":0, "days":12, "cargo":{}, "wait":0, "trips":0, "earned":0, "met":false}
+		w.ships.append(ship)
+		w.next_ship += 1
+		var green := _muster_green(w)
+		_check(green.x >= 0, id + " village green")
+		if green.x < 0:
+			continue
+		var kinds := UnitDB.available(id)
+		for i in kinds.size():
+			var sq := Squad.new()
+			sq.id = w.next_sid
+			w.next_sid += 1
+			sq.kind = kinds[i]
+			sq.side = 0
+			sq.n = 12
+			sq.n_max = sq.n
+			sq.hp = sq.n * float(sq.unit()["hp"])
+			sq.face = i % 2
+			sq.seed = 41 + i
+			sq.post = green + Vector2i(i - 1, 1 - i)
+			sq.x = sq.post.x
+			sq.y = sq.post.y
+			w.squads.append(sq)
+		main.start_world(w)
+		_calm()
+		var g: Game = main.game
+		g.set_speed_index(0)
+		g.cam.set_zoom_index(4)
+		await frames(5)
+		var dock := _find("dock")
+		_check(dock != null and not w.dens.is_empty(), id + " dock and chart destination")
+		if dock == null or w.dens.is_empty():
+			continue
+		var moored := false
+		for lane: Dictionary in g.map.harbor.lanes:
+			if lane.pier == dock.id and lane.get("warship", false):
+				var sp := lane.sprite as Sprite2D
+				moored = sp.is_visible_in_tree() and sp.texture != null and (
+					sp.texture == Assets.sprite("warship_0") or sp.texture == Assets.sprite("warship_1"))
+		_check(moored, id + " fleet ship visibly berthed")
+		g.cam.focus_tile(Vector2i(dock.x + 1, dock.y + 1))
+		await shot(id + "_dock")
+		var den := str(w.dens.keys()[0])
+		w.fleet = {"den":den, "ships":[ship.id], "men":0, "camps":{},
+			"t":6, "days":12, "state":"out"}
+		ship.state = "fleet"
+		g.map.harbor.day(w)
+		await frames(3)
+		var departed := false
+		for lane: Dictionary in g.map.harbor.lanes:
+			if lane.pier == dock.id:
+				departed = not lane.get("warship", true) and not lane.merchant
+		_check(departed and TradeSys.ship_pos(w, ship) != PortDB.lonlat(TradeSys.home(w)),
+			id + " ship leaves its berth and appears at sea")
+		await shot(id + "_departure")
+		g.cam.focus_tile(green)
+		await frames(3)
+		_check(g.map.army._flags.size() == 4 and not g.map.army._flags.has(null),
+			id + " four company flag animation frames")
+		for sq in w.squads:
+			var figures: Array = g.map.army._men.get(sq.id, [])
+			_check(figures.size() == sq.n and figures[0].is_visible_in_tree()
+				and get_viewport().get_visible_rect().has_point(_tile_screen(sq.post)),
+				id + " visible friendly group " + sq.kind)
+		await shot(id + "_green")
+		if id in ["korea_silla", "china_ming", "japan_edo"]:
+			g.hud.open_world("ships")
+			await frames(4)
+			await shot(id + "_world")
+			g.hud.close_top_window()
+			await frames(2)
+	print("Muster checks failed: ", _fails)
 
 
 func _stages() -> void:

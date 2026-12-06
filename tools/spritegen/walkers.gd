@@ -59,7 +59,34 @@ func looks() -> Array[Dictionary]:
 			(a[role] as Dictionary).merge(over[role], true)
 	for role: int in CIVILIANS:
 		_dress(a[role], role, nation, int(st.get("era", 0)))
+	for role: int in [Roles.GUARD, Roles.SPEARMAN, Roles.ARCHER, Roles.GUNNER, Roles.RAIDER, Roles.REBEL, Roles.NOMAD]:
+		var r := a[role]
+		r["uniform"] = role
+		r["visitor"] = role in [Roles.RAIDER, Roles.REBEL, Roles.NOMAD]
+		var dyes: Array = LIVERY[nation][int(st.get("era", 0))]
+		var dye := Color(str(dyes[0]))
+		if r.visitor:
+			dye = Color(VISITOR_CLOTH[nation][int(st.get("era", 0))])
+		r["top"] = "#" + Color(str(r.top)).lerp(dye, 0.55).to_html(false)
+		r["bottom"] = "#" + Color(str(r.bottom)).lerp(dye, 0.32).to_html(false)
+		r["piping"] = "#fa7952" if r.visitor else dyes[1]
 	return a
+
+
+const VISITOR_CLOTH := {
+	"korea": ["#9d602f", "#3e6771", "#644370", "#354460"],
+	"china": ["#924635", "#4e6246", "#ae7939", "#51427d"],
+	"japan": ["#6d3856", "#476067", "#453842", "#396187"],
+}
+
+
+## Outer cloth and piping, ordered by SettingDB era. A light centred badge and
+## a dark diagonal scarf stay legible even when hue differences disappear.
+const LIVERY := {
+	"korea": [["#436850", "#ffe29a"], ["#386d80", "#9ae1ca"], ["#334872", "#f0dcb2"], ["#275866", "#94e3e2"]],
+	"china": [["#8b4132", "#ffdf79"], ["#327277", "#f2e9bd"], ["#7a3550", "#efd78c"], ["#304773", "#ffd67a"]],
+	"japan": [["#684573", "#f4dfb8"], ["#4b6264", "#b5e6d7"], ["#423e5d", "#f7c988"], ["#274c76", "#e6efed"]],
+}
 
 
 const CIVILIANS := [
@@ -286,6 +313,8 @@ func figure(back: bool, frame: int, r: Dictionary) -> Image:
 		_r(7, ty1, 12, ty1, Color(r["sash"] as String), true)
 	if r.has("civil"):
 		_cloth(r, back, ty0, swing, top, bot)
+	elif r.has("uniform"):
+		_livery(r, back, ty0, swing, top, bot)
 
 	# Head.
 	var hy := 5 + bob + sh
@@ -306,11 +335,199 @@ func figure(back: bool, frame: int, r: Dictionary) -> Image:
 		_p(11, hy + 1, skin.darkened(0.1))
 		_p(11, hy + 3, skin.darkened(0.14))
 
-	if not r.has("civil") or not _civil_hat(hat, hy, back, r):
+	if r.has("uniform"):
+		_headwear(r, back, hy)
+	elif not r.has("civil") or not _civil_hat(hat, hy, back, r):
 		_hat(hat, hy, back, r)
 	_item(item, back, bob + sh, frame)
 	_outline()
 	return img
+
+
+func _livery(r: Dictionary, back: bool, y: int, swing: int, top: Color, bot: Color) -> void:
+	var era := int(st.get("era", 0))
+	var nation := str(st.get("nation", "korea"))
+	var edge := Color(str(r.piping))
+	var dark := top.darkened(0.44)
+	var role := int(r.uniform)
+	var trim := Color(str(r.get("sash", r.piping)))
+	var length := 18 + era % 2
+	# The outer panels follow the moving arms. The visible hands stay below the cuffs.
+	for side in 2:
+		var x := 6 if side == 0 else 13
+		var outer := 5 if side == 0 else 14
+		var turn := swing if side == 0 else -swing
+		var shade := top.lightened(0.18) if side == 0 else top.darkened(0.18)
+		var drop := 2 if nation == "japan" else 1
+		if role in [Roles.GUARD, Roles.NOMAD] or era == 1:
+			drop += 1
+		_r(outer, y + 1, outer, y + drop, shade, true)
+		_p(outer, y + drop + 1, dark)
+		_p(x, y + 4 + turn, edge if era >= 2 else trim)
+		_r(x, y + 6, x, length, shade, true)
+		_p(x, length, edge if not r.visitor else dark)
+	_r(7, y + 6, 12, length, top)
+	_r(7, length, 12, length, dark, true)
+	if nation == "korea":
+		_r(9, y + 6, 10, length, bot.darkened(0.18), true)
+		_r(7, y, 12, y, trim, true)
+		if era >= 2:
+			_r(7, y + 1, 7, length - 1, dark, true)
+			_r(12, y + 1, 12, length - 1, dark, true)
+	elif nation == "china":
+		_r(7, y, 12, y + 1, dark)
+		for x: int in [7, 9, 11]:
+			_r(x, y + 6, x, length - 1, top.lightened(0.18), true)
+		if era == 3:
+			_r(11, y + 1, 11, y + 4, trim, true)
+	else:
+		for x: int in [5, 13]:
+			_r(x, y + 1, x + 1, y + 1, trim, true)
+			_r(x, y + 3, x + 1, y + 3, dark, true)
+		_r(6, length - 1, 13, length - 1, trim, true)
+		if era >= 2:
+			_r(8, y + 6, 11, length, bot)
+	_r(7, y + 5, 12, y + 5, trim, true)
+	if r.visitor:
+		# Asymmetry, a diagonal scarf and loose tails contrast with the town badge.
+		for i in 6:
+			var x := 7 + i if back else 12 - i
+			_p(x, y + i, edge)
+			_p(x, y + i + 1, edge.darkened(0.38))
+		_r(6, y + 5, 7, 20, edge.darkened(0.28))
+		_p(6, 21, dark)
+		if role == Roles.NOMAD:
+			_r(6, y, 13, y, Color("#debc89"))
+		elif role == Roles.REBEL:
+			_r(12, y + 5, 12, length + 1, Color("#e2c29b"), true)
+	else:
+		var cy := y + 2
+		match role:
+			Roles.GUARD:
+				_r(8, cy, 11, cy + 1, edge)
+				_r(9, cy - 1, 10, cy + 2, edge, true)
+			Roles.SPEARMAN:
+				_r(9, cy - 1, 10, cy + 2, edge)
+			Roles.ARCHER:
+				_p(8, cy, edge)
+				_p(11, cy, edge)
+				_r(9, cy + 1, 10, cy + 1, edge, true)
+			Roles.GUNNER:
+				_r(8, cy - 1, 11, cy - 1, edge, true)
+				_r(8, cy + 1, 11, cy + 1, edge, true)
+		if back:
+			_p(8, y + 5, edge)
+			_p(9, y + 6, trim)
+
+
+func _headwear(r: Dictionary, back: bool, y: int) -> void:
+	var nation := str(st.get("nation", "korea"))
+	var era := int(st.get("era", 0))
+	var edge := Color(str(r.piping))
+	var dark := Color("#302937") if r.visitor else Color("#253241")
+	var lit := dark.lightened(0.23)
+	var role := int(r.uniform)
+	if r.visitor:
+		var cap := Color("#986348") if role == Roles.NOMAD else Color("#813e3a")
+		cap = cap.lerp(Color(str(r.top)), 0.6)
+		var band := Color("#f5dcb2") if role == Roles.REBEL else edge
+		var width := 2 if role == Roles.NOMAD else 1
+		_r(8 - width, y - 1, 11 + width, y, cap)
+		_r(8, y - 2, 11, y - 2, cap)
+		_r(7, y, 12, y, band, true)
+		_r(6, y + 1, 7, y + 2 + era % 2, band.darkened(0.22))
+		if nation == "korea":
+			_r(8, y - 3, 9 + era % 2, y - 2, dark)
+		elif nation == "china":
+			_r(6, y - 1, 13, y - 1, cap.lightened(0.18), true)
+			_p(11, y - 3, edge)
+		else:
+			_r(7, y - 2, 9, y - 2, band)
+			_p(6, y - 3, band)
+		match era:
+			0: # Narrow knotted wrap
+				_r(10, y - 3, 11, y - 2, band.darkened(0.28))
+			1: # Lined hood with long side folds
+				_r(7, y - 3, 12, y - 2, cap)
+				_r(6, y, 6, y + 4, cap.lightened(0.22))
+				_r(13, y, 13, y + 4, cap.darkened(0.28))
+			2: # Low flared straw brim
+				_r(5, y - 1, 14, y - 1, Color("#c99551"))
+				_r(7, y - 2, 12, y - 2, Color("#efd098"))
+				_r(9, y - 3, 10, y - 3, Color("#e2bd7e"))
+			3: # Turned-up cloth cap with a trailing knot
+				_r(7, y - 3, 12, y - 2, dark)
+				_r(6, y - 1, 13, y - 1, cap.lightened(0.26))
+				_r(5, y + 1, 6, y + 1, band, true)
+				_r(5, y + 2, 5, y + 4, band.darkened(0.25))
+		if back:
+			_r(9, y + 1, 10, y + 3, cap)
+		return
+	_r(7, y - 1, 12, y, dark)
+	_r(8, y - 2, 11, y - 1, lit)
+	if nation == "korea":
+		match era:
+			0:
+				_r(9, y - 3, 10, y - 2, edge)
+				_r(7, y, 12, y, edge.darkened(0.32), true)
+			1:
+				_r(8, y - 3, 11, y - 2, dark)
+				_r(7, y + 1, 7, y + 3, lit, true)
+				_r(12, y + 1, 12, y + 3, dark, true)
+			2:
+				_r(6, y, 13, y, dark)
+				_r(9, y - 3, 10, y - 1, lit)
+				_p(9, y - 3, edge)
+			3:
+				_r(5, y, 14, y, dark)
+				_r(7, y - 1, 12, y - 1, Color("#ad4832"))
+				_p(10, y - 3, edge)
+	elif nation == "china":
+		match era:
+			0:
+				_r(9, y - 3, 10, y - 2, dark)
+				_r(6, y - 1, 7, y - 1, edge, true)
+				_r(12, y - 1, 13, y - 1, edge, true)
+			1:
+				_r(7, y - 2, 12, y - 2, lit)
+				_r(6, y, 13, y, edge.darkened(0.3))
+				_p(7, y + 1, dark)
+				_p(12, y + 1, dark)
+			2:
+				_r(5, y, 14, y, lit)
+				_r(7, y - 1, 12, y - 1, dark)
+				_r(9, y - 3, 10, y - 2, Color("#d85438"), true)
+			3:
+				_r(6, y - 1, 13, y - 1, Color("#b44230"))
+				_r(8, y - 2, 11, y - 2, Color("#e36a41"))
+				_p(10, y - 3, edge)
+				_r(5, y, 14, y, dark)
+	else:
+		match era:
+			0:
+				_r(7, y - 3, 10, y - 2, dark)
+				_r(7, y, 12, y, edge, true)
+			1:
+				_r(6, y, 7, y + 2, dark)
+				_r(12, y, 13, y + 2, dark)
+				_p(6, y - 1, edge)
+				_p(13, y - 1, edge)
+			2:
+				_r(6, y, 13, y, dark)
+				_p(7, y - 3, edge)
+				_p(12, y - 3, edge)
+				_p(8, y - 2, edge)
+				_p(11, y - 2, edge)
+			3:
+				_r(5, y, 14, y, dark)
+				_r(6, y - 1, 13, y - 1, lit)
+				_r(8, y - 2, 11, y - 2, dark)
+				_r(9, y - 1, 10, y - 1, edge)
+	if back:
+		_r(7, y + 1, 12, y + 1, dark)
+		_r(8, y + 2, 11, y + 2, lit)
+	else:
+		_p(9, y, edge)
 
 
 ## Work sleeves end at the wrist. Formal sleeves hang below the hands.

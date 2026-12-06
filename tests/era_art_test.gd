@@ -11,7 +11,7 @@ const GROUPS := {
 	"work":["smithy","carpentry","pottery","weaver","papermill","lumber"],
 	"water":["ironmine","quarry","reservoir","canal","bridge","dock"],
 	"port":["shipyard","tradepost","boat","ship","gate","wall"],
-	"city":["tower","beacon","barracks","armory","camp"]
+	"city":["tower","beacon","barracks","armory","camp","warship"]
 }
 
 func _init() -> void:

@@ -195,6 +195,7 @@ static func entries() -> Array[Dictionary]:
 	# Ships (variant 0 heads along x, 1 along y)
 	e.append({"name": "boat", "n": 1, "head": 30, "fn": _boat, "variants": 2, "ship": true})
 	e.append({"name": "ship", "n": 1, "head": 60, "fn": _ship, "variants": 2, "ship": true})
+	e.append({"name": "warship", "n": 1, "head": 64, "fn": _warship, "variants": 2, "ship": true})
 	# Later housing tiers (2x2 manors)
 	e.append({"name": "house4", "n": 2, "head": 50, "fn": _house4, "variants": 2})
 	e.append({"name": "house5", "n": 2, "head": 58, "fn": _house5, "variants": 2})
@@ -1052,6 +1053,77 @@ static func _ship(c: IsoCanvas, st: Dictionary, v: int) -> void:
 		if era == 3:
 			_strip(c, v, 23, 12, 4, 31, 20, 7.6, st.wood_dark, st.deck)
 	Kit.crate(c, st, 14 + (6 if v == 0 else 0), 14 + (0 if v == 0 else 6), 3.5, 3.5)
+	c.occluders.clear()
+
+
+## A floating festival pavilion marks the fleet on the map. Both headings share
+## the boat anchor. Each setting has its own embroidered silk skyline.
+static func _warship(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	var e := int(st.era)
+	var f := IsoCanvas.NX if v == 0 else IsoCanvas.NY
+	var b := IsoCanvas.NY if v == 0 else IsoCanvas.NX
+	var o := Vector3(16, 16, 0)
+	var length := 42.0 + e * 2
+	var silk: Mat = st.cloth_b
+	var edge: Mat = st.cloth_c
+	var awning: Mat = st.green
+	var panels: Array = [
+		[[5, 40, 25]],
+		[[-9, 32, 16], [8, 45, 21]],
+		[[1, 47, 29]],
+		[[-9, 45, 20], [10, 37, 16]]
+	]
+	var roofs: Array = [[-15, -3, 14], [-5, 6, 12], [-17, -2, 18], [-6, 7, 19]]
+	if st.nation == "china":
+		silk = st.cloth_a if e != 3 else st.cloth_d
+		edge = st.cloth_c if e < 2 else st.cloth_b
+		awning = st.red
+		panels = [
+			[[-5, 43, 22], [11, 30, 13]],
+			[[5, 48, 29]],
+			[[-14, 33, 13], [-1, 53, 21], [14, 38, 15]],
+			[[-8, 50, 23], [12, 41, 19]]
+		]
+		roofs = [[-16, -5, 15], [-16, 0, 19], [-8, 6, 14], [-5, 8, 20]]
+	elif st.nation == "japan":
+		silk = st.cloth_c if e % 2 == 0 else st.cloth_b
+		edge = st.cloth_a if e % 2 == 0 else st.cloth_c
+		awning = st.wood_dark
+		panels = [
+			[[6, 38, 18]],
+			[[-6, 41, 16], [10, 32, 14]],
+			[[4, 51, 22]],
+			[[-11, 36, 15], [7, 50, 25]]
+		]
+		roofs = [[-14, -1, 12], [-5, 5, 16], [-16, 1, 15], [-6, 6, 21]]
+	var painted := st.duplicate()
+	painted["wood_h"] = awning
+	painted["flag"] = edge
+	Kit.boat(c, painted, 16, 16, length, 9, v == 0, false)
+	_strip(c, v, 0, 9, 2, 32, 23, 5, awning, st.deck)
+	for side: int in [8, 23]:
+		_strip(c, v, 1, side, 4, 31, side+1, 6, awning, st.gold)
+		for x in range(3, 31, 5):
+			_strip(c, v, x, side, 5, x+2, side+1, 7, edge, st.gold)
+	var roof: Array = roofs[e]
+	var left := 16 + int(roof[0])
+	var right := 16 + int(roof[1])
+	var top := int(roof[2])
+	_strip(c, v, left, 10, 5, right, 22, top, awning, st.deck)
+	for x in range(left+1, right-1, 3):
+		_strip(c, v, x, 22, 7, x+1.7, 22.4, top-1, st.cloth_c, st.gold)
+	_strip(c, v, left-1, 9, top-1, right+1, 23, top, awning, st.gold)
+	var a := Vector2(left-2, 8) if v == 0 else Vector2(8, left-2)
+	var end := Vector2(right+2, 24) if v == 0 else Vector2(24, right+2)
+	_tile_roof(c, st, a.x, a.y, end.x, end.y, top, top+6, v, true, true)
+	if (st.nation == "china" and e == 3) or (st.nation == "japan" and e == 2):
+		_strip(c, v, left+2, 12, top+3, right-2, 20, top+8, st.plaster, awning)
+		_tile_roof(c, st, a.x+2, a.y+2, end.x-2, end.y-2, top+8, top+12, v, true, true)
+	for item: Array in panels[e]:
+		Kit.silk_panel(c, st, o + f * int(item[0]), f, b, item[1], item[2], silk, edge)
+	var strand := o + f * (length * 0.38)
+	c.post(strand.x, strand.y, 4, 17 + e, st.wood_dark)
+	Kit.silk_streamer(c, strand + IsoCanvas.NZ * (17 + e), f, 9, st.flag, st.gold)
 	c.occluders.clear()
 
 

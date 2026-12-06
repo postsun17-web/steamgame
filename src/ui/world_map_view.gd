@@ -214,11 +214,13 @@ func _ship_rect(p: Vector2, extent: Vector2) -> Rect2:
 	return Rect2((p-extent*0.28).round(),(extent*0.56).round())
 
 
-func _boat(p: Vector2, sail: Color) -> void:
+func _boat(p: Vector2, war: bool, returning: bool) -> void:
+	var key := ("warship_" if war else "ship_") + ("1" if returning else "0")
+	var sail := Color("#c0392b") if war else PAPER
 	var bob := sin(_t * 2.0 + p.x * 0.1) * 0.8
 	var o := p + Vector2(0, bob)
-	if sail == PAPER and Assets.has_sprite("ship_0"):
-		var vessel := Assets.sprite("ship_0")
+	if Assets.has_sprite(key):
+		var vessel := Assets.sprite(key)
 		var scale_factor := 31.0 / maxf(vessel.get_width(),vessel.get_height())
 		var extent := (vessel.get_size()*scale_factor).round()
 		var rect := _ship_rect(p,extent)
@@ -283,11 +285,17 @@ func _draw() -> void:
 	var hint := Lang.t("world.map_key")
 	draw_string(font, Vector2(0, size.y - 22), hint, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 18, 13, INK)
 
-	# Ships under way.
+	# All members of the single expedition share one position.
+	var fleet_drawn := false
 	for s in world.ships:
 		var state := str(s["state"])
 		if state == "out" or state == "back" or state == "port" or state == "fleet":
-			_boat(at(TradeSys.ship_pos(world, s)), Color("#c0392b") if str(s["kind"]) == "war" else PAPER)
+			if state == "fleet":
+				if fleet_drawn:
+					continue
+				fleet_drawn = true
+			var returning: bool = state == "back" or (state == "fleet" and world.fleet.get("state","") == "back")
+			_boat(at(TradeSys.ship_pos(world, s)), str(s["kind"]) == "war", returning)
 
 
 func _gui_input(e: InputEvent) -> void:

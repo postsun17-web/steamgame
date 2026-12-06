@@ -284,8 +284,8 @@ func _build_ships() -> void:
 		card.add_child(v)
 		var head := UI.hbox(10)
 		v.add_child(head)
-		if str(s["kind"]) == "merchant":
-			head.add_child(UI.icon_rect(Assets.sprite("ship_0"),Vector2(42,38)))
+		var art := "warship_0" if str(s["kind"]) == "war" else "ship_0"
+		head.add_child(UI.icon_rect(Assets.sprite(art),Vector2(42,38)))
 		head.add_child(UI.label(_ship_name(s), 15, UI.GOLD))
 		var st := UI.label("", 13)
 		head.add_child(st)
@@ -390,7 +390,10 @@ func _build_goods() -> void:
 
 func _build_fleet() -> void:
 	var w := world
-	_pane.add_child(UI.heading(Lang.t("world.dens"), 15))
+	var title := UI.hbox(8)
+	_pane.add_child(title)
+	title.add_child(UI.icon_rect(Assets.sprite("warship_0"),Vector2(52,42)))
+	title.add_child(UI.heading(Lang.t("world.dens"), 15))
 	if w.dens.is_empty():
 		_note(Lang.t("world.no_dens"))
 		return

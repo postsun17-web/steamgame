@@ -1457,8 +1457,9 @@ func open_army() -> void:
 			any = true
 			var row := UI.hbox(8)
 			body.add_child(row)
+			row.add_child(UI.icon_rect(Assets.walker_icon(int(s.unit()["role"])), Vector2(28,36)))
 			var l := UI.text("%s  %s  ·  %s  ·  %s" % [Lang.t(UnitDB.name_key(s.kind)), Lang.t("squad.count", [s.n, s.n_max]),
-				Lang.t("stance.%d" % clampi(s.stance, 0, 2)), Lang.t("squad.state.%d" % clampi(s.state, 0, 4))], 380, 14)
+				Lang.t("stance.%d" % clampi(s.stance, 0, 2)), Lang.t("squad.state.%d" % clampi(s.state, 0, 4))], 344, 14)
 			row.add_child(l)
 			row.add_child(UI.button(Lang.t("army.show"), func() -> void:
 				game.select_squad(s)

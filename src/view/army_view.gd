@@ -8,6 +8,8 @@ const GAP := 0.25                  # tiles between men in a formation
 const CITY_COLOR := Color(0.35, 0.75, 0.95)
 const FOE_COLOR := Color(0.95, 0.3, 0.25)
 const MAX_FX := 90
+const CompanyFlag := preload("res://src/view/company_flag.gd")
+var _flags: Array[Texture2D] = []
 
 var view: MapView
 var selected: Squad
@@ -22,6 +24,9 @@ var _ping_left: float = 0.0
 
 func bind(v: MapView) -> void:
 	view = v
+	_flags.clear()
+	for frame in 4:
+		_flags.append(ImageTexture.create_from_image(CompanyFlag.make(v.world.setting_id,frame)))
 	v.world.squad_removed.connect(_on_removed)
 	v.world.fx.connect(_on_fx)
 
@@ -222,6 +227,8 @@ func _draw() -> void:
 		if s.dead:
 			continue
 		var p := squad_pos(s) - Vector2(11, 34)
+		if s.side == 0:
+			draw_texture(_flags[(int(_anim*5.0)+s.id)%4],(p-Vector2(17,8)).round())
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(24, 5)), Color(0.08, 0.06, 0.05, 0.85))
 		var col := CITY_COLOR if s.side == 0 else FOE_COLOR
 		draw_rect(Rect2(p, Vector2(22.0 * clampf(s.strength(), 0.0, 1.0), 3)), col)

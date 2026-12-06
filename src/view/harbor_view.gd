@@ -1,17 +1,22 @@
 extends RefCounted
-## Local skiffs shuttle between a pier and open water. One moored ship per
-## pier represents actual merchants at home. No simulation or RNG writes.
+## Local skiffs shuttle between a pier and open water. Each dock can show one vessel of each
+## class at home when there is enough clear water. No simulation or RNG writes.
 var dirty := true
 var lanes: Array[Dictionary] = []
 var _merchants := -1
+var _warships := -1
 
 
 func day(w: World) -> void:
 	var n := 0
+	var navy := 0
 	for s in w.ships:
 		if s.kind == "merchant" and s.state == "home":
 			n += 1
-	if n != _merchants:
+		elif s.kind == "war" and s.state == "home":
+			navy += 1
+	if n != _merchants or navy != _warships:
+		_warships = navy
 		_merchants = n
 		dirty = true
 
@@ -43,32 +48,44 @@ func rebuild(w: World, layer: Node2D) -> void:
 	lanes.clear()
 	day(w)
 	dirty = false
-	var remaining := _merchants
+	var remaining := {"warship":_warships, "ship":_merchants}
 	var used := {}
 	for b: Building in w.buildings.values():
 		if b.def_id not in ["dock","fishery"] or b.paused or b.closed:
 			continue
-		var path := _lane(w,b,used)
-		if path.size() < 2:
-			continue
-		var merchant := b.def_id == "dock" and remaining > 0 and path.size() >= 3
-		if merchant:
-			remaining -= 1
-			path.resize(3)
-		for p in path:
-			used[p] = true
-		var axis := 0 if path[1].x != path[0].x else 1
-		var key := ("ship_" if merchant else "boat_")+str(axis)
-		var sp := Sprite2D.new()
-		sp.name = "PierVessel%d" % b.id
-		sp.texture = Assets.sprite(key)
-		sp.centered = false
-		sp.offset = -Assets.anchor(key) - Vector2(0,Iso.HH)
-		layer.add_child(sp)
-		var first := path[1] if merchant else path[0]
-		var last := first if merchant else path.back() as Vector2i
-		lanes.append({"sprite":sp,"pier":b.id,"merchant":merchant,
-			"from":Iso.centre(first.x,first.y),"to":Iso.centre(last.x,last.y),"phase":float(b.id)*2.4})
+		var berthed := false
+		if b.def_id == "dock":
+			for kind in ["warship","ship"]:
+				if remaining[kind] <= 0:
+					continue
+				var berth := _lane(w,b,used)
+				if berth.size() < 3:
+					break
+				berth.resize(3)
+				_add_vessel(layer,b,berth,used,kind)
+				remaining[kind] -= 1
+				berthed = true
+		if not berthed:
+			var path := _lane(w,b,used)
+			if path.size() >= 2:
+				_add_vessel(layer,b,path,used,"boat")
+
+
+func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictionary, kind: String) -> void:
+	for p in path:
+		used[p] = true
+	var axis := 0 if path[1].x != path[0].x else 1
+	var key := kind+"_"+str(axis)
+	var sp := Sprite2D.new()
+	sp.name = "Pier%d_%s" % [b.id,kind]
+	sp.texture = Assets.sprite(key)
+	sp.centered = false
+	sp.offset = -Assets.anchor(key) - Vector2(0,Iso.HH)
+	layer.add_child(sp)
+	var first := path[0] if kind == "boat" else path[1]
+	var last: Vector2i = path.back() if kind == "boat" else first
+	lanes.append({"sprite":sp,"pier":b.id,"merchant":kind == "ship","warship":kind == "warship",
+		"from":Iso.centre(first.x,first.y),"to":Iso.centre(last.x,last.y),"phase":float(b.id)*2.4})
 
 
 func animate(w: World, layer: Node2D, alpha: float, cast: Color) -> void:

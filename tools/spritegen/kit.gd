@@ -594,3 +594,70 @@ static func _canvas_sail(c: IsoCanvas, st: Dictionary, foot: Vector3, f: Vector3
 			if j <= 1 or j >= rows - 1:
 				mat = spar
 			c.plot_mat(p.x, p.y, p.z, mat, light, 0.65)
+
+
+## Split silk streamers, drawn as ribbons so their silhouette survives at city scale.
+static func silk_streamer(c: IsoCanvas, at: Vector3, heading: Vector3, span: float, silk: Mat, hem: Mat) -> void:
+	for i in 24:
+		var t := i / 24.0
+		var flutter := 1.5 * sin(7.5 * t) - 1.2 * t
+		var p := at - heading * (span * t) + IsoCanvas.NZ * flutter
+		for j in 9:
+			if t > 0.65 and absf(j - 4) < (t - 0.65) * 10:
+				continue
+			c.plot_mat(p.x, p.y, p.z - j * 0.5, hem if j == 0 else silk, 0.88 + flutter * 0.07, 0.5)
+
+
+## Embroidered panels for the ceremonial fleet. Motifs are invented floral,
+## lozenge and sunburst patterns, independent of the palette of the merchant ships.
+static func silk_panel(c: IsoCanvas, st: Dictionary, at: Vector3, f: Vector3, b: Vector3, h: float, w: float, silk: Mat, edge: Mat) -> void:
+	var e := int(st.era)
+	var post_top := at + IsoCanvas.NZ * h
+	c.post(at.x, at.y, 3.0, h + 3.0, st.wood_dark, w > 17)
+	c.ellipsoid(post_top + IsoCanvas.NZ * 3, Vector3(1.1, 1.1, 1.2), st.gold)
+	silk_streamer(c, post_top + IsoCanvas.NZ * 2.5, f, w * 0.63, edge, st.gold)
+	var base := maxf(13, h * 0.32)
+	var rows := ceili((h - base) * 3.1)
+	var cols := ceili(w * 3)
+	for j in rows + 1:
+		var t := float(j) / rows
+		var span := 1.0 - 0.12 * t
+		var rake := 0.0
+		if st.nation == "china":
+			span = 1.0 - t * t * 0.46
+			rake = 0.17 * t
+		elif st.nation == "japan":
+			span = 0.70 + t * 0.30
+		for i in cols + 1:
+			var u := float(i) / cols
+			var x := w * ((u - 0.5) * span + rake)
+			var lift := 0.0
+			if st.nation == "china":
+				lift = (u - 0.5) * t * h * 0.20
+			elif st.nation == "korea":
+				lift = 1.8 * cos(u * TAU) * (1.0 - t)
+			var fold := sin(u * PI) * sin(t * PI)
+			var p := at + b * x + f * (fold * 2.0 - x * 0.15) + IsoCanvas.NZ * (lerpf(base, h - 2, t) + lift)
+			var dx := (u - 0.5) * 2
+			var dy := (t - 0.5) * 2.3
+			var radius := sqrt(dx * dx + dy * dy)
+			var angle := atan2(dy, dx)
+			var ink := silk
+			var gold: Mat = st.gold
+			var border := minf(minf(u, 1.0-u), minf(t, 1.0-t))
+			if border < 0.055:
+				ink = edge
+			elif border < 0.09:
+				ink = gold
+			elif st.nation == "korea" and radius < 0.39 + 0.12 * cos(angle * (4 + e)):
+				ink = gold if radius < 0.16 else edge
+			elif st.nation == "china" and absf(dx) + absf(dy) < 0.66:
+				ink = edge if absf(dx) + absf(dy) < 0.39 else gold
+			elif st.nation == "japan" and (radius < 0.24 or absf(radius - 0.43) < 0.065):
+				ink = edge
+			elif e == 3 and absf(dy) > 0.74:
+				ink = edge
+			var shade := 0.84 + 0.13 * fold + 0.045 * cos(u * 32.0)
+			if st.nation == "china" and fposmod(t * 5.0, 1.0) < 0.11:
+				shade -= 0.23
+			c.plot_mat(p.x, p.y, p.z, ink, shade, 0.75)
