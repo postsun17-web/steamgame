@@ -1,0 +1,5 @@
+key	ko	en	ja	zh_CN	zh_TW
+fin.pass.estimate	상단 이용료 {0} · 기본 수지 {1}	Merchant fees {0} · Base net {1}	商隊利用料 {0}・基本収支 {1}	客商费 {0} · 基本收支 {1}	客商費 {0} · 基本收支 {1}
+fin.cat.passage	외지 상단 이용료	Merchant fees	往来・停泊料	客商通行费	客商通行費
+fin.pass.note	관아와 장터가 진입로에 연결되면 외지 상단이 찾아옵니다. 최근 석 달 월평균 매출 8냥마다 한 상단, 관리 한 명당 두 상단까지 받습니다. 상단당 통행료 8냥에 선착장이 운영 중이면 정박료 1냥을 더 받습니다.	Connect the office and markets to the entrance. Every 8 coins of average monthly sales over three months attract one visiting merchant, up to two per clerk. Each pays 8 coins and 1 more for a staffed dock.	役所と市場を入口に接続します。直近3か月の月平均売上8両で商隊1組、役人1人につき2組まで。通行料8両、船着場稼働時は停泊料1両を追加。	将官署和市场连通入口。近三个月的月均销售额每8两吸引一支商队，每名官吏最多接待两支。每支收8两，码头运作时加收1两。	將官署和市場連通入口。近三個月的月均銷售額每8兩吸引一支商隊，每名官吏最多接待兩支。每支收8兩，碼頭運作時加收1兩。
+fin.stock_target	비축 기준을 임무 목표인 {0}개로 맞춥니다.	Set the reserve to the mission target of {0}.	備蓄基準を任務目標の{0}に合わせます。	将储备量设为任务目标 {0}。	將儲備量設為任務目標 {0}。

@@ -75,7 +75,7 @@ const DATA: Array[Dictionary] = [
 		"workers": 3, "service": "fire", "roamer_role": Roles.FIREMAN},
 	{"id": "guardpost", "cat": "public", "size": 1, "sprite": "guardpost", "cost": 80, "wood": 5, "upkeep": 3,
 		"workers": 3, "service": "safety", "roamer_role": Roles.GUARD, "fire": 1},
-	{"id": "office", "cat": "public", "size": 3, "sprite": "office", "cost": 400, "wood": 40, "stone": 20, "upkeep": 10,
+	{"id": "office", "cat": "public", "size": 3, "sprite": "office", "cost": 400, "wood": 40, "stone": 20, "upkeep": 5,
 		"workers": 3, "unique": true, "menu": false, "store_food": 600, "store_goods": 600, "des": 5, "des_range": 5},
 	{"id": "taxoffice", "cat": "public", "size": 2, "sprite": "taxoffice", "cost": 200, "wood": 15, "stone": 5, "upkeep": 5,
 		"workers": 3, "service": "tax", "roamer_role": Roles.OFFICIAL, "des": 1, "des_range": 2, "fire": 1},

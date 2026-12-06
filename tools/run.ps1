@@ -42,7 +42,7 @@ switch ($Mode) {
     }
     "test" { & $godot --headless --path $root -s res://tests/run_tests.gd -- $Arg }
     "verify" {
-        foreach ($suite in "run_tests", "household_test", "economy_flow_test", "business_closure_test", "living_cities_test", "local_labor_test", "relief_test", "relief_routes_test", "tang_neighborhood_test", "festival_night_test", "portrait_test", "expression_test", "letter_mood_test", "street_art_test", "muster_art_test", "era_art_test", "voyage_test", "audio_test", "civic_test", "legacy_test", "district_test", "street_life_test", "campaign_depth_test", "district_play", "campaign_play") {
+        foreach ($suite in "run_tests", "household_test", "economy_flow_test", "business_closure_test", "living_cities_test", "treasury_test", "fiscal_stability_test", "local_labor_test", "relief_test", "relief_routes_test", "tang_neighborhood_test", "festival_night_test", "portrait_test", "expression_test", "letter_mood_test", "street_art_test", "muster_art_test", "era_art_test", "voyage_test", "audio_test", "civic_test", "legacy_test", "district_test", "street_life_test", "campaign_depth_test", "district_play", "campaign_play") {
             & $godot --headless --path $root -s "res://tests/$suite.gd"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }

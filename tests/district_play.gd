@@ -5,9 +5,12 @@ func _init() -> void:
 
 func _street() -> void:
 	var w := Scenario.new_game(CampaignDB.start_opts("korea_silla_2","청해진"))
-	for i in 12:
+	# Keep households employed long enough to supply the landmark district.
+	w.wage = 24
+	w.tax_rate = 2
+	for i in 8:
 		_place(w,"house",w.start)
-	for kind in ["guardpost","clinic","well","firehouse","well","ranch","ranch","ranch"]:
+	for kind in ["guardpost","clinic","well","firehouse","well","ranch","ranch","ranch","weaver","weaver","lumber","tradepost"]:
 		_place(w,kind,w.start)
 	TradeSys.set_policy(w,"rice",TradeSys.MODE_IMPORT,600)
 	var chosen := -1

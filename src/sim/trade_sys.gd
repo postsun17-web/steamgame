@@ -119,8 +119,15 @@ static func policy(w: World, good: String) -> Dictionary:
 	return w.trade_policy.get(good, {"mode": MODE_NONE, "keep": 0})
 
 
+static func reserve_goal(w: World, good: String) -> int:
+	for goal: Array in MissionSys.goals(w):
+		if goal[0] == "stock" and goal[1] == good:
+			return MissionSys.target(goal)
+	return 0
+
+
 static func set_policy(w: World, good: String, mode: int, keep: int) -> void:
-	w.trade_policy[good] = {"mode": clampi(mode, 0, 2), "keep": clampi(keep, 0, 990)}
+	w.trade_policy[good] = {"mode": clampi(mode, 0, 2), "keep": clampi(keep, 0, maxi(990, reserve_goal(w, good)))}
 	w.trade_changed.emit()
 
 

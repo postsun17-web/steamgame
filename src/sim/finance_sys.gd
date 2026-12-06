@@ -27,6 +27,45 @@ static func coverage(w: World) -> Dictionary:
 	return out
 
 
+## Visiting merchants pay for passage and mooring. Only settled sales on
+## the entry network draw traffic. Extra empty docks do not multiply it.
+const MAX_VISITS := 6
+const VISIT_VOLUME := 8.0
+
+static func visitor_fees(w: World, closed_month: bool = false) -> int:
+	if w.sandbox or w.pop <= 0: return 0
+	var volume := 0.0
+	var clerks := 0
+	var pier := false
+	for b: Building in w.buildings.values():
+		if b.paused or b.staff <= 0 or not b.has_road: continue
+		if not (b.def.is_vendor() or b.def_id in ["office","dock"]): continue
+		if not w.linked_to_entry(b.access): continue
+		if b.def_id == "office": clerks += b.staff
+		elif b.def_id == "dock": pier = true
+		else:
+			# Orders are booked against three months of actual sales, so the
+			# timing of a harvest or shopping trip cannot wipe out a busy route.
+			var current := float(b.ledger.get("today_sales",0))
+			var recent := float(b.ledger.get("sales",0)) + float(b.ledger.get("previous_sales",0))
+			# The HUD uses completed months so the forecast does not drop on day one.
+			var samples := w.months + (1 if closed_month else 0)
+			if samples == 0:
+				volume += current
+			else:
+				volume += (recent + float(b.ledger.get("prior_sales", 0))) / mini(3, samples)
+	var visits := mini(mini(MAX_VISITS, clerks * 2), floori(volume / VISIT_VOLUME))
+	return visits * (9 if pier else 8)
+
+
+## Interest applies to drawn credit, never to accrued interest or to the
+## part of a mandatory payment beyond the authorised overdraft.
+static func interest_due(w: World) -> int:
+	var overdraft := maxi(0, -w.money - int(w.accounts.get("unpaid_interest",0)))
+	var principal := w.loan + mini(overdraft, -Balance.DEBT_LIMIT)
+	return ceili(principal * Balance.LOAN_INTEREST_YEAR / 12.0)
+
+
 static func monthly(w: World) -> void:
 	const Home = preload("res://src/sim/household.gd")
 	Home.monthly(w)
@@ -50,10 +89,11 @@ static func monthly(w: World) -> void:
 		if b.def.effect == "monument":
 			monuments += 1
 	if not w.sandbox:
+		w.earn(visitor_fees(w,true), "passage")
 		w.spend(upkeep, "upkeep")
-		var owed := w.loan + maxi(0, -w.money)
-		if owed > 0:
-			w.spend(int(ceil(owed * Balance.LOAN_INTEREST_YEAR / 12.0)), "interest")
+		var interest := interest_due(w)
+		w.spend(interest, "interest")
+		w.accounts.unpaid_interest = mini(maxi(0,-w.money), int(w.accounts.get("unpaid_interest",0)) + interest)
 
 	# ---- Sentiment --------------------------------------------------------------------
 	var food := w.food_total()

@@ -366,6 +366,8 @@ func earn(coins: int, category: String) -> void:
 	if coins == 0:
 		return
 	money += coins
+	if int(accounts.get("unpaid_interest", 0)) > 0:
+		accounts.unpaid_interest = mini(int(accounts.unpaid_interest), maxi(0, -money))
 	ledger[category] = int(ledger.get(category, 0)) + coins
 
 

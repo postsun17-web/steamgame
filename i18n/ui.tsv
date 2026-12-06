@@ -246,7 +246,7 @@ fin.treasury	자금	Treasury
 fin.last_month	지난달 수입과 지출	Last month
 fin.cat.tax	세금	Taxes
 fin.cat.wage	임금	Wages
-fin.cat.upkeep	건물 유지비	Upkeep
+fin.cat.upkeep	유지비	Upkeep
 fin.cat.build	건설	Construction
 fin.cat.interest	이자	Interest
 fin.balance	합계	Balance

@@ -11,7 +11,6 @@ var radius := 0
 var chapter: int
 var centre: Vector2i
 var nation: String
-var developed := false
 var ward := false
 var lane := Vector2i.ZERO
 var reserved := {}
@@ -30,8 +29,7 @@ func _init(world: World) -> void:
 			"build": buildings[str(goal[1])] = int(goal[2])
 			"stock": stock[str(goal[1])] = int(goal[2])
 			"tier": targets["level"] = int(goal[1])
-	developed = targets.get("level", 0) == 4
-	ward = developed and w.setting_id != "korea_joseon2"
+	ward = targets.get("level", 0) == 4
 	w.tax_rate = 0
 	w.wage = 30
 	while w.can_borrow():
@@ -39,7 +37,7 @@ func _init(world: World) -> void:
 	for g in Goods.ALL:
 		TradeSys.set_policy(w, g, TradeSys.MODE_NONE, 0)
 	_grid(15 if ward else 12)
-	if ward and w.setting_id != "korea_goryeo":
+	if ward:
 		_reserve()
 	_count()
 	if buildings.has("paddy"):
@@ -51,7 +49,7 @@ func _init(world: World) -> void:
 		_fill("shipyard", 1)
 		if targets.ships > 2:
 			_fill("dock", 2)
-	if targets.has("festival") or chapter == 3 and targets.has("sentiment"):
+	if targets.has("festival") or (chapter == 3 and not ward and targets.has("sentiment")):
 		_fill("plaza", 1)
 	if targets.has("troops"):
 		_fill("barracks", 1)
@@ -64,11 +62,6 @@ func _init(world: World) -> void:
 				OfficerSys.appoint(w, oid, role)
 		if targets.has("repel") and not ward:
 			_fill("tower", 3)
-	if developed and w.setting_id != "china_tang":
-		_housing_block()
-		_fill("temple", 1)
-		_fill("school", 1)
-		_fill("shop", 2)
 	for kind in ["market", "clinic", "guardpost", "firehouse", "well", "well", "well"]:
 		_add(kind)
 	if chapter == 1:
@@ -93,36 +86,6 @@ func survey() -> void:
 		for need in b.missing:
 			stats[need] = int(stats.get(need, 0))+1
 	print("Core ", stats, " stock ", w.stock("cloth"), " buildings ", built)
-
-
-func _housing_block() -> void:
-	for pos in plots:
-		var ready := true
-		for j in 4:
-			for i in 4:
-				if not w.is_free_land(pos.x+i, pos.y+j):
-					ready = false
-		if not ready:
-			continue
-		centre = pos + Vector2i(2, 2)
-		for j in 4:
-			for i in 4:
-				w.place("house", pos.x+i, pos.y+j)
-		_count()
-		plots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-			return centre.distance_squared_to(a) < centre.distance_squared_to(b))
-		_fill("well", 3)
-		if ward:
-			foundation.clear()
-			_fill("tradepost", 3)
-			_fill("weaver", 2)
-			_fill("lumber", 4)
-			_fill("temple", 1)
-			_fill("garden", 7)
-		_fill("market", 2)
-		_fill("clinic", 1)
-		_fill("guardpost", 2)
-		break
 
 
 func _count() -> void:
@@ -161,7 +124,7 @@ func _add(kind: String) -> bool:
 		foundation[key] = i+1
 		# Reserve the nearby jobs for families on the new street. Otherwise
 		# commuters fill the posts before the new households can move in.
-		if w.mission == "china_tang_3" and kind == "house" and avenue != Vector2i.ZERO and t.distance_to(avenue) < 14:
+		if ward and kind == "house" and avenue != Vector2i.ZERO and t.distance_to(avenue) < 14:
 			continue
 		if ward and kind not in ["market", "clinic", "guardpost", "temple", "school", "garden", "shop", "well"] and t.distance_to(centre) < 8:
 			continue
@@ -187,6 +150,8 @@ func _fill(kind: String, count: int) -> void:
 
 # Revisit the construction and trade budget once a month.
 func act(m: int) -> void:
+	if preload("res://tests/second_chapters.gd").act(self,m) or preload("res://tests/port_chapters.gd").act(self,m):
+		return
 	# Hakata needs reserve goods, not a large export district. Once basic
 	# services are in place, leave the visitor quota and cash for both stocks.
 	if w.mission == "japan_heian_2" and m in [3, 4]:
@@ -212,8 +177,8 @@ func act(m: int) -> void:
 		w.tax_rate = 4
 	if w.mission == "japan_edo_3" and m == 4:
 		_grid(27)
-	if w.mission == "china_tang_3":
-		_tang(m)
+	if ward:
+		_residential_chapter(m)
 		return
 	if m == 2 and chapter > 1:
 		_grid(17)
@@ -221,15 +186,6 @@ func act(m: int) -> void:
 		_grid(23)
 	if m == 24 and chapter == 3:
 		_grid(28)
-	if ward and m >= 2:
-		_fill("temple", 2)
-		_fill("clinic", 3)
-		_fill("school", 3)
-		_fill("market", 5)
-		_fill("shop", 4)
-		_fill("garden", 15)
-	if ward and w.setting_id != "korea_goryeo" and m > 25 and lane == Vector2i.ZERO and w.money > 1800 and w.stock("wood") >= 125 and w.stock("stone") >= 20:
-		_lane()
 	if m >= 1:
 		for kind in buildings:
 			_fill(kind, buildings[kind])
@@ -238,13 +194,11 @@ func act(m: int) -> void:
 	if m < 2:
 		return
 	if m >= 3:
-		if ward:
-			_fill("tradepost", 6)
 		_fill("weaver", min(7 + m, 22))
 		_fill("tradepost", min(4 + m, 14))
 		_fill("warehouse", 1)
 		_fill("lumber", 5)
-	if stock.has("rice") and (not ward or m > 35):
+	if stock.has("rice"):
 		_fill("granary", 2)
 		_fill("paddy", 10)
 		_fill("field", 7)
@@ -261,11 +215,6 @@ func act(m: int) -> void:
 			_fill("barracks", 1)
 			_fill("armory", 2)
 			_fill("camp", 4)
-		if developed:
-			_fill("temple", 3)
-			_fill("school", 4)
-			_fill("shop", 5)
-			_fill("garden", 9)
 		if targets.has("ships"):
 			_fill("shipyard", 1)
 			if w.ships.size() < targets.ships:
@@ -279,7 +228,7 @@ func act(m: int) -> void:
 			_fill("ranch", min(2*m, 12 if chapter == 2 else 20))
 			_fill("foodstore", 2)
 	if m >= 5:
-		TradeSys.set_policy(w, "cloth", TradeSys.MODE_EXPORT, maxi(stock.get("cloth", 0), 60 if developed else 0))
+		TradeSys.set_policy(w, "cloth", TradeSys.MODE_EXPORT, stock.get("cloth", 0))
 		TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, maxi(stock.get("wood", 0), 120))
 		TradeSys.set_policy(w, "stone", TradeSys.MODE_IMPORT, 50)
 	for g in ["iron", "pottery", "paper"]:
@@ -305,24 +254,6 @@ func act(m: int) -> void:
 		TradeSys.set_policy(w, "rice", TradeSys.MODE_NONE, 0)
 	if chapter == 3 and m >= 14:
 		w.labor_priority.assign(["commerce", "public", "defense", "port", "culture", "industry", "food", "housing"])
-	if ward and m > 20:
-		_fill("temple", 10)
-		_fill("school", 10)
-		_fill("clinic", 9)
-		_fill("market", 12)
-	# Move markets onto the new street so the grain shipments stay within reach.
-	if w.mission == "china_ming_3" and lane != Vector2i.ZERO:
-		for b: Building in w.buildings.values():
-			if b.def_id == "market" and not reserved.has(Vector2i(b.x, b.y)):
-				w.demolish(b.x, b.y)
-		TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 990)
-		w.wage = 26 if w.sentiment >= 55 else 30
-		w.tax_rate = 6 if w.sentiment >= 55 else 0
-	if w.mission == "japan_muromachi_3" and m > 33:
-		w.wage = 20
-		w.tax_rate = 8
-	if ward and w.setting_id != "korea_goryeo" and m > 23 and lane == Vector2i.ZERO:
-		TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, 155)
 	if m >= 17 and chapter == 3:
 		_fill("weaver", 28)
 		_fill("tradepost", 20)
@@ -332,13 +263,6 @@ func act(m: int) -> void:
 		_fill("field", 8)
 		_fill("paddy", 10)
 		_fill("ranch", 27)
-		if developed:
-			_fill("clinic", 5)
-			_fill("guardpost", 5)
-			_fill("temple", 5)
-			_fill("school", 6)
-			_fill("shop", 10)
-			_fill("well", 15)
 	if targets.has("festival") and w.festivals < targets.festival or targets.has("sentiment") and m >= 20:
 		w.hold_festival()
 	if chapter in [3, 5]:
@@ -349,7 +273,7 @@ func act(m: int) -> void:
 		if m > 9 and targets.has("troops"):
 			_fill("armory", 3)
 		if w.money > 3000 and m > 10 and targets.has("repel"):
-			_fill("tower", 25 if developed else 14)
+			_fill("tower", 14)
 		if m >= 21 and w.money > 7000:
 			_fill("weaver", 35)
 		if targets.has("favor") and m >= 20:
@@ -368,22 +292,25 @@ func act(m: int) -> void:
 
 # Let the textile workshops finance a granary and compact residential street.
 # Hold back cloth for the shops once the high-tier households move in.
-func _tang(m: int) -> void:
-	w.wage = 27
-	w.tax_rate = 1
+func _residential_chapter(m: int) -> void:
+	var joseon := w.setting_id == "korea_joseon2"
+	var tang := w.setting_id == "china_tang"
+	var hakata := w.setting_id == "japan_muromachi"
+	w.wage = 30 if joseon or hakata else 27
+	w.tax_rate = 0 if joseon else 1
 	if m >= 2 and radius < 17:
 		_grid(17)
 	if m >= 4:
-		TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, 170)
+		TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, 235 if joseon or w.setting_id == "korea_goryeo" else 170)
 		TradeSys.set_policy(w, "stone", TradeSys.MODE_IMPORT, 40)
 	if m >= 1:
 		_fill("lumber", 5)
 		_fill("weaver", mini(32, m*2 + 5))
 		_fill("tradepost", mini(18, m + 3))
-		_fill("house", mini(235, 80 + m*12))
-	if w.money > 3300 and m >= 5 and radius < 23:
+		_fill("house", mini(160, 80 + m*9) if joseon else mini(235, 80 + m*12))
+	if w.money > (3450 if hakata else 3300) and m >= 5 and radius < 23:
 		_grid(23)
-	if w.money > 2200 and m >= 5:
+	if w.money > (2350 if hakata else 2200) and m >= 5:
 		_fill("granary", 2)
 		_fill("well", 10)
 		_fill("ranch", 10)
@@ -391,10 +318,57 @@ func _tang(m: int) -> void:
 		_fill("firehouse", 4)
 		_fill("guardpost", 3)
 		_fill("clinic", 2)
-	if m >= 5 and w.money > 2000 and w.stock("wood") >= 125 and w.stock("stone") >= 20 and lane == Vector2i.ZERO:
+	# Stage the larger investments so they do not crowd out the textile trade.
+	if m >= 14 and w.money > 3200 and targets.has("wall"):
+		TradeSys.set_policy(w, "stone", TradeSys.MODE_IMPORT, 200)
+		_fill("tower", 20)
+		_fill("wall", targets.wall - int(built.get("tower", 0)))
+		w.labor_priority.assign(["commerce", "public", "defense", "culture", "industry", "port", "food", "housing"])
+		_fill("house", 260)
+		if w.wall_count() >= targets.wall and w.stock("stone") > 60:
+			TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 990)
+	if hakata:
+		if w.ships.size() < 3 and w.stock("wood") >= 80 and w.money > 2350:
+			TradeSys.build_ship(w, "merchant")
+		if w.festivals < 3:
+			w.hold_festival()
+	if joseon and m >= 9 and w.money > 2400:
+		TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 990)
+		_fill("plaza", 1)
+		_fill("tavern", 5)
+		_fill("temple", 2)
+		_fill("school", 3)
+		_fill("clinic", 5)
+		_fill("firehouse", 9)
+		_fill("guardpost", 6)
+		_fill("well", 16)
+		if lane == Vector2i.ZERO:
+			_fill("market", 5)
+		_fill("theatre", 3)
+	var ready := m >= (24 if hakata else 23 if joseon else 5)
+	ready = ready and w.raids_repelled >= int(targets.get("repel", 0))
+	if w.setting_id == "korea_goryeo":
+		ready = ready and w.stock("rice") >= 200
+	if ready and lane == Vector2i.ZERO and w.money > (2000 if tang else 2600) and w.stock("wood") >= (125 if tang else 160) and w.stock("stone") >= 20:
 		_lane()
+	if not tang and m >= 16 and w.money > 4000 and lane != Vector2i.ZERO:
+		for kind in buildings:
+			_fill(kind, buildings[kind])
+		if targets.has("wall"):
+			_fill("tower", 20)
+			_fill("wall", targets.wall - int(built.get("tower", 0)))
+		if targets.has("festival") or targets.has("sentiment"):
+			_fill("plaza", 1)
+			w.hold_festival()
+		if targets.has("ships"):
+			_fill("dock", 2)
+			_fill("shipyard", 1)
+			if w.ships.size() < 3:
+				TradeSys.build_ship(w, "merchant")
+	if hakata and m >= 12 and w.money > 2400:
+		TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 600)
 	if m >= 17 and w.money > 3500:
-		_fill("house", 305)
+		_fill("house", 178 if joseon else 305)
 	if lane != Vector2i.ZERO:
 		for b: Building in w.buildings.values():
 			if b.def_id in ["market", "shop"] and not reserved.has(Vector2i(b.x, b.y)):
@@ -406,6 +380,8 @@ func _tang(m: int) -> void:
 
 # Orders are delivered over time. The store must actually hold the grain used.
 func supplies() -> void:
+	if preload("res://tests/second_chapters.gd").supplies(self) or preload("res://tests/port_chapters.gd").supplies(self):
+		return
 	# In Yangzhou, place the second order as soon as the first one clears.
 	# Waiting for month-end leaves the granary empty after the market opens.
 	if w.mission == "china_tang_2" and int(w.civic.get("done", 0)) < chapter:
@@ -416,11 +392,13 @@ func supplies() -> void:
 			if b.stored("rice") >= 20:
 				CivicSys.order(w, 2 if chapter == 2 else 0, b.id)
 		return
-	if lane != Vector2i.ZERO and w.setting_id in ["china_tang", "china_ming"]:
+	if lane != Vector2i.ZERO and nation == "china":
 		for b in w.depots:
 			if b.stored("rice") >= 20:
 				var reserve := w.setting_id == "china_tang" and w.stock("rice") < 1900 and (b.def_id == "granary" or w.stock("rice") >= 900)
 				CivicSys.order(w, 0 if reserve else 1, b.id, 1 if b.stored("rice") >= 40 else 0)
+		return
+	if w.mission == "japan_muromachi_3" and (w.months < 12 or w.stock("rice") > 500):
 		return
 	if chapter < 3 or w.money < 1200:
 		return
@@ -438,6 +416,9 @@ func supplies() -> void:
 
 # A quiet cul-de-sac gives the vendors and teachers a short, predictable route.
 func _reserve() -> void:
+	# Leave one extra tile beside the highway so outer homes take their
+	# entrance from the shop street, not the equally distant highway.
+	var clearance := 4 if w.setting_id == "korea_goryeo" else 3
 	for dir: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN]:
 		var side := Vector2i(-dir.y, dir.x)
 		for d in range(-15, 16):
@@ -446,7 +427,7 @@ func _reserve() -> void:
 				continue
 			var good := true
 			for i in range(1, 15):
-				for j in range(-3, 4):
+				for j in range(-clearance, clearance + 1):
 					var tile := base + dir*i + side*j
 					if not w.is_free_land(tile.x, tile.y) and w.terrain_at(tile.x, tile.y) != Terrain.FOREST:
 						good = false
@@ -478,13 +459,21 @@ func _lane() -> void:
 				w.place_road(tile.x, tile.y)
 	lane = base
 	# Each order names a building, distance along the street and side offset.
-	var orders := [["temple", 5, 1], ["clinic", 5, -1], ["guardpost", 9, -1], ["school", 7, -1], ["market", 8, 1], ["shop", 10, 1], ["well", 10, -1], ["market", 3, -1], ["market", 3, 1], ["market", 1, 1], ["market", 1, -1]]
-	var small := w.setting_id == "china_tang"
+	var divided := w.setting_id in ["china_song", "korea_joseon2", "japan_muromachi"]
+	var shops := 12 if divided else 10
+	var orders := [["temple", 7, 1], ["clinic", 4, -1], ["guardpost", shops, -1], ["school", 6, -1],
+		["market", 8, -1], ["shop", shops, 1], ["well", 12, -3], ["well", 12, 3],
+		["theatre", 5, 1], ["theatre", 3, 1], ["tradepost", 1, 1], ["tradepost", 1, -1], ["firehouse", 3, -1]]
+	var small := w.setting_id in ["china_tang", "korea_goryeo"]
 	if small:
 		orders = [["temple", 12, -1], ["clinic", 4, -1], ["guardpost", 8, -1], ["school", 6, -1],
 			["market", 13, 1], ["shop", 11, 1], ["well", 10, -3], ["well", 10, 3],
 			["theatre", 7, 1], ["tavern", 5, 1], ["guardpost", 4, 1], ["firehouse", 3, 1],
 			["tradepost", 1, 1], ["tradepost", 1, -1]]
+		if w.setting_id == "korea_goryeo":
+			orders[8] = ["temple", 6, 1]
+			orders[9] = ["tavern", 4, 1]
+			orders[10] = ["guardpost", 11, -1]
 	if w.setting_id == "china_ming":
 		orders = [["temple", 12, 1], ["clinic", 12, -1], ["guardpost", 8, -1], ["school", 6, -1], ["market", 7, 1], ["shop", 9, 1], ["well", 9, -1], ["market", 3, -1], ["market", 3, 1], ["market", 1, 1], ["market", 1, -1]]
 	for order in orders:
@@ -494,6 +483,11 @@ func _lane() -> void:
 		w.place(order[0], mini(a.x, b.x), mini(a.y, b.y))
 	var gardens := range(8, 14) if small else range(10, 15)
 	var homes := range(9, 11) if small else range(11, 15)
+	# Two separated pairs prevent a central 2x2 merger that would leave
+	# edge plots stranded. Reserve one corner for a shop or workplace.
+	if divided:
+		gardens = range(9, 15)
+		homes = [10, 11, 13, 14]
 	if w.setting_id == "china_ming":
 		gardens = range(8, 12)
 		homes = range(10, 12)
@@ -504,5 +498,11 @@ func _lane() -> void:
 	for i in homes:
 		for j in [-2, -1, 1, 2]:
 			var t: Vector2i = base + dir*i + side*j
+			if divided and i >= 13 and j < 0:
+				if i == 13 and j == -1:
+					var end := t + dir - side
+					var amenity := "tradepost" if w.setting_id == "china_song" else "market"
+					w.place(amenity, mini(t.x, end.x), mini(t.y, end.y))
+				continue
 			w.place("house", t.x, t.y)
 	centre = base + dir*12

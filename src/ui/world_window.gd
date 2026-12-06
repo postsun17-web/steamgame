@@ -479,9 +479,18 @@ func _build_goods() -> void:
 		var pol := TradeSys.policy(w, g)
 		var mode := int(pol["mode"])
 		var keep := int(pol["keep"])
-		var nm := _label(Lang.t(Goods.name_key(g)), 14)
-		nm.custom_minimum_size.x = 120
-		grid.add_child(nm)
+		var goal := TradeSys.reserve_goal(w, g)
+		var title := Lang.t(Goods.name_key(g))
+		if goal > 0 and mode != TradeSys.MODE_NONE:
+			var preset := UI.button("%s · %d" % [title, goal], func() -> void:
+				TradeSys.set_policy(world, g, mode, goal)
+				show_tab("goods"), 120)
+			preset.tooltip_text = Lang.t("fin.stock_target", [goal])
+			grid.add_child(preset)
+		else:
+			var nm := _label(title, 14)
+			nm.custom_minimum_size.x = 120
+			grid.add_child(nm)
 		var stock := _label("", 14, UI.GOLD)
 		stock.custom_minimum_size.x = 50
 		grid.add_child(stock)
@@ -506,7 +515,7 @@ func _build_goods() -> void:
 		var plus := UI.button("+", func() -> void:
 			TradeSys.set_policy(world, g, mode, keep + 10)
 			show_tab("goods"), 30)
-		plus.disabled = mode == TradeSys.MODE_NONE or keep >= 990
+		plus.disabled = mode == TradeSys.MODE_NONE or keep >= maxi(990, goal)
 		grid.add_child(plus)
 	_note(Lang.t("world.comforts", [int(roundf(w.comforts * 25.0))]))
 

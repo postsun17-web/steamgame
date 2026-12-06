@@ -246,7 +246,7 @@ fin.treasury	資金
 fin.last_month	先月の収入と支出
 fin.cat.tax	税金
 fin.cat.wage	賃金
-fin.cat.upkeep	建物の維持費
+fin.cat.upkeep	維持費
 fin.cat.build	建設
 fin.cat.interest	利子
 fin.balance	収支

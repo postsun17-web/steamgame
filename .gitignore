@@ -9,5 +9,6 @@ _vendor/
 
 # Local verification output
 .shots/
+/.codex-attachments/
 *.log
 node_modules/

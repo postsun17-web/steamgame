@@ -1507,7 +1507,7 @@ func _month_preview(w: World) -> Array[int]:
 		return [0, 0, 0, 0]
 	var tax := 0.0
 	var public_pay := 0.0
-	var upkeep := World.District.upkeep(w)
+	var upkeep := World.District.upkeep(w) + TradeSys.upkeep(w)
 	var staff := 0
 	for b: Building in w.buildings.values():
 		if not b.paused and not HomeEconomy.private_firm(b):
@@ -1585,6 +1585,10 @@ func open_finance() -> void:
 	_paper_rule(metrics)
 	var upkeep := _report_measure(metrics, Lang.t("fin.cat.upkeep"), "", INK_LOSS)
 	forecast.tooltip_text = Lang.t("atelier.forecast_note")
+	var traffic := UI.ink("", 13)
+	traffic.mouse_filter = Control.MOUSE_FILTER_PASS
+	traffic.tooltip_text = Lang.t("fin.pass.note")
+	glimpse.add_child(traffic)
 	var loan_l := UI.label("", 14)
 	var credit := UI.label("", 13, UI.DIM)
 	var borrow := UI.button(Lang.t("fin.borrow", [Balance.LOAN_UNIT]), func() -> void: pass)
@@ -1611,6 +1615,10 @@ func open_finance() -> void:
 		receipts.text = _signed(estimate[0])
 		wages.text = _signed(estimate[1])
 		upkeep.text = _signed(estimate[2])
+		var fees := FinanceSys.visitor_fees(w)
+		var net := estimate[0] + estimate[1] + estimate[2] + fees - FinanceSys.interest_due(w)
+		traffic.text = Lang.t("fin.pass.estimate", [_signed(fees),_signed(net)])
+		traffic.add_theme_color_override("font_color", INK_LOSS if net < 0 else INK_GAIN)
 		wages.tooltip_text = Lang.t("report.wages", [estimate[3], -estimate[1]])
 		wages.mouse_filter = Control.MOUSE_FILTER_PASS
 		credit.text = Lang.t("atelier.limit", [maxi(0, Balance.LOAN_UNIT * Balance.LOAN_MAX_UNITS - w.loan)])

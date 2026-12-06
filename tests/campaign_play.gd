@@ -106,6 +106,12 @@ func _settle(w: World, chapter: int) -> void:
 			TradeSys.set_policy(w, g, TradeSys.MODE_NONE, 0)
 		TradeSys.set_policy(w, "cloth", TradeSys.MODE_EXPORT, 0)
 		TradeSys.set_policy(w, "wood", TradeSys.MODE_IMPORT, 60)
+	if w.mission == "korea_silla_2":
+		# Reserve the small central plots before the housing block fills them.
+		w.take_loan()
+		for i in 3:
+			_place(w, "tower", MilitarySys.raid_goal(w))
+		TradeSys.set_policy(w, "stone", TradeSys.MODE_IMPORT, 24)
 	for dx in [-4, 4]:
 		for dy in [-4, 4]:
 			_place(w, "well", s + Vector2i(dx, dy))
@@ -113,7 +119,35 @@ func _settle(w: World, chapter: int) -> void:
 		_place(w, "house", s)
 
 
+func _cheonghaejin(w: World, m: int) -> void:
+	w.wage = 24
+	w.tax_rate = 2
+	if m >= 2:
+		TradeSys.set_policy(w, "wood", TradeSys.MODE_NONE, 0)
+		TradeSys.set_policy(w, "rice", TradeSys.MODE_IMPORT, 10 if m < 5 else 32)
+	if m == 3:
+		for kind in ["tradepost", "weaver", "weaver", "market", "clinic"]:
+			_place(w, kind, w.start)
+	if m == 5:
+		for kind in ["weaver", "weaver", "ranch", "ranch"]:
+			_place(w, kind, w.start)
+	var towers := MissionSys.value(w, ["build", "tower", 1])
+	if towers < 8 and m >= 2:
+		for i in 8 - towers:
+			if _place(w, "tower", MilitarySys.raid_goal(w)) == null:
+				break
+	if towers >= 8:
+		TradeSys.set_policy(w, "stone", TradeSys.MODE_NONE, 0)
+	if w.food_total() < 160 and w.money >= 300:
+		CivicSys.order(w, 0)
+	if m >= 8 and w.loan > 0 and w.money >= Balance.LOAN_UNIT + 1000:
+		w.repay_loan()
+
+
 func _develop(w: World, chapter: int, m: int) -> void:
+	if w.mission == "korea_silla_2":
+		_cheonghaejin(w, m)
+		return
 	# Supply the growing town with food, exporting textiles to fund new work.
 	if m == 3:
 		for i in 3:
@@ -127,12 +161,6 @@ func _develop(w: World, chapter: int, m: int) -> void:
 	if m > 5 and m % 3 == 0:
 		for kind in ["ranch", "market", "weaver", "tradepost", "lumber"]:
 			_place(w, kind, w.start)
-	if chapter == 2:
-		# Keep families in town and sell only the timber above the building reserve.
-		w.wage = 24
-		w.tax_rate = 2
-		if m >= 5:
-			TradeSys.set_policy(w, "wood", TradeSys.MODE_EXPORT, 100)
 	if chapter < 3:
 		return
 	if m == 2:
@@ -180,6 +208,11 @@ func _play(id: String, chapter: int) -> bool:
 			results.append(MissionSys.value(w, goal))
 		if verbose and (m < 20 or m % 6 == 0):
 			print("%d: goals %s pop %d sent %.1f money %d food %d wood %d staff %d/%d trade %d" % [w.months, results, w.pop, w.sentiment, w.money, w.food_total(), w.stock("wood"), w.employed, w.jobs, w.trade_total])
+		# Don't let a later win conceal a depleted treasury or an empty food
+		# reserve in this scenario. This is a playtest check, not a game goal.
+		if id == "korea_silla_2" and (w.money < 0 or w.food_total() <= 0):
+			printerr(id, " month ", w.months, " money ", w.money, " food ", w.food_total())
+			return false
 		if limit > 0 and w.months >= limit and w.mission_state == "":
 			print(id, " unfinished ", w.months, " goals ", results, " money ", w.money, " wood ", w.stock("wood"), " food ", w.food_total(), " mood ", int(w.sentiment), " pop ", w.pop)
 			return false

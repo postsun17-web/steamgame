@@ -144,6 +144,8 @@ static func monthly(w: World) -> void:
 			open(b)
 			var upkeep := minf(b.def.upkeep, float(d.cash))
 			add(d,"cash",-upkeep)
+			d.prior_sales = d.get("previous_sales",0.0)
+			d.previous_sales = d.get("sales",0.0)
 			d.sales = d.get("today_sales", 0.0)
 			d.today_sales = 0.0
 			d.last_costs = float(d.get("costs",0)) + upkeep
