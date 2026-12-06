@@ -1,0 +1,33 @@
+key	ko	en	ja	zh_CN	zh_TW
+advice.fire	화재 위험이 큰 건물입니다	High fire risk at this building	火災の危険が高い建物	这座建筑火险较高	這座建築火險較高
+advice.deficit	금고 잔액 {0}	Treasury balance {0}	手元資金 {0}	库银余额 {0}	庫銀餘額 {0}
+advice.market	식량을 나눌 시장이 없습니다	No market to distribute food	食料を配る市場がありません	没有供应粮食的市场	沒有供應糧食的市場
+advice.closed	운영 중인 시장이 없습니다	No market is operating	稼働中の市場がありません	没有营业的市场	沒有營業的市場
+advice.hungry	식량이 끊긴 지 {0}일째입니다	A home has lacked food for {0} days	食料が途絶えて{0}日の家あり	有住户断粮已达{0}天	有住戶斷糧已達{0}天
+advice.dry	식수가 닿지 않는 집이 있습니다	A home has no drinking water	飲み水が届かない家があります	有住户缺少饮水	有住戶缺少飲水
+advice.road	{0}에 길이 닿지 않습니다	No road to {0}	{0}に道が通じていません	{0}未通道路	{0}未通道路
+advice.short	일할 사람 {0}명이 부족합니다	{0} workers needed	働き手が{0}人不足	尚缺{0}名劳工	尚缺{0}名勞工
+advice.full	더 입주할 자리가 없습니다	Housing is full. Plan more homes.	住居が満員です。増設しましょう	住宅已满，需增建民居	住宅已滿，需增建民居
+advice.mood	민심 {0} · 세율과 임금을 살펴보세요	Sentiment {0} · Review taxes and wages	民心{0}・税率と賃金を見直す	民心{0}，请核查税率与工钱	民心{0}，請核查稅率與工錢
+advice.homes	주택 발전 조건을 살펴보세요	Check which homes can grow	住居の発展条件を確認	查看住宅升级条件	查看住宅升級條件
+advice.staff	업종별 인력 배치를 살펴보세요	Review staffing by trade	業種別の人員配置を確認	查看各行业用工	查看各行業用工
+advice.books	지난달 수지를 확인하세요	Review last month’s balance	先月の収支を確認	核对上月收支	核對上月收支
+advice.people	빈 직책과 후보를 살펴보세요	Review vacancies and candidates	空席と候補者を確認	查看空缺和人选	查看空缺和人選
+advice.food	가정의 식량 사정을 살펴보세요	Check household food supplies	各戸の食料を確認	查看住户存粮	查看住戶存糧
+report.market	시장 짓기	Build market	市場を建てる	建造市场	建造市場
+report.locate	위치 보기	Locate	場所を見る	查看位置	查看位置
+report.priority	우선순위	Priorities	優先順位	优先事项	優先事項
+report.policy	세금과 임금	Taxes and wages	税と賃金	税赋与工钱	稅賦與工錢
+report.credit	대출과 상환	Loans and repayments	借入と返済	借贷与偿还	借貸與償還
+report.inactive	중단·길 미연결 {0}자리	{0} jobs paused or offline	休止・未接続 {0}人分	停工或未通路的岗位 {0}	停工或未通路的職位 {0}
+report.compare	직책별 비교	Compare posts	役職別の比較	按职位比较	按職位比較
+report.auto	추천 직책	Best fit	適任の役職	推荐职位	推薦職位
+report.delta	현직 대비 {0}%p	{0} pp vs incumbent	現職比 {0}pt	较现任 {0} 个百分点	較現任 {0} 個百分點
+report.incumbent	현직	Incumbent	現職	现任	現任
+report.last	지난달 대비	Change since last month	前月比	较上月	較上月
+report.in	수입	Income	収入	收入	收入
+report.out	지출	Expenses	支出	支出	支出
+report.entry	항목	Entry	内訳	项目	項目
+report.wages	일꾼 {0}명 · 월말 예상 임금 {1}냥	{0} workers · Estimated monthly wages {1} coins	働き手{0}人・月末の賃金見込み {1}両	劳工{0}人，预计月底工钱{1}两	勞工{0}人，預計月底工錢{1}兩
+report.empty	아직 마감한 달이 없습니다. 이번 달 거래는 진행 중인 장부에서 확인하세요.	No month has closed yet. See this month’s ledger for transactions so far.	まだ月締め前です。今月の帳簿で取引を確認できます。	尚未月结，请在本月账簿查看交易。	尚未月結，請在本月帳簿查看交易。
+report.now	아직 이번 달에 기록한 거래가 없습니다.	No transactions recorded this month.	今月の取引はまだありません。	本月尚无交易记录。	本月尚無交易記錄。

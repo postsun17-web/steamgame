@@ -20,12 +20,14 @@ func _init(country: String) -> void:
 
 func _draw() -> void:
 	var p: Array = PALETTES[nation]
+	var era := SettingDB.era_of(Assets.style_id)
 	var width := int(size.x)
-	var sky := Color(p[0])
+	var sky := Color(p[0]).lerp(Color(p[4]),[0.0,0.22,0.10,0.40][era])
 	for i in 12:
 		draw_rect(Rect2(0, i * 8, width, 8), sky.lerp(Color(p[1]), i / 11.0))
 	# Round sun or moon with stepped edges.
 	var sun := Vector2(82, 44) if nation != "japan" else Vector2(width - 82, 40)
+	sun += Vector2([0,48,86,32][era] * (-1 if nation == "japan" else 1), [0,8,-10,16][era])
 	for i in range(-9, 10):
 		var dx := roundi(sqrt(90.0 - i * i)) * 2
 		draw_rect(Rect2(sun.x - dx, sun.y + 2 * i, 2 * dx, 2), Color(p[2]))
@@ -34,7 +36,7 @@ func _draw() -> void:
 		draw_rect(Rect2(cloud.x, cloud.y, cloud.z, 2), Color(UI.PAPER, 0.46))
 	for band in 3:
 		for x in range(0, width, 2):
-			var phase := x * 0.029 + band * 2.1
+			var phase := x * 0.029 + band * 2.1 + era * 1.42
 			var ridge := 64 + band * 11 + int(9 * sin(phase) + 4 * cos(phase * 2.9) + 2 * sin(phase * 6.1))
 			draw_rect(Rect2(x, ridge, 2, 98 - ridge), Color(p[3 + band]))
 	draw_rect(Rect2(0, 92, width, size.y - 92), Color(p[6]))

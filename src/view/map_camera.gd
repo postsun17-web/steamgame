@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 			dir.y -= 1
 		if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S):
 			dir.y += 1
-	if edge_scroll and get_window().has_focus():
+	if keys_enabled and edge_scroll and get_window().has_focus():
 		var m := get_viewport().get_mouse_position()
 		var vp := get_viewport_rect().size
 		if m.x >= 0 and m.y >= 0 and m.x <= vp.x and m.y <= vp.y:

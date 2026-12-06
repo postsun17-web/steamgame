@@ -91,6 +91,8 @@ func _run() -> void:
 			await _muster()
 		"safeguards":
 			await _save_and_harbor()
+		"folios", "fit", "windows":
+			await _folios()
 		"homes":
 			await _homes()
 		"nations":
@@ -134,6 +136,120 @@ func _run() -> void:
 			voice.stop()
 	await get_tree().create_timer(0.15).timeout
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## Verify each book in the real viewport, including the input-blocking layer.
+func _folios() -> void:
+	# Render at the requested logical resolution even when the desktop caps a
+	# window at its usable height. The final PNG must match this size too.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--folio-size="):
+			var dims := arg.trim_prefix("--folio-size=").split("x")
+			var target := Vector2i(int(dims[0]),int(dims[1]))
+			get_window().content_scale_size = target
+			get_window().content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+			get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+			await frames(5)
+			_check(Vector2i(get_viewport().get_visible_rect().size) == target,"requested logical size")
+	var langs: Array = Lang.ORDER if scenario == "fit" else ["ko"]
+	var ids: Array = SettingDB.ids() if scenario == "folios" else ["korea_silla"]
+	var viewport := get_viewport().get_visible_rect()
+	print("Folio viewport ",viewport.size)
+	for language: String in langs:
+		Lang.locale = language
+		UI.reset_theme()
+		main.ui.theme = UI.build_theme()
+		for id: String in ids:
+			var tag := language+"_"+id
+			var w := Scenario.new_game({"setting":id,"seed":4242,"map_kind":"harbor","size":100,"city":Lang.t(SettingDB.city_key(id))})
+			main.start_world(w)
+			_calm()
+			var g: Game = main.game
+			var h := g.hud
+			g.set_speed_index(0)
+			await frames(5)
+			if scenario == "windows":
+				await _window_cycle(g)
+				return
+			for page in ["map","house","housing","stats","finance","labor","officers","army","graphs","civic","port","ships","goods","fleet","court","journal","settings","save"]:
+				match page:
+					"house": g.select_building(_find("house"))
+					"housing": h._toggle_cat("housing")
+					"stats": h.open_stats()
+					"finance": h.open_finance()
+					"labor": h.open_labor()
+					"officers": h.open_officers()
+					"army": h.open_army()
+					"graphs": h.open_graphs()
+					"civic": h.open_civic()
+					"port","ships","goods","fleet","court": h.open_world(page)
+					"journal": main.open_journal()
+					"settings": main.open_settings()
+					"save": main.open_saves("save")
+				await frames(5)
+				var label := tag+"_"+str(page)
+				var area := viewport.grow(1.0)
+				if page in ["map","house","housing"]:
+					var pane: Control = h._sel if page == "house" else (h._sub if page == "housing" else h._rail)
+					var valid := pane.is_visible_in_tree() and area.encloses(pane.get_global_rect()) and not pane.get_global_rect().intersects(h._bar.get_global_rect())
+					_check(valid and not g.modal and area.encloses(h._speed_btns.back().get_global_rect()),label+" "+str(pane.get_global_rect()))
+				else:
+					var panel := (h._windows.back() if h.has_report() else main.ui.get_child(-1)) as Dialog
+					_check(panel != null and g.modal and area.encloses(panel.frame.get_global_rect()),label+" "+str(panel.frame.get_global_rect() if panel else "missing"))
+				if scenario == "folios" or language == "en" or _fails > 0 and language == "ko":
+					await shot(label)
+				g.clear_selection()
+				h._close_sub()
+				h.close_top_window()
+				main._close_dialogs()
+				await frames(2)
+	print("Folio failures ",_fails)
+
+
+func _window_cycle(g: Game) -> void:
+	var h := g.hud
+	g.set_speed_index(3)
+	await _click(_centre(h.root.find_child("Resource_money",true,false)))
+	await frames(3)
+	var tick := g.world.tick
+	await frames(10)
+	_check(h.has_report() and g.modal and g.world.tick == tick,"counter opens report and pauses")
+	main.open_settings()
+	await frames(4)
+	await _key(KEY_ESCAPE)
+	_check(main._dialog_count() == 0 and h.has_report() and g.modal,"escape dismisses top dialog only")
+	await _key(KEY_ESCAPE)
+	await frames(5)
+	_check(not g.modal and g.speed_index == 3 and not h.has_report(),"last close restores speed")
+	g.set_speed_index(0)
+	h.open_stats()
+	await frames(5)
+	var link := h.root.find_child("Advice1",true,false) as Button
+	if link != null:
+		await _click(_centre(link))
+		await frames(4)
+	_check(not is_instance_valid(link) or not link.is_visible_in_tree(),"advice navigates away")
+	_check(h.has_report() and h._windows.back().title_label.text == Lang.t("labor.title"),"shortage opens labor report")
+	h.close_top_window()
+	h.open_officers()
+	await frames(4)
+	var compare := h.root.find_child("ComparePost",true,false) as OptionButton
+	if compare != null:
+		compare.select(1)
+		compare.item_selected.emit(1)
+		await frames(3)
+	_check(compare != null and compare.selected == 1,"post comparison selected")
+	h.close_top_window()
+	await frames(2)
+	tick = g.world.tick
+	for i in 100:
+		h.open_finance()
+		await frames(2)
+		_check(g.modal and h._windows.size() == 1,"report "+str(i))
+		h.close_top_window()
+		await frames(2)
+	_check(g.world.tick == tick and g.speed_index == 0 and not g.modal and h._windows.is_empty() and h._window_refresh.is_empty(),"100 cycles keep manual pause")
+	print("Window failures ",_fails)
 
 
 func _start(kind: String = "harbor", sd: int = 4242) -> void:
@@ -896,6 +1012,15 @@ func _save_and_harbor() -> void:
 	await shot("berths")
 	var harbor = g.map.harbor
 	_check(harbor.lanes.any(func(l): return l.merchant) and harbor.lanes.any(func(l): return l.warship), "both classes at home")
+	for lane in harbor.lanes:
+		if lane.id <= 0:
+			continue
+		var sp: Sprite2D = lane.sprite
+		var point := sp.get_rect().get_center()
+		await _click(g.cam.map_to_screen(sp.position + point))
+		await frames(4)
+		_check(g.selected_ship == lane.id and g.hud._sel.visible and not g.modal,"inspect vessel "+str(lane.id))
+		g.clear_selection()
 	main.save_to("baseline","Harbor")
 	_check(not main._dirty_since_save and SaveStore.exists("baseline"), "baseline saved")
 	g.hud.open_finance()

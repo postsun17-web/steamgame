@@ -1,0 +1,8 @@
+key	ko	en	ja	zh_CN	zh_TW
+folio.trade.progress	{0} / {1}일	{0} / {1} days	{0} / {1}日	{0} / {1}天	{0} / {1}天
+folio.trade.hold	적재량 {0} / {1}	Hold {0} / {1}	積荷 {0} / {1}	载货 {0} / {1}	載貨 {0} / {1}
+folio.trade.assigned	배정 상선 {0}척	Merchants assigned · {0}	配船済みの商船 {0}隻	已派商船 {0}艘	已派商船 {0}艘
+folio.trade.convoy	원정 선단 {0}척	Ships in the expedition · {0}	遠征船団 {0}隻	远征船队 {0}艘	遠征船隊 {0}艘
+folio.trade.chart	항해도	Sea chart	航海図	航海图	航海圖
+folio.trade.sailing	항해 중 {0}척	Under way · {0}	航行中 {0}隻	在航 {0}艘	在航 {0}艘
+folio.trade.north	북	N	北	北	北

@@ -21,6 +21,11 @@ var root: UiRoot
 
 var _stat: Dictionary = {}
 var _date: Label
+var _season: TextureRect
+var _rail: PanelContainer
+var _commands: VBoxContainer
+var _inspector_scroll: ScrollContainer
+var _selected_key := 0
 var _city: Label
 var _speed_btns: Array[Button] = []
 var _notices: VBoxContainer
@@ -104,16 +109,20 @@ func _build() -> void:
 
 
 func _stat_item(parent: Node, id: String, icon_name: String, tip_key: String, min_w: float) -> void:
-	var box := UI.hbox(7)
-	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	var action := open_finance if id == "money" else (open_graphs if id == "mood" else open_stats)
+	var box := UI.button("",action)
+	box.name = "Resource_"+id
+	box.flat = true
 	box.tooltip_text = Lang.t(tip_key)
-	var ic := Assets.icon(icon_name)
-	if ic != null:
-		box.add_child(UI.icon_rect(ic, Vector2(22, 22)))
-	else:
-		box.add_child(UI.label(Lang.t(tip_key), 13, UI.DIM))
+	box.set_meta("label",Lang.t(tip_key))
+	box.icon = UI.Folio.sign_texture(icon_name)
+	box.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	box.custom_minimum_size = Vector2(min_w+35,34)
 	var l := UI.label("0", 16)
-	l.custom_minimum_size.x = min_w
+	l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	l.offset_left = 38
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.clip_text = true
 	box.add_child(l)
 	_stat[id] = l
 	parent.add_child(box)
@@ -123,26 +132,34 @@ func _build_top() -> void:
 	var top := UI.panel("bar", 4)
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	root.add_child(top)
-	var h := UI.hbox(12)
+	var h := UI.hbox(7)
 	top.add_child(h)
 	var menu := UI.button(Lang.t("hud.menu"), func() -> void: game.menu_requested.emit(), 70)
 	menu.tooltip_text = "Esc"
 	h.add_child(menu)
+	var stamp := UI.icon_rect(UI.Folio.seal(Assets.skin,SettingDB.era_of(world().setting_id)),Vector2(32,32))
+	h.add_child(stamp)
 	_city = UI.heading(world().city_name, 18)
 	_city.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_city.custom_minimum_size.x = 90
 	_city.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_city.tooltip_text = world().city_name
+	_city.tooltip_text = Lang.t(SettingDB.name_key(world().setting_id))+" · "+world().city_name
+	_city.mouse_filter = Control.MOUSE_FILTER_STOP
 	h.add_child(_city)
+	h.add_child(VSeparator.new())
 	_stat_item(h, "money", "coin", "hud.money", 70)
-	_stat_item(h, "pop", "pop", "hud.pop", 70)
+	_stat_item(h, "pop", "pop", "hud.pop", 90)
 	_stat_item(h, "food", "food", "hud.food", 50)
 	_stat_item(h, "mood", "mood", "hud.mood", 34)
 	_stat_item(h, "wood", "wood", "hud.wood", 40)
 	_stat_item(h, "stone", "stone", "hud.stone", 40)
-	h.add_child(UI.spacer())
-	_date = UI.label("", 16, UI.GOLD)
-	_date.custom_minimum_size.x = 150
+	h.add_child(VSeparator.new())
+	_season = UI.icon_rect(UI.Folio.sign_texture("spring"),Vector2(24,24))
+	h.add_child(_season)
+	_date = UI.label("", 15, UI.GOLD)
+	_date.custom_minimum_size.x = 145
+	_date.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_date.mouse_filter = Control.MOUSE_FILTER_STOP
 	_date.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(_date)
 	var sp := UI.hbox(2)
@@ -157,8 +174,27 @@ func _build_top() -> void:
 		_speed_btns.append(b)
 
 
+func _command(b: Button, glyph: String) -> Button:
+	b.icon = UI.Folio.sign_texture(glyph)
+	b.expand_icon = true
+	b.add_theme_constant_override("icon_max_width",19)
+	b.add_theme_constant_override("h_separation",4)
+	b.add_theme_font_size_override("font_size",14)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	b.custom_minimum_size = Vector2(119,32)
+	b.tooltip_text = b.text
+	var idle := UI.surface(UI.lacquer().lerp(UI.accent(),0.065),Color(UI.GOLD,0.21),5,7)
+	idle.set_border_width_all(0)
+	idle.border_width_bottom = 1
+	b.add_theme_stylebox_override("normal",idle)
+	return b
+
+
 func _build_right() -> void:
 	var p := UI.panel("panel", 6)
+	_rail = p
 	p.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	p.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	p.offset_right = -6
@@ -182,43 +218,42 @@ func _build_right() -> void:
 	home.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	home.tooltip_text = "Home"
 	row.add_child(home)
-	var row2 := UI.hbox(4)
-	v.add_child(row2)
-	var st := UI.button(Lang.t("hud.stats"), open_stats)
+	_commands = UI.vbox(3)
+	v.add_child(_commands)
+	var local := _civic_button("CivicOpen")
+	local.icon = UI.crest()
+	local.add_theme_stylebox_override("normal",UI.surface(UI.lacquer().lerp(UI.accent(),0.14),Color(UI.GOLD,0.62),5,8))
+	_commands.add_child(local)
+	var row2 := UI.hbox(3)
+	_commands.add_child(row2)
+	var st := _command(UI.button(Lang.t("hud.stats"), open_stats),"city")
 	st.name = "CityOverview"
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(st)
-	var fin := UI.button(Lang.t("hud.finance"), open_finance)
+	var fin := _command(UI.button(Lang.t("hud.finance"), open_finance),"coin")
 	fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(fin)
-	var lab := UI.button(Lang.t("hud.labor"), open_labor)
-	lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row2.add_child(lab)
-	_row3 = UI.hbox(4)
-	v.add_child(_row3)
-	_army_btn = UI.button(Lang.t("hud.army"), open_army)
-	_army_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_row3.add_child(_army_btn)
-	var off_btn := UI.button(Lang.t("hud.officers"), open_officers)
-	off_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_row3 = UI.hbox(3)
+	_commands.add_child(_row3)
+	_row3.add_child(_command(UI.button(Lang.t("hud.labor"),open_labor),"labor"))
+	var off_btn := _command(UI.button(Lang.t("hud.officers"), open_officers),"officer")
 	_row3.add_child(off_btn)
-	_row3.add_child(_civic_button("CivicOpen"))
-	var row4 := UI.hbox(4)
-	v.add_child(row4)
-	var trade_btn := UI.button(Lang.t("hud.trade"), open_world)
-	trade_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row4 := UI.hbox(3)
+	_commands.add_child(row4)
+	_army_btn = _command(UI.button(Lang.t("hud.army"), open_army),"army")
+	row4.add_child(_army_btn)
+	var trade_btn := _command(UI.button(Lang.t("hud.trade"), open_world),"trade")
 	row4.add_child(trade_btn)
-	var graph_btn := UI.button(Lang.t("stats.graphs"), open_graphs)
-	graph_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row4.add_child(graph_btn)
+	var row5 := UI.hbox(3)
+	_commands.add_child(row5)
+	row5.add_child(_command(UI.button(Lang.t("stats.graphs"), open_graphs),"graphs"))
 	var journal := UI.button(Lang.t("journal.title"), func() -> void: game.get_parent().call("open_journal"))
-	journal.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row4.add_child(journal)
+	row5.add_child(_command(journal,"journal"))
 	_mission_btn = null
 	if world().mission != "":
 		_mission_btn = UI.button(Lang.t("hud.mission"), open_mission)
 		_mission_btn.add_theme_color_override("font_color", UI.GOLD)
-		v.add_child(_mission_btn)
+		_commands.add_child(_mission_btn)
 	_overlay_btn = OptionButton.new()
 	_overlay_btn.focus_mode = Control.FOCUS_NONE
 	_overlay_btn.tooltip_text = Lang.t("hud.overlay")
@@ -227,8 +262,15 @@ func _build_right() -> void:
 	_overlay_btn.selected = maxi(0, MapView.OVERLAYS.find(game.map.overlay))
 	_overlay_btn.item_selected.connect(func(i: int) -> void:
 		Sfx.play("click")
-		game.map.set_overlay(MapView.OVERLAYS[i]))
+		_show_overlay(MapView.OVERLAYS[i]))
 	v.add_child(_overlay_btn)
+
+
+func _show_overlay(id: String) -> void:
+	var index := MapView.OVERLAYS.find(id)
+	if index >= 0:
+		_overlay_btn.select(index)
+		game.map.set_overlay(id)
 
 
 func _build_left() -> void:
@@ -254,6 +296,16 @@ func _menu_button(caption: String, tex: Texture2D, on_press: Callable, size: Vec
 	b.custom_minimum_size = size
 	b.add_theme_font_size_override("font_size", 14)
 	b.add_theme_constant_override("icon_max_width", int(size.x - 18))
+	var wood := UI.surface(Color("533926"),Color("987145"),4,4)
+	wood.border_width_bottom = 3
+	wood.border_color = Color("8a623e")
+	var inlay := UI.surface(UI.lacquer().darkened(0.42),UI.GOLD_DIM,5,4)
+	inlay.border_width_top = 3
+	b.add_theme_stylebox_override("normal",wood)
+	b.add_theme_stylebox_override("pressed",inlay)
+	b.add_theme_stylebox_override("hover_pressed",inlay)
+	b.add_theme_stylebox_override("hover",UI.surface(Color("654a32"),UI.GOLD,5,4))
+	b.tooltip_text = caption
 	b.clip_text = true
 	return b
 
@@ -314,8 +366,13 @@ func _build_floating() -> void:
 	_sel.custom_minimum_size.x = 320
 	_sel.visible = false
 	root.add_child(_sel)
-	_sel_body = UI.vbox(4)
-	_sel.add_child(_sel_body)
+	_inspector_scroll = ScrollContainer.new()
+	_inspector_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_inspector_scroll.custom_minimum_size.x = 318
+	_sel.add_child(_inspector_scroll)
+	_sel_body = UI.vbox(5)
+	_sel_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_inspector_scroll.add_child(_sel_body)
 
 	_hint = UI.panel("tip", 4)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -360,9 +417,9 @@ func _toggle_cat(cat: String) -> void:
 	if cat == "road":
 		_add_item(Lang.t("tool.road"), Balance.ROAD_COST, _road_icon(), func() -> void: game.tools.set_road(Terrain.ROAD_DIRT), Lang.t("tool.road.desc"))
 		_add_item(Lang.t("tool.paved"), Balance.PAVED_ROAD_COST, _paved_icon(), func() -> void: game.tools.set_road(Terrain.ROAD_PAVED),
-			Lang.t("tool.paved.desc", [Balance.PAVED_ROAD_STONE]))
+			Lang.t("tool.paved.desc", [Balance.PAVED_ROAD_STONE]),0,Balance.PAVED_ROAD_STONE)
 		_add_item(Lang.t("tool.bridge"), Balance.BRIDGE_COST, Assets.sprite("bridge_0"), func() -> void: game.tools.set_road(Terrain.ROAD_BRIDGE),
-			Lang.t("tool.bridge.desc", [Balance.BRIDGE_WOOD]))
+			Lang.t("tool.bridge.desc", [Balance.BRIDGE_WOOD]),Balance.BRIDGE_WOOD)
 	else:
 		for d in BuildingDB.in_category(cat):
 			var sp := d.sprite + "_0"
@@ -370,7 +427,7 @@ func _toggle_cat(cat: String) -> void:
 				sp = "house1_0"
 			elif d.farm != "":
 				sp = d.sprite + "_2"
-			_add_item(Lang.t(d.name_key()), world().cost_of(d), Assets.sprite(sp), game.tools.set_build.bind(d.id), describe_def(d))
+			_add_item(Lang.t(d.name_key()), world().cost_of(d), Assets.sprite(sp), game.tools.set_build.bind(d.id), describe_def(d),d.wood,d.stone)
 	_sub.visible = true
 	_sub.reset_size()
 	UI.reveal(_sub)
@@ -399,8 +456,10 @@ func _paved_icon() -> Texture2D:
 	return at
 
 
-func _add_item(caption: String, cost: int, tex: Texture2D, on_press: Callable, desc: String) -> void:
+func _add_item(caption: String, cost: int, tex: Texture2D, on_press: Callable, desc: String, wood: int = 0, stone: int = 0) -> void:
 	var b := _menu_button("%s\n%s" % [caption, Lang.t("unit.coins", [cost])], tex, on_press, Vector2(104, 88))
+	b.tooltip_text += "\n"+desc
+	b.set_meta("costs",Vector3i(cost,wood,stone))
 	b.mouse_entered.connect(func() -> void: _sub_desc.text = desc)
 	_sub_row.add_child(b)
 	if _sub_desc.text == "":
@@ -463,10 +522,19 @@ func _process(delta: float) -> void:
 		_refresh_top()
 	var bar_off := -(_bar.size.y + 12.0)
 	if _sub.visible:
-		_sub.position.x = maxf(6.0, minf(_bar.position.x, root.size.x - _sub.size.x - 6.0))
-	if absf(_sub.offset_bottom - bar_off) > 0.5:
-		_sub.offset_bottom = bar_off
-		_sel.offset_bottom = bar_off
+		var anchor: Button = _cat_btns[_open_cat]
+		var centre := root.to_ui(anchor.get_global_rect().get_center()).x
+		_sub.position = Vector2(clampf(centre-_sub.size.x/2,6.0,maxf(6.0,root.size.x-_sub.size.x-6.0)),root.size.y+bar_off-_sub.size.y).round()
+	if _sel.visible:
+		var available := root.size.y + bar_off - _rail.offset_top - 44
+		var desired := _sel_body.get_combined_minimum_size().y
+		_commands.visible = desired + _commands.get_combined_minimum_size().y + 226 < available
+		var room := maxf(96,available-_rail.get_combined_minimum_size().y)
+		_inspector_scroll.custom_minimum_size.y = minf(desired,room)
+		_sel.reset_size()
+		_rail.reset_size()
+		_sel.position = Vector2(root.size.x-6-_sel.size.x,root.size.y+bar_off-_sel.size.y).round()
+		_rail.position.x = roundf(root.size.x-6-_rail.size.x)
 	if _slow >= 0.5 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_slow = 0.0
 		_refresh_selection()
@@ -503,6 +571,19 @@ func _process(delta: float) -> void:
 
 func _refresh_top() -> void:
 	var w := world()
+	_season.texture = UI.Folio.sign_texture(["spring","summer","autumn","winter"][w.season()])
+	if _sub.visible:
+		for b: Button in _sub_row.get_children():
+			var need: Vector3i = b.get_meta("costs")
+			var shortfall: Array[String] = []
+			if not w.can_afford(need.x,need.y,need.z):
+				for item in [["money",need.x-w.money],["wood",need.y-w.stock("wood")],["stone",need.z-w.stock("stone")]]:
+					if item[1] > 0:
+						shortfall.append(Lang.t("hud."+item[0])+" −"+str(item[1]))
+			if not b.has_meta("base_tip"):
+				b.set_meta("base_tip",b.tooltip_text)
+			b.tooltip_text = str(b.get_meta("base_tip"))+("\n"+", ".join(shortfall) if not shortfall.is_empty() else "")
+			b.add_theme_color_override("font_color",UI.RED if not shortfall.is_empty() else UI.PAPER)
 	_set_stat("money", Lang.num(w.money), UI.RED if w.money < 0 else UI.PAPER)
 	_set_stat("pop", "%s / %s" % [Lang.num(w.pop), Lang.num(maxi(w.housing_cap, w.pop))], UI.PAPER)
 	var food := w.food_total()
@@ -516,6 +597,8 @@ func _refresh_top() -> void:
 	if w.weather != "clear":
 		when += " · " + Lang.t("weather." + w.weather)
 	_date.text = when
+	_date.tooltip_text = when
+	_date.custom_minimum_size.x = clampf(_date.get_theme_font("font").get_string_size(when,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+4,145,220)
 	if _army_btn != null:
 		var alarm := MilitarySys.raid_active(w) or bool(w.raid.get("warned", false))
 		_army_btn.add_theme_color_override("font_color", UI.RED if alarm else UI.PAPER)
@@ -529,12 +612,22 @@ func _set_stat(id: String, value: String, color: Color) -> void:
 	if l == null:
 		return
 	l.text = value
+	var b := l.get_parent() as Button
+	var history := world().history
+	var key := "sent" if id == "mood" else id
+	b.tooltip_text = str(b.get_meta("label")) + "   " + value
+	if not history.is_empty() and history.back().has(key):
+		var now := int(world().sentiment) if id == "mood" else (world().food_total() if id == "food" else int(world().get(id)))
+		var delta := now-int(history.back()[key])
+		b.tooltip_text += "\n"+Lang.t("folio.since_month")+"  "+_signed(delta)
+	var width := l.get_theme_font("font").get_string_size(value,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+	l.add_theme_font_size_override("font_size",clampi(int(16*(b.custom_minimum_size.x-35)/maxf(1,width)),12,16))
 	l.add_theme_color_override("font_color", color)
 
 
 func refresh_speed() -> void:
 	for i in _speed_btns.size():
-		_speed_btns[i].set_pressed_no_signal(i == game.speed_index)
+		_speed_btns[i].set_pressed_no_signal(i == (0 if game.modal else game.speed_index))
 
 
 func _on_hint(text: String, ok: bool) -> void:
@@ -558,7 +651,10 @@ func _on_notice(kind: String, key: String, args: Array, tile: Vector2i) -> void:
 	var text := Lang.t(key, args)
 	# The same message again just renews the existing line.
 	for n in _notices.get_children():
-		if n.get_meta("text", "") == text:
+		if n.get_meta("text", "") == text and (n.get_meta("tile",Vector2i(-1,-1)) == tile or kind == "good"):
+			var count := int(n.get_meta("count",1))+1
+			n.set_meta("count",count)
+			(n as Button).text = text+"  ×"+str(count)
 			n.set_meta("ttl", NOTICE_SECONDS)
 			(n as Control).modulate.a = 1.0
 			return
@@ -579,6 +675,7 @@ func _on_notice(kind: String, key: String, args: Array, tile: Vector2i) -> void:
 	b.add_theme_color_override("font_hover_color", col.lightened(0.3))
 	b.set_meta("ttl", NOTICE_SECONDS)
 	b.set_meta("text", text)
+	b.set_meta("tile",tile)
 	if tile.x >= 0:
 		b.tooltip_text = Lang.t("hud.notice_go")
 		if key == "notice.fire_risk":
@@ -631,6 +728,18 @@ func _line(text: String, color: Color = UI.PAPER, size: int = 14) -> void:
 
 
 func _refresh_selection() -> void:
+	if game.selected_ship >= 0:
+		var ship := TradeSys.find(world(),game.selected_ship)
+		if not ship.is_empty():
+			UI.clear(_sel_body)
+			_head(Lang.t("ship.name",["ship."+str(ship.kind),int(ship.id)]),Assets.sprite("warship_0" if ship.kind == "war" else "ship_0"))
+			_line(WorldWindow._ship_status(ship),UI.GOLD)
+			for good in ship.cargo:
+				_line(Lang.t(Goods.name_key(good))+"    "+Lang.num(ship.cargo[good]))
+			_sel_body.add_child(UI.button(Lang.t("port.open_ships"),open_world.bind("ships")))
+			_sel.visible = true
+			return
+		game.selected_ship = -1
 	var b := game.selected_building
 	var wk := game.selected_walker
 	var sq := game.selected_squad
@@ -646,7 +755,15 @@ func _refresh_selection() -> void:
 		wk = null
 	if b == null and wk == null and sq == null:
 		_sel.visible = false
+		_commands.visible = true
+		_rail.reset_size()
+		_rail.position.x = roundf(root.size.x-6-_rail.size.x)
+		_selected_key = 0
 		return
+	var selected: Object = sq if sq != null else (b if b != null else wk)
+	if _selected_key != selected.get_instance_id():
+		_selected_key = selected.get_instance_id()
+		_inspector_scroll.scroll_vertical = 0
 	UI.clear(_sel_body)
 	if sq != null:
 		_fill_squad(sq)
@@ -659,11 +776,15 @@ func _refresh_selection() -> void:
 
 
 func _head(title: String, tex: Texture2D) -> void:
+	var page := UI.paper(6)
+	_sel_body.add_child(page)
 	var h := UI.hbox(8)
-	_sel_body.add_child(h)
+	page.add_child(h)
 	if tex != null:
-		h.add_child(UI.icon_rect(tex, Vector2(60, 48)))
-	var name_l := UI.heading(title, 18)
+		h.add_child(UI.icon_rect(tex, Vector2(64, 52)))
+	var name_l := UI.ink(title, 17,true)
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_l.custom_minimum_size.x = 135
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(name_l)
 	var x := UI.button("×", game.clear_selection)
@@ -706,14 +827,22 @@ func _fill_building(b: Building) -> void:
 			_line(Lang.t("info.empty_lot"), UI.DIM)
 		if b.tier >= HousingDB.MAX_TIER:
 			_line(Lang.t("info.top_tier"), UI.GREEN)
-		elif not b.missing.is_empty():
-			var names: Array[String] = []
-			for m in b.missing:
-				if m == "des":
-					names.append(Lang.t("need.des_n", [HousingDB.des_need(b.tier + 1), HousingSys.land_value(w, b)]))
+		else:
+			var target := HousingDB.tier(b.tier+1)
+			_line(Lang.t("folio.next_home",[target.key]),UI.GOLD)
+			for m: String in target.needs:
+				var met := HousingSys.met(w,b,m,b.tier+1)
+				var label := Lang.t("need.des_n",[HousingDB.des_need(b.tier+1),HousingSys.land_value(w,b)]) if m == "des" else Lang.t("need."+m)
+				if met:
+					_line("✓  "+label,UI.GREEN)
 				else:
-					names.append(Lang.t("need." + m))
-			_line(Lang.t("info.missing", [", ".join(names)]), UI.YELLOW)
+					var overlay := m if MapView.OVERLAYS.has(m) else ("food" if m in ["market","variety"] else "growth")
+					var link := UI.button("!  "+label, _show_overlay.bind(overlay))
+					link.tooltip_text = Lang.t("overlay."+overlay)
+					link.alignment = HORIZONTAL_ALIGNMENT_LEFT
+					link.add_theme_color_override("font_color",UI.YELLOW)
+					link.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					_sel_body.add_child(link)
 		if b.fire_risk >= 30.0:
 			_line(Lang.t("info.fire_risk", [int(b.fire_risk)]), UI.RED if b.fire_risk >= Balance.FIRE_WARN_RISK else UI.YELLOW, 13)
 	else:
@@ -899,6 +1028,13 @@ func say_line(wk: Walker) -> String:
 # Windows
 # =======================================================================================
 
+func has_report() -> bool:
+	for window in _windows:
+		if is_instance_valid(window) and not window.is_queued_for_deletion() and window.visible:
+			return true
+	return false
+
+
 func _open_window(d: Dialog, refresh: Callable) -> void:
 	root.add_child(d)
 	_windows.append(d)
@@ -918,35 +1054,106 @@ func close_top_window() -> bool:
 	return false
 
 
+const AdvisorReport = preload("res://src/ui/advisor_report.gd")
+const INK_LOSS := Color("#883627")
+const INK_GAIN := Color("#1c5a49")
+const INK_OCHRE := Color("#794911")
+
+
 func _kv(grid: GridContainer, key: String, value: String, color: Color = UI.PAPER, strong: bool = false) -> void:
-	var k := UI.label(key, 15 if strong else 14, UI.PAPER if strong else UI.DIM)
+	var k := UI.ink(key, 15 if strong else 14, strong)
 	grid.add_child(k)
-	var v := UI.label(value, 15, color)
-	if strong:
-		k.add_theme_font_override("font", UI.font_bold)
-		v.add_theme_font_override("font", UI.font_bold)
+	var v := UI.ink(value, 15, strong)
+	if color != UI.PAPER:
+		v.add_theme_color_override("font_color", INK_LOSS if color == UI.RED else (INK_GAIN if color == UI.GREEN else INK_OCHRE))
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_child(v)
 
 
+func _paper_rule(parent: Node) -> void:
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(1, 1)
+	rule.color = Color("#80552760")
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(rule)
+
+
+func _report_scroll(parent: Node, height: float) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = height
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(scroll)
+	return scroll
+
+
+func _resolve_issue(issue: Dictionary) -> void:
+	close_top_window()
+	var action := str(issue.action)
+	var site: Building = world().buildings.get(int(issue.target))
+	match action:
+		"finance": open_finance()
+		"labor": open_labor()
+		"officers": open_officers()
+		_:
+			if action == "market" and site == null:
+				game.tools.set_build("market")
+				return
+			game.tools.set_select()
+			_show_overlay("road" if action == "market" else action)
+			if site != null:
+				game.select_building(site)
+				game.cam.focus_tile(Vector2i(site.x, site.y) + Vector2i.ONE * (site.def.size / 2))
+
+
+func _priorities(panel: HBoxContainer, issues: Array[Dictionary]) -> void:
+	var signature := str(issues)
+	if panel.get_meta("shown", "") == signature:
+		return
+	panel.set_meta("shown", signature)
+	UI.clear(panel)
+	for i in issues.size():
+		var issue := issues[i]
+		var action := str(issue.action)
+		if i > 0:
+			_paper_rule(panel)
+		var cell := UI.vbox(6)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		panel.add_child(cell)
+		var heading := UI.hbox(8)
+		cell.add_child(heading)
+		var rank := UI.ink("%02d" % (i + 1), 17, true)
+		rank.add_theme_color_override("font_color", INK_LOSS if issue.urgent else INK_GAIN)
+		heading.add_child(rank)
+		var message := UI.ink_text(issue.text, 202, 14)
+		message.custom_minimum_size.y = 42
+		message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		heading.add_child(message)
+		var link := "overlay." + action
+		if action in ["finance", "labor", "officers"]:
+			link = "hud." + action
+		elif action == "market":
+			link = "report.market" if int(issue.target) == 0 else "report.locate"
+		var button := UI.button(Lang.t(link), _resolve_issue.bind(issue))
+		button.name = "Advice%d" % (i + 1)
+		cell.add_child(button)
+
+
 func open_stats() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("stats.title") + "    ·    " + world().city_name, Vector2(840, 0), false)
+	var d := Dialog.new(Lang.t("stats.title") + "    ·    " + world().city_name, Vector2(940, 0), false)
 	var local := UI.hbox(14)
 	d.body.add_child(local)
-	var vignette := Control.new()
-	vignette.custom_minimum_size = Vector2(187,65)
-	local.add_child(vignette)
-	var picture := CivicWindow.Scene.new(SettingDB.nation_of(world().setting_id))
-	picture.scale = Vector2(0.5,0.5)
-	vignette.add_child(picture)
+	var face := UI.icon_rect(Assets.sprite("office_0"), Vector2(64, 72))
+	local.add_child(face)
 	var summary := UI.vbox(4)
 	summary.alignment = BoxContainer.ALIGNMENT_CENTER
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	local.add_child(summary)
-	var line := UI.text("", 394, 16, UI.PAPER)
-	var advice := UI.text("", 394, 14, UI.GOLD)
+	var line := UI.text("", 500, 16, UI.PAPER)
+	var advice := UI.text("", 500, 14, UI.GOLD)
 	summary.add_child(line)
 	summary.add_child(advice)
 	var book := _civic_button("CivicFromReport")
@@ -954,15 +1161,32 @@ func open_stats() -> void:
 	book.size_flags_horizontal = Control.SIZE_SHRINK_END
 	book.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	local.add_child(book)
-	d.body.add_child(HSeparator.new())
-	var cols := UI.hbox(18)
-	d.body.add_child(cols)
+	var notes := UI.paper(12)
+	d.body.add_child(notes)
+	var priorities := UI.hbox(14)
+	notes.add_child(priorities)
+	var page := UI.paper(12)
+	d.body.add_child(page)
+	var scroll := _report_scroll(page, 188)
+	var cols := UI.hbox(16)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(cols)
+	cols.minimum_size_changed.connect(func() -> void:
+		scroll.custom_minimum_size.y = clampf(cols.get_combined_minimum_size().y + 2, 188, 308))
 	var grid := _report_column(cols, Lang.t("cat.housing"), 275)
 	var services := _report_column(cols, Lang.t("folio.coverage"), 215)
 	services.columns = 1
 	var goods := _report_column(cols, Lang.t("stats.stock"), 190)
 	_open_window(d, func() -> void:
 		var w := world()
+		var issues := AdvisorReport.priorities(w)
+		_priorities(priorities, issues)
+		if bool(issues[0].urgent):
+			var adviser := OfficerSys.holder(w, "admin")
+			face.texture = Portrait.texture(int(adviser.get("seed", w.map_seed)), SettingDB.nation_of(w.setting_id),
+				SettingDB.era_of(w.setting_id), {"age": int(adviser.get("age", 51)), "female": bool(adviser.get("female", false))})
+		else:
+			face.texture = Assets.sprite("office_0")
 		var jobs: Array = w.civic.get("jobs", [])
 		var info := CivicSys.lines(w, 0 if jobs.is_empty() else int(jobs[0].target))
 		line.text = info[0]
@@ -972,24 +1196,14 @@ func open_stats() -> void:
 		UI.clear(goods)
 		_kv(grid, Lang.t("stats.pop"), "%s / %s" % [Lang.num(w.pop), Lang.num(maxi(w.pop, w.housing_cap))], UI.PAPER, true)
 		var tiers := {}
-		var market := false
-		var danger := false
 		for b: Building in w.buildings.values():
-			if b.def_id == "market" and b.staff > 0 and b.has_road and not b.paused:
-				market = true
-			if b.fire_risk >= Balance.FIRE_WARN_RISK:
-				danger = true
 			if b.def.is_house():
 				tiers[b.tier] = int(tiers.get(b.tier, 0)) + 1
-		if not market:
-			advice.text = Lang.t("civic.no_market")
-		elif danger:
-			advice.text = Lang.t("civic.fire")
 		for t in range(HousingDB.MAX_TIER, -1, -1):
 			if tiers.has(t):
 				_kv(grid, "  " + Lang.t(HousingDB.tier(t)["key"]), Lang.num(tiers[t]))
-		grid.add_child(HSeparator.new())
-		grid.add_child(HSeparator.new())
+		_paper_rule(grid)
+		_paper_rule(grid)
 		_kv(grid, Lang.t("stats.workforce"), Lang.num(w.workforce))
 		_kv(grid, Lang.t("stats.employed"), "%s / %s" % [Lang.num(w.employed), Lang.num(w.jobs)],
 			UI.YELLOW if w.jobs > w.workforce else UI.PAPER)
@@ -1005,15 +1219,26 @@ func open_stats() -> void:
 				absent.append(caption)
 				continue
 			var row := UI.hbox(6)
-			row.add_child(UI.label(caption, 14, UI.DIM))
-			row.add_child(UI.spacer())
-			var tint := UI.GREEN if fraction >= 1.0 else UI.YELLOW
-			row.add_child(UI.label("%d%%" % roundi(fraction * 100.0), 15, tint))
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var title := UI.ink(caption, 14)
+			title.custom_minimum_size.x = 76
+			row.add_child(title)
+			var tint := INK_GAIN if fraction >= 1.0 else INK_OCHRE
+			var meter := UI.meter(fraction, tint)
+			meter.add_theme_stylebox_override("background", UI.surface(Color("#cbbb98"), Color("#cbbb98"), 0, 0))
+			meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			meter.custom_minimum_size = Vector2(62, 5)
+			row.add_child(meter)
+			var rate := UI.label("%d%%" % roundi(fraction * 100.0), 15, tint)
+			rate.custom_minimum_size.x = 46
+			rate.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(rate)
 			services.add_child(row)
 		if not absent.is_empty():
 			services.add_child(UI.gap(0, 4))
-			services.add_child(UI.label(Lang.t("folio.unserved"), 14, UI.GOLD))
-			services.add_child(UI.text(" · ".join(absent), 210, 14, UI.DIM))
+			services.add_child(UI.label(Lang.t("folio.unserved"), 14, INK_LOSS))
+			services.add_child(UI.ink_text(" · ".join(absent), 210, 14))
 		if w.tools > 0:
 			_kv(goods, "  " + Lang.t("good.tools"), Lang.num(w.tools))
 		if w.materials > 0:
@@ -1028,7 +1253,7 @@ func open_stats() -> void:
 			if n > 0:
 				_kv(goods, Lang.t(Goods.name_key(g)), Lang.num(n))
 		if goods.get_child_count() == 0:
-			goods.add_child(UI.label(Lang.t("info.nothing"), 14, UI.DIM)))
+			goods.add_child(UI.ink(Lang.t("info.nothing"), 14)))
 
 
 func _civic_button(node_name: String) -> Button:
@@ -1061,15 +1286,15 @@ func open_civic() -> void:
 
 func _report_column(parent: HBoxContainer, title: String, width: float) -> GridContainer:
 	if parent.get_child_count() > 0:
-		parent.add_child(VSeparator.new())
-	var section := UI.vbox(8)
+		_paper_rule(parent)
+	var section := UI.vbox(6)
 	section.custom_minimum_size.x = width
 	section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(section)
-	section.add_child(UI.heading(title, 16))
-	section.add_child(HSeparator.new())
+	section.add_child(UI.ink(title, 16, true))
+	_paper_rule(section)
 	var grid := _stat_grid(section)
-	grid.add_theme_constant_override("v_separation", 7)
+	grid.add_theme_constant_override("v_separation", 4)
 	grid.add_theme_constant_override("h_separation", 12)
 	return grid
 
@@ -1111,20 +1336,45 @@ func _signed(v: int) -> String:
 	return ("+" if v > 0 else "") + Lang.num(v)
 
 
+func _ledger_row(grid: GridContainer, caption: String, incoming: String, outgoing: String, strong: bool = false) -> void:
+	var label := UI.ink(caption, 14, strong)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(label)
+	for i in 2:
+		var amount := UI.ink(incoming if i == 0 else outgoing, 14, strong)
+		amount.custom_minimum_size.x = 90
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		amount.add_theme_color_override("font_color", INK_GAIN if i == 0 else INK_LOSS)
+		grid.add_child(amount)
+
+
 func open_finance() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("fin.title"), Vector2(780, 0), false)
-	var cols := UI.hbox(20)
+	var d := Dialog.new(Lang.t("fin.title"), Vector2(880, 0), false)
+	var cols := UI.hbox(18)
 	d.body.add_child(cols)
-	var policy := UI.vbox(10)
-	policy.custom_minimum_size.x = 335
+	var policy := UI.vbox(12)
+	policy.custom_minimum_size.x = 366
 	cols.add_child(policy)
-	cols.add_child(VSeparator.new())
-	var report := UI.vbox(10)
-	report.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	cols.add_child(report)
+	var page := UI.paper(16)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(page)
+	var report := UI.vbox(8)
+	page.add_child(report)
+	var treasury := UI.hbox(10)
+	policy.add_child(treasury)
+	treasury.add_child(UI.icon_rect(Assets.sprite("taxoffice_0"), Vector2(88, 66)))
+	var cash := UI.vbox(1)
+	cash.alignment = BoxContainer.ALIGNMENT_CENTER
+	treasury.add_child(cash)
+	cash.add_child(UI.label(Lang.t("fin.treasury"), 14, UI.DIM))
+	var amount := UI.heading("", 24)
+	cash.add_child(amount)
+	policy.add_child(HSeparator.new())
+	policy.add_child(UI.heading(Lang.t("report.policy"), 16))
 	var tax_l := UI.label("", 15)
 	var wage_l := UI.label("", 15)
+	var wage_total := UI.text("", 336, 14, UI.GOLD)
 	var loan_l := UI.label("", 14)
 	var borrow := UI.button(Lang.t("fin.borrow", [Balance.LOAN_UNIT]), func() -> void: pass)
 	var repay := UI.button(Lang.t("fin.repay", [Balance.LOAN_UNIT]), func() -> void: pass)
@@ -1133,20 +1383,29 @@ func open_finance() -> void:
 	period.add_item(Lang.t("fin.last_month"), 0)
 	period.add_item(Lang.t("fin.this_month"), 1)
 	period.add_item(Lang.t("fin.last_year"), 2)
+	period.select(1 if world().history.is_empty() else 0)
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 24)
-	grid.add_theme_constant_override("v_separation", 4)
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 3)
+	var empty := UI.ink_text("", 320, 14)
+	var totals := GridContainer.new()
+	totals.columns = 2
+	totals.add_theme_constant_override("v_separation", 5)
 	var refresh := func() -> void:
 		var w := world()
 		tax_l.text = "%d%%" % w.tax_rate
 		wage_l.text = Lang.t("unit.coins", [w.wage])
+		var burden := 0 if w.sandbox else roundi(w.employed * w.wage / 10.0)
+		wage_total.text = Lang.t("report.wages", [w.employed, burden])
 		loan_l.text = Lang.t("fin.loan", [w.loan, int(Balance.LOAN_INTEREST_YEAR * 100.0)])
 		loan_l.add_theme_color_override("font_color", UI.YELLOW if w.loan > 0 else UI.DIM)
 		borrow.disabled = not w.can_borrow()
 		repay.disabled = w.loan <= 0 or w.money < Balance.LOAN_UNIT
 		UI.clear(grid)
-		_kv(grid, Lang.t("fin.treasury"), Lang.t("unit.coins", [Lang.num(w.money)]), UI.RED if w.money < 0 else UI.GOLD, true)
+		UI.clear(totals)
+		amount.text = Lang.t("unit.coins", [Lang.num(w.money)])
+		amount.add_theme_color_override("font_color", UI.RED if w.money < 0 else UI.GOLD)
 		var book: Dictionary = w.last_ledger
 		if period.selected == 1:
 			book = w.ledger
@@ -1154,6 +1413,9 @@ func open_finance() -> void:
 			book = FinanceSys.report(w, 12)
 		var income := 0
 		var spending := 0
+		_ledger_row(grid, Lang.t("report.entry"), Lang.t("report.in"), Lang.t("report.out"), true)
+		empty.visible = book.is_empty()
+		empty.text = Lang.t("report.now" if period.selected == 1 else "report.empty")
 		for cat in MenuData.LEDGER:
 			var v := int(book.get(cat, 0))
 			if v > 0:
@@ -1161,13 +1423,12 @@ func open_finance() -> void:
 			else:
 				spending += v
 			if v != 0 or cat == "tax" or cat == "wage" or cat == "upkeep":
-				_kv(grid, Lang.t("fin.cat." + cat), _signed(v), UI.GREEN if v > 0 else (UI.RED if v < 0 else UI.PAPER))
-		grid.add_child(HSeparator.new())
-		grid.add_child(HSeparator.new())
-		_kv(grid, Lang.t("fin.income"), _signed(income), UI.GREEN)
-		_kv(grid, Lang.t("fin.spending"), _signed(spending), UI.RED if spending < 0 else UI.PAPER)
+				var is_income: bool = v > 0 or (v == 0 and cat == "tax")
+				_ledger_row(grid, Lang.t("fin.cat." + cat), _signed(v) if is_income else "", "" if is_income else _signed(v))
+		_kv(totals, Lang.t("fin.income"), _signed(income), UI.GREEN)
+		_kv(totals, Lang.t("fin.spending"), _signed(spending), UI.RED if spending < 0 else UI.PAPER)
 		var total := income + spending
-		_kv(grid, Lang.t("fin.balance"), _signed(total), UI.GREEN if total >= 0 else UI.RED, true)
+		_kv(totals, Lang.t("fin.balance"), _signed(total), UI.GREEN if total >= 0 else UI.RED, true)
 	_step_row(policy, Lang.t("fin.tax_rate"), tax_l, func(dv: int) -> void:
 		var rate := clampi(world().tax_rate + dv, Balance.TAX_MIN, Balance.TAX_MAX)
 		if rate != world().tax_rate:
@@ -1178,8 +1439,10 @@ func open_finance() -> void:
 		if wage != world().wage:
 			world().wage = wage
 			city_policy_changed.emit(), refresh)
+	policy.add_child(wage_total)
 	policy.add_child(UI.text(Lang.t("fin.hint"), 330, 14, UI.DIM))
 	policy.add_child(HSeparator.new())
+	policy.add_child(UI.heading(Lang.t("report.credit"), 16))
 	policy.add_child(loan_l)
 	var loan_row := UI.hbox(8)
 	policy.add_child(loan_row)
@@ -1201,7 +1464,14 @@ func open_finance() -> void:
 		Sfx.play("click")
 		refresh.call())
 	report.add_child(period)
+	_paper_rule(report)
 	report.add_child(grid)
+	report.add_child(empty)
+	var gap := UI.gap(0, 2)
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	report.add_child(gap)
+	_paper_rule(report)
+	report.add_child(totals)
 	_open_window(d, refresh)
 
 
@@ -1209,9 +1479,10 @@ func open_finance() -> void:
 func open_mission() -> void:
 	close_top_window()
 	var w := world()
-	var d := Dialog.new(Lang.t(CampaignDB.title_key(w.mission)), Vector2(520, 0), false)
-	d.body.add_child(UI.text(Lang.t(CampaignDB.brief_key(w.mission)), 470, 15, UI.DIM))
-	d.body.add_child(HSeparator.new())
+	var d := Dialog.new(Lang.t(CampaignDB.title_key(w.mission)), Vector2(700, 0), false)
+	var brief := UI.paper(14)
+	d.body.add_child(brief)
+	brief.add_child(UI.ink_text(Lang.t(CampaignDB.brief_key(w.mission)), 580, 15))
 	var list := UI.vbox(8)
 	d.body.add_child(list)
 	var left := UI.label("", 14, UI.GOLD)
@@ -1242,22 +1513,32 @@ func open_mission() -> void:
 ## Which trades get workers first when hands are short.
 func open_labor() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("labor.title"), Vector2(420, 0), false)
-	d.body.add_child(UI.text(Lang.t("labor.hint"), 400, 13, UI.DIM))
-	var summary := UI.label("", 14)
+	var d := Dialog.new(Lang.t("labor.title"), Vector2(684, 0), false)
+	var summary := UI.heading("", 16)
 	d.body.add_child(summary)
-	var list := UI.vbox(4)
-	d.body.add_child(list)
+	d.body.add_child(UI.text(Lang.t("labor.hint"), 590, 14, UI.DIM))
+	var page := UI.paper(14)
+	d.body.add_child(page)
+	var list := UI.vbox(5)
+	page.add_child(list)
+	var inactive := UI.label("", 14, UI.YELLOW)
+	d.body.add_child(inactive)
 	var shown: Array = [[]]
 	var refresh := func() -> void:
 		var w := world()
 		summary.text = Lang.t("labor.summary", [w.employed, w.workforce, w.jobs])
 		var staff := {}
 		var need := {}
+		var blocked := 0
 		for b: Building in w.buildings.values():
 			if b.def.workers > 0:
 				staff[b.def.cat] = int(staff.get(b.def.cat, 0)) + b.staff
-				need[b.def.cat] = int(need.get(b.def.cat, 0)) + b.def.workers
+				var offline := b.paused or not b.has_road
+				if offline:
+					blocked += b.def.workers
+				need[b.def.cat] = int(need.get(b.def.cat, 0)) + (0 if offline else b.def.workers)
+		inactive.visible = blocked > 0
+		inactive.text = Lang.t("report.inactive", [blocked])
 		var order: Array = []
 		for cat in w.labor_priority:
 			if need.has(cat):
@@ -1269,14 +1550,17 @@ func open_labor() -> void:
 		UI.clear(list)
 		for i in order.size():
 			var cat: String = order[i]
+			if i > 0:
+				_paper_rule(list)
 			var row := UI.hbox(8)
 			list.add_child(row)
-			row.add_child(UI.label("%d." % (i + 1), 14, UI.DIM))
-			var name_l := UI.label(Lang.t("cat." + cat), 15)
+			row.add_child(UI.ink("%02d" % (i + 1), 14, true))
+			row.add_child(UI.icon_rect(Assets.sprite(CAT_SPRITE.get(cat, "office_0")), Vector2(47, 34)))
+			var name_l := UI.ink(Lang.t("cat." + cat), 15, true)
 			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(name_l)
 			var full: bool = int(staff[cat]) >= int(need[cat])
-			var cnt := UI.label("%d / %d" % [staff[cat], need[cat]], 14, UI.PAPER if full else UI.YELLOW)
+			var cnt := UI.label("%d / %d" % [staff[cat], need[cat]], 15, INK_GAIN if full else INK_LOSS)
 			cnt.custom_minimum_size.x = 70
 			cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			row.add_child(cnt)
@@ -1289,7 +1573,7 @@ func open_labor() -> void:
 			down.disabled = i == order.size() - 1
 			row.add_child(down)
 		if order.is_empty():
-			list.add_child(UI.label(Lang.t("labor.none"), 14, UI.DIM))
+			list.add_child(UI.ink(Lang.t("labor.none"), 14))
 	_open_window(d, refresh)
 
 
@@ -1418,13 +1702,16 @@ func _fill_camp(b: Building) -> void:
 
 
 func open_army() -> void:
+	close_top_window()
 	var d := Dialog.new(Lang.t("army.title"), Vector2(520, 0), false)
 	var body := UI.vbox(6)
 	d.body.add_child(body)
 	var refresh := func() -> void:
 		var w := world()
 		UI.clear(body)
-		var g := _stat_grid(body)
+		var page := UI.paper(12)
+		body.add_child(page)
+		var g := _stat_grid(page)
 		_kv(g, Lang.t("army.troops"), Lang.num(w.troops()))
 		_kv(g, Lang.t("army.weapons"), "%d / %d" % [w.weapons, Balance.WEAPONS_CAP], UI.YELLOW if w.weapons == 0 else UI.PAPER)
 		_kv(g, Lang.t("army.walls"), Lang.num(w.wall_count()))
@@ -1500,37 +1787,67 @@ func _officer_name(o: Dictionary) -> String:
 
 
 func _stats_row(o: Dictionary) -> HBoxContainer:
-	var row := UI.hbox(8)
+	var row := UI.hbox(10)
 	var best := ""
 	for s in OfficerSys.STATS:
 		if best == "" or int(o[s]) > int(o[best]):
 			best = s
 	for s in OfficerSys.STATS:
-		row.add_child(UI.label("%s %d" % [Lang.t("stat." + s), int(o[s])], 13, UI.GOLD if s == best else UI.DIM))
+		var score := UI.ink("%s %d" % [Lang.t("stat." + s), int(o[s])], 13, s == best)
+		if s == best:
+			score.add_theme_color_override("font_color", INK_GAIN)
+		row.add_child(score)
 	return row
 
 
-func _officer_card(o: Dictionary, hired: bool, changed: Callable) -> Control:
+func _post_comparison(o: Dictionary, requested: String) -> Label:
 	var w := world()
-	var card := UI.panel("tip", 6)
-	var h := UI.hbox(14)
+	var best := requested
+	if best.is_empty():
+		# Break ties in favour of a vacant post so the recommendation is usable.
+		best = str(o.get("post", ""))
+		for p: String in OfficerSys.POSTS:
+			var score := OfficerSys.rating(o, p)
+			if best.is_empty() or score > OfficerSys.rating(o, best) or (
+				is_equal_approx(score, OfficerSys.rating(o, best)) and best != str(o.get("post", "")) and w.posts.has(best) and not w.posts.has(p)):
+				best = p
+	var current := OfficerSys.holder(w, best)
+	var score := roundi(OfficerSys.rating(o, best) * 100.0)
+	var delta := score - roundi(OfficerSys.bonus(w, best) * 100.0)
+	var note := Lang.t("off.vacant")
+	if not current.is_empty():
+		note = Lang.t("report.incumbent") if int(current.id) == int(o.id) else Lang.t("report.delta", [_signed(delta)])
+	var label := UI.ink("%s  +%d%%   ·   %s" % [Lang.t("post." + best), score, note], 14, true)
+	label.add_theme_color_override("font_color", INK_LOSS if delta < 0 else INK_GAIN)
+	return label
+
+
+func _officer_card(o: Dictionary, hired: bool, changed: Callable, compare: String) -> Control:
+	var w := world()
+	var card := UI.paper(10)
+	var h := UI.hbox(12)
 	card.add_child(h)
-	h.add_child(_portrait(o, Vector2(64, 72)))
-	var v := UI.vbox(5)
+	var mount := PanelContainer.new()
+	mount.add_theme_stylebox_override("panel", UI.surface(UI.lacquer(), INK_OCHRE, 3, 3))
+	mount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mount.add_child(_portrait(o, Vector2(80, 90)))
+	h.add_child(mount)
+	var v := UI.vbox(4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
 	var top := UI.hbox(8)
 	v.add_child(top)
-	top.add_child(UI.heading(_officer_name(o), 16))
-	top.add_child(UI.label(Lang.t("off.age", [int(o["age"])]), 13, UI.DIM))
-	top.add_child(UI.label(Lang.t("off.salary", [int(o["salary"])]), 13, UI.DIM))
+	top.add_child(UI.ink(_officer_name(o), 17, true))
+	top.add_child(UI.ink(Lang.t("off.age", [int(o["age"])]), 13))
+	top.add_child(UI.ink(Lang.t("off.salary", [int(o["salary"])]), 13))
 	if hired:
 		var loy := int(float(o["loyalty"]))
-		top.add_child(UI.label(Lang.t("off.loyalty", [loy]), 13, UI.RED if loy < 35 else (UI.GREEN if loy >= 70 else UI.DIM)))
+		top.add_child(UI.label(Lang.t("off.loyalty", [loy]), 13, INK_LOSS if loy < 35 else (INK_GAIN if loy >= 70 else UI.INK)))
 	elif bool(o.get("heir", false)):
-		top.add_child(UI.label(Lang.t("off.heir"), 13, UI.GOLD))
+		top.add_child(UI.label(Lang.t("off.heir"), 13, INK_OCHRE))
 	v.add_child(_stats_row(o))
+	v.add_child(_post_comparison(o, compare))
 	var row := UI.hbox(6)
 	v.add_child(row)
 	var oid := int(o["id"])
@@ -1568,22 +1885,37 @@ func _officer_card(o: Dictionary, hired: bool, changed: Callable) -> Control:
 
 
 func open_officers() -> void:
-	var d := Dialog.new(Lang.t("off.title"), Vector2(900, 0), false)
+	close_top_window()
+	var d := Dialog.new(Lang.t("off.title"), Vector2(1030, 0), false)
 	var cols := UI.hbox(14)
 	d.body.add_child(cols)
-	var left := UI.vbox(4)
-	left.custom_minimum_size.x = 250
-	cols.add_child(left)
+	var posts := _report_scroll(cols, 488)
+	posts.custom_minimum_size.x = 284
+	posts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var left := UI.vbox(5)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	posts.add_child(left)
 	cols.add_child(VSeparator.new())
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(600, 520)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cols.add_child(scroll)
+	var scroll := _report_scroll(cols, 488)
+	scroll.custom_minimum_size.x = 630
 	var right := UI.vbox(6)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(right)
-	var state := {"sig": ""}
+	var filter_row := UI.hbox(10)
+	d.body.add_child(filter_row)
+	filter_row.add_child(UI.heading(Lang.t("report.compare"), 15))
+	var compare := OptionButton.new()
+	compare.name = "ComparePost"
+	compare.add_item(Lang.t("report.auto"))
+	for p: String in OfficerSys.POSTS:
+		compare.add_item(Lang.t("post." + p))
+	filter_row.add_child(compare)
+	filter_row.add_child(UI.spacer())
+	var payroll := UI.label("", 14, UI.PAPER)
+	filter_row.add_child(payroll)
+	var state := {"sig": "", "post": ""}
 	var changed := func() -> void:
+		city_policy_changed.emit()
 		state["sig"] = ""
 		if _window_refresh.has(d):
 			(_window_refresh[d] as Callable).call()
@@ -1604,25 +1936,27 @@ func open_officers() -> void:
 			else:
 				row.add_child(UI.label(_officer_name(o), 14, UI.GOLD))
 				row.add_child(UI.label("+%d%%" % int(roundf(OfficerSys.rating(o, p) * 100.0)), 13, UI.GREEN))
-			left.add_child(UI.text(Lang.t("post." + p + ".desc"), 240, 12, UI.DIM))
-		left.add_child(HSeparator.new())
-		left.add_child(UI.label(Lang.t("off.payroll", [OfficerSys.payroll(w)]), 13, UI.DIM))
+			left.add_child(UI.text(Lang.t("post." + p + ".desc"), 240, 13, UI.DIM))
+		payroll.text = Lang.t("off.payroll", [OfficerSys.payroll(w)])
 		right.add_child(UI.heading(Lang.t("off.roster"), 15))
 		if w.officers.is_empty():
 			right.add_child(UI.text(Lang.t("off.none"), 560, 13, UI.DIM))
 		for o in w.officers:
-			right.add_child(_officer_card(o, true, changed))
+			right.add_child(_officer_card(o, true, changed, state.post))
 		right.add_child(UI.heading(Lang.t("off.candidates"), 15))
 		if w.candidates.is_empty():
 			right.add_child(UI.text(Lang.t("off.no_candidates"), 560, 13, UI.DIM))
 		if w.officers.size() >= OfficerSys.MAX_OFFICERS:
 			right.add_child(UI.text(Lang.t("off.full", [OfficerSys.MAX_OFFICERS]), 560, 13, UI.YELLOW))
 		for o in w.candidates:
-			right.add_child(_officer_card(o, false, changed))
+			right.add_child(_officer_card(o, false, changed, state.post))
+	compare.item_selected.connect(func(i: int) -> void:
+		state.post = "" if i == 0 else OfficerSys.POSTS[i - 1]
+		rebuild.call())
 	# Rebuilt only when something changed, so an open drop-down is not torn away.
 	_open_window(d, func() -> void:
 		var w := world()
-		var sig := "%d|%d|%d" % [w.officers.size(), w.candidates.size(), w.money / 50]
+		var sig := "%d|%d|%d" % [w.officers.size(), w.candidates.size(), w.money]
 		for o in w.officers:
 			sig += "|%d:%s:%d:%d" % [int(o["id"]), str(o["post"]), int(float(o["loyalty"])), int(o["salary"])]
 		for o in w.candidates:
@@ -1637,7 +1971,12 @@ func open_officers() -> void:
 # =======================================================================================
 
 func open_graphs() -> void:
-	var d := Dialog.new(Lang.t("stats.graphs"), Vector2(700, 0), false)
+	close_top_window()
+	var d := Dialog.new(Lang.t("stats.graphs"), Vector2(800, 0), false)
+	var paper := UI.paper(12)
+	d.body.add_child(paper)
+	var delta := UI.hbox(16)
+	paper.add_child(delta)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 10)
@@ -1647,6 +1986,8 @@ func open_graphs() -> void:
 	var graphs: Array[Graph] = []
 	for s: Array in series:
 		var g := Graph.new(Lang.t("graph." + str(s[0])), s[1])
+		g.custom_minimum_size = Vector2(368, 168)
+		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(g)
 		graphs.append(g)
 	var note := UI.text(Lang.t("graph.empty"), 660, 13, UI.DIM)
@@ -1655,12 +1996,20 @@ func open_graphs() -> void:
 		var w := world()
 		var hist := w.history
 		note.visible = hist.size() < 2
+		paper.visible = not note.visible
 		if hist.size() < 2:
 			return
 		var from := maxi(0, hist.size() - 240)
 		var a: Dictionary = hist[from]
 		var b: Dictionary = hist[hist.size() - 1]
+		UI.clear(delta)
+		delta.add_child(UI.ink(Lang.t("report.last"), 14, true))
 		for i in series.size():
+			var key := str(series[i][0])
+			var change := int(b.get(key, 0)) - int(hist[-2].get(key, 0))
+			delta.add_child(UI.spacer())
+			delta.add_child(UI.ink(Lang.t("graph." + key), 14))
+			delta.add_child(UI.label(_signed(change), 14, INK_GAIN if change > 0 else (INK_LOSS if change < 0 else UI.INK)))
 			var vals := PackedFloat32Array()
 			for k in range(from, hist.size()):
 				vals.append(float(hist[k].get(str(series[i][0]), 0)))
@@ -1701,4 +2050,14 @@ func _fill_port(b: Building) -> void:
 			_sel_body.add_child(UI.button(Lang.t("port.open_goods"), func() -> void: open_world("goods")))
 		_:
 			_line(Lang.t("world.berths", [w.ships.size(), TradeSys.berths(w)]), UI.DIM, 13)
+			for lane in game.map.harbor.lanes:
+				if lane.pier == b.id and lane.id > 0:
+					var ship := TradeSys.find(w,lane.id)
+					if not ship.is_empty():
+						var button := UI.button(Lang.t("ship.name",["ship."+str(ship.kind),int(ship.id)]),game.select_ship.bind(lane.id))
+						button.icon = lane.sprite.texture
+						button.expand_icon = true
+						button.add_theme_constant_override("icon_max_width",32)
+						button.custom_minimum_size.y = 40
+						_sel_body.add_child(button)
 			_sel_body.add_child(UI.button(Lang.t("port.open_chart"), func() -> void: open_world()))

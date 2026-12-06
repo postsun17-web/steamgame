@@ -44,9 +44,11 @@ func _apply_video() -> void:
 
 func _process(delta: float) -> void:
 	if game != null:
-		var open := _dialog_count() > 0
-		game.modal = open
-		game.cam.keys_enabled = not open
+		var open := _dialog_count() > 0 or game.hud.has_report()
+		if game.modal != open:
+			game.modal = open
+			game.cam.keys_enabled = not open
+			game.hud.refresh_speed()
 	_sound_t += delta
 	if _sound_t >= 1.0:
 		_sound_t = 0.0

@@ -81,7 +81,10 @@ func rebuild(w: World, layer: Node2D) -> void:
 	lanes.clear()
 	day(w)
 	dirty = false
-	var remaining := {"warship":_warships, "ship":_merchants}
+	var remaining := {"warship":[], "ship":[]}
+	for ship in w.ships:
+		if ship.state == "home":
+			remaining["warship" if ship.kind == "war" else "ship"].append(ship.id)
 	var used := {}
 	var occupied: Array[Rect2] = []
 	var skiffs: Array[Building] = []
@@ -91,15 +94,14 @@ func rebuild(w: World, layer: Node2D) -> void:
 		var berthed := false
 		if b.def_id == "dock":
 			for kind in ["warship","ship"]:
-				if remaining[kind] <= 0:
+				if remaining[kind].is_empty():
 					continue
 				var berth := _lane(w,b,used,kind,occupied)
 				if berth.size() < 3:
 					break
-				_add_vessel(layer,b,berth,used,kind)
+				_add_vessel(layer,b,berth,used,kind,remaining[kind].pop_front())
 				var key: String = kind + ("_0" if berth[0].x != berth[1].x else "_1")
 				occupied.append(_bounds(key,berth[-2]))
-				remaining[kind] -= 1
 				berthed = true
 		if not berthed:
 			skiffs.append(b)
@@ -109,7 +111,15 @@ func rebuild(w: World, layer: Node2D) -> void:
 			_add_vessel(layer,b,path,used,"boat")
 
 
-func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictionary, kind: String) -> void:
+func ship_at(point: Vector2) -> int:
+	for lane in lanes:
+		var sp: Sprite2D = lane.sprite
+		if lane.id > 0 and sp.is_pixel_opaque(point-sp.position):
+			return lane.id
+	return -1
+
+
+func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictionary, kind: String, id: int = -1) -> void:
 	for p in path:
 		used[p] = true
 	var axis := 0 if path[1].x != path[0].x else 1
@@ -122,7 +132,7 @@ func _add_vessel(layer: Node2D, b: Building, path: Array[Vector2i], used: Dictio
 	layer.add_child(sp)
 	var first := path[0] if kind == "boat" else path[-2]
 	var last: Vector2i = path.back() if kind == "boat" else first
-	lanes.append({"sprite":sp,"pier":b.id,"merchant":kind == "ship","warship":kind == "warship",
+	lanes.append({"id":id,"sprite":sp,"pier":b.id,"merchant":kind == "ship","warship":kind == "warship",
 		"from":Iso.centre(first.x,first.y),"to":Iso.centre(last.x,last.y),"phase":float(b.id)*2.4})
 
 

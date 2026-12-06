@@ -3,7 +3,12 @@ extends Dialog
 ## The world chart: ports and prices, the city's ships, what is traded, expeditions
 ## against pirate lairs, the court's requests and the log of voyages.
 
-const MAP := Vector2i(600, 548)
+const MAP := Vector2i(638, 544)
+const REPORT_WIDTH := 520
+const WRAP := 456
+const VERMILION := Color("#8b3426")
+const JADE := Color("#215c50")
+const FADED := Color("#665641")
 const TABS: Array[String] = ["port", "ships", "goods", "fleet", "court"]
 
 var world: World
@@ -24,24 +29,32 @@ func _init(w: World) -> void:
 	body.add_child(cols)
 	map = WorldMapView.new(w, MAP)
 	cols.add_child(map)
-	map.port_clicked.connect(func(_id: String) -> void: show_tab("port"))
-	map.den_clicked.connect(func(_id: String) -> void: show_tab("fleet"))
+	map.port_clicked.connect(func(_id: String) -> void:
+		_scroll.scroll_vertical = 0
+		show_tab("port"))
+	map.den_clicked.connect(func(_id: String) -> void:
+		_scroll.scroll_vertical = 0
+		show_tab("fleet"))
 	var right := UI.vbox(8)
-	right.custom_minimum_size = Vector2(550, MAP.y)
+	right.custom_minimum_size = Vector2(REPORT_WIDTH, MAP.y)
 	cols.add_child(right)
 	var bar := UI.hbox(4)
 	right.add_child(bar)
 	for t in TABS:
 		var b := UI.button(Lang.t("world.tab." + t), func() -> void: show_tab(t))
 		b.toggle_mode = true
+		b.add_theme_font_size_override("font_size", 14)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.add_child(b)
 		_tab_btns[t] = b
+	var paper := UI.paper(10)
+	paper.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(paper)
 	var scroll := ScrollContainer.new()
 	_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(scroll)
+	paper.add_child(scroll)
 	_pane = UI.vbox(6)
 	_pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_pane)
@@ -99,16 +112,11 @@ func _signature() -> String:
 	var s := tab + "|" + map.selected + "|" + map.selected_den
 	match tab:
 		"port":
-			s += "|%s|%d" % [TradeSys.known(w, map.selected), int(TradeSys.risk(w, map.selected) * 100.0)]
+			s += "|%s|%d|%s" % [TradeSys.known(w, map.selected), roundi(TradeSys.risk(w, map.selected) * 100.0), w.bonus("trade")]
 			for sh in w.ships:
 				s += "|%d%s%s%s" % [int(sh["id"]), str(sh["state"]), str(sh["dest"]), sh.get("next_dest", "-")]
-			if PortDB.has(map.selected):
-				var p := PortDB.get_port(map.selected)
-				for g: String in p["buys"]:
-					s += "|%d" % TradeSys.surplus(w, g)
-				for g: String in p["sells"]:
-					s += "|%d" % TradeSys.shortfall(w, g)
 		"ships":
+			s += str(w.known_ports)
 			s += "|%d|%d|%s|%s" % [TradeSys.berths(w), TradeSys.yards(w), TradeSys.can_build(w, "merchant"), TradeSys.can_build(w, "war")]
 			for sh in w.ships:
 				s += "|%d%s%s%s" % [int(sh["id"]), str(sh["state"]), str(sh["dest"]), sh.get("next_dest", "-")]
@@ -133,7 +141,7 @@ func _ship_name(s: Dictionary) -> String:
 	return Lang.t("ship.name", ["ship." + str(s["kind"]), int(s["id"])])
 
 
-func _ship_status(s: Dictionary) -> String:
+static func _ship_status(s: Dictionary) -> String:
 	var dest := str(s["dest"])
 	match str(s["state"]):
 		"build":
@@ -153,8 +161,55 @@ func _ship_status(s: Dictionary) -> String:
 	return ""
 
 
+func _label(text: String, font_size: int = 14, color: Color = UI.PAPER) -> Label:
+	var l := UI.ink(text, font_size, color == UI.GOLD)
+	_tint(l, color)
+	return l
+
+
+func _tint(l: Label, color: Color) -> void:
+	if color == UI.GREEN:
+		l.add_theme_color_override("font_color", JADE)
+	elif color == UI.DIM:
+		l.add_theme_color_override("font_color", FADED)
+	elif color in [UI.RED, UI.YELLOW, UI.GOLD]:
+		l.add_theme_color_override("font_color", VERMILION)
+
+
+func _text(text: String, width: float, font_size: int, color: Color = UI.PAPER) -> Label:
+	var l := UI.ink_text(text, width, font_size)
+	_tint(l, color)
+	return l
+
+
 func _note(text: String, color: Color = UI.DIM) -> void:
-	_pane.add_child(UI.text(text, 530, 13, color))
+	_pane.add_child(_text(text, WRAP, 14, color))
+
+
+func _rule(parent: Control) -> void:
+	var line := ColorRect.new()
+	line.color = Color(FADED, 0.35)
+	line.custom_minimum_size.y = 1
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)
+
+
+func _progress(parent: Control, state: Dictionary, days: int = 0) -> void:
+	var row := UI.hbox(10)
+	parent.add_child(row)
+	var bar := UI.meter(0, JADE)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.custom_minimum_size.y = 6
+	bar.add_theme_stylebox_override("background", UI.surface(Color("#d1c39c"), Color("#c2b48f"), 0, 0))
+	row.add_child(bar)
+	var label := _label("", 13, UI.DIM)
+	row.add_child(label)
+	_live.append(func() -> void:
+		var total := maxi(1, days if days > 0 else int(state.get("days", 1)))
+		var elapsed := clampi(int(state.get("t", 0)), 0, total)
+		bar.value = float(elapsed) / total
+		label.text = Lang.t("folio.trade.progress", [elapsed, total]))
 
 
 # =======================================================================================
@@ -162,13 +217,17 @@ func _note(text: String, color: Color = UI.DIM) -> void:
 # =======================================================================================
 
 func _price_table(title: String, goods: Dictionary, selling: bool) -> void:
-	_pane.add_child(UI.heading(title, 15))
+	_rule(_pane)
+	_pane.add_child(UI.ink(title, 15, true))
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 12)
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 1)
 	_pane.add_child(grid)
-	for head: String in ["world.col.good", "world.col.price", "world.col.vs", "world.col.ours" if selling else "world.col.want"]:
-		var title_l := UI.label(Lang.t(head), 12, UI.DIM)
+	for head: String in ["world.col.good", "world.col.price", "world.col.vs", "world.col.stock", "world.col.ours" if selling else "world.col.want"]:
+		var title_l := _label(Lang.t(head), 13, UI.DIM)
+		if head != "world.col.good":
+			title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		title_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(title_l)
 	var list: Array = goods.keys()
@@ -176,15 +235,19 @@ func _price_table(title: String, goods: Dictionary, selling: bool) -> void:
 		return float(goods[a]) > float(goods[b]) if selling else float(goods[a]) < float(goods[b]))
 	for g: String in list:
 		var price := TradeSys.sell_price(world, map.selected, g) if selling else TradeSys.buy_price(world, map.selected, g)
-		var base := int(Goods.PRICE[g])
-		var pct := int(roundf((float(price) / base - 1.0) * 100.0))
-		var name_l := UI.label(Lang.t(Goods.name_key(g)), 14)
-		name_l.custom_minimum_size.x = 130
-		grid.add_child(name_l)
-		grid.add_child(UI.label(str(price), 14, UI.GOLD))
-		grid.add_child(UI.label(("+%d%%" % pct) if pct >= 0 else ("−%d%%" % -pct), 13, UI.GREEN))
-		var n := TradeSys.surplus(world, g) if selling else TradeSys.shortfall(world, g)
-		grid.add_child(UI.label(str(n) if n > 0 else "—", 14, UI.PAPER if n > 0 else UI.DIM))
+		var pct := roundi((float(price) / int(Goods.PRICE[g]) - 1.0) * 100.0)
+		grid.add_child(_label(Lang.t(Goods.name_key(g)), 14))
+		var price_l := UI.ink(str(price), 14, true)
+		var difference := _label("%+d%%" % pct, 13, UI.GREEN if (pct > 0) == selling else UI.RED)
+		var stock := _label("", 14)
+		var amount := _label("", 14, UI.GOLD)
+		for cell: Label in [price_l, difference, stock, amount]:
+			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			grid.add_child(cell)
+		_live.append(func() -> void:
+			stock.text = Lang.num(world.stock(g))
+			var n := TradeSys.surplus(world, g) if selling else TradeSys.shortfall(world, g)
+			amount.text = Lang.num(n) if n > 0 else "—")
 
 
 func _build_port() -> void:
@@ -195,13 +258,21 @@ func _build_port() -> void:
 		return
 	var seen := TradeSys.known(w, id)
 	var p := PortDB.get_port(id)
-	_pane.add_child(UI.heading(Lang.t(PortDB.name_key(id)), 18))
+	var title := UI.hbox(8)
+	_pane.add_child(title)
+	title.add_child(UI.ink(Lang.t(PortDB.name_key(id)), 20, true))
+	title.add_child(UI.spacer())
+	var count := 0
+	for ship in w.ships:
+		if ship.kind == "merchant" and ship.get("next_dest", ship.dest) == id:
+			count += 1
+	title.add_child(_label(Lang.t("folio.trade.assigned", [count]), 14, UI.GOLD))
 	var info := UI.hbox(14)
 	_pane.add_child(info)
-	info.add_child(UI.label(Lang.t("world.distance", [int(PortDB.distance(TradeSys.home(w), id))]), 13, UI.DIM))
-	info.add_child(UI.label(Lang.t("world.days", [TradeSys.leg_days(w, id)]), 13, UI.DIM))
+	info.add_child(_label(Lang.t("world.distance", [int(PortDB.distance(TradeSys.home(w), id))]), 13, UI.DIM))
+	info.add_child(_label(Lang.t("world.days", [TradeSys.leg_days(w, id)]), 13, UI.DIM))
 	var risk := int(roundf(TradeSys.risk(w, id) * 100.0))
-	info.add_child(UI.label(Lang.t("world.risk", [risk]), 13, UI.RED if risk >= 15 else (UI.YELLOW if risk > 0 else UI.GREEN)))
+	info.add_child(_label(Lang.t("world.risk", [risk]), 13, UI.RED if risk >= 15 else (UI.YELLOW if risk > 0 else UI.GREEN)))
 	if seen:
 		_note(Lang.t(PortDB.desc_key(id)), UI.PAPER)
 		_price_table(Lang.t("world.they_buy"), p["buys"], true)
@@ -209,8 +280,8 @@ func _build_port() -> void:
 		_price_table(Lang.t("world.they_sell"), p["sells"], false)
 	else:
 		_note(Lang.t("world.unknown.desc"), UI.YELLOW)
-	_pane.add_child(HSeparator.new())
-	_pane.add_child(UI.heading(Lang.t("world.routes"), 15))
+	_rule(_pane)
+	_pane.add_child(UI.ink(Lang.t("world.routes"), 15, true))
 	var any := false
 	for s in w.ships:
 		if str(s["kind"]) != "merchant":
@@ -218,10 +289,10 @@ func _build_port() -> void:
 		any = true
 		var row := UI.hbox(8)
 		_pane.add_child(row)
-		var nm := UI.label(_ship_name(s), 14)
+		var nm := UI.ink(_ship_name(s), 14, true)
 		nm.custom_minimum_size.x = 110
 		row.add_child(nm)
-		var st := UI.text("", 0, 13, UI.DIM)
+		var st := _text("", 0, 13, UI.DIM)
 		st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		st.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(st)
@@ -232,6 +303,8 @@ func _build_port() -> void:
 			TradeSys.assign(world, sid, "" if here else id)
 			show_tab("port"))
 		row.add_child(b)
+		if s["state"] in ["out","back","port"] and str(s.dest) == id:
+			_progress(_pane, s, TradeSys.PORT_DAYS if s.state == "port" else 0)
 		if s.has("next_dest"):
 			_note(_order_text(s), UI.GOLD)
 	if not any:
@@ -250,12 +323,13 @@ func _order_text(s: Dictionary) -> String:
 
 func _build_ships() -> void:
 	var w := world
-	var top := UI.hbox(14)
+	var top := HFlowContainer.new()
+	top.add_theme_constant_override("h_separation", 14)
 	_pane.add_child(top)
-	top.add_child(UI.label(Lang.t("world.berths", [w.ships.size(), TradeSys.berths(w)]), 14))
+	top.add_child(_label(Lang.t("world.berths", [w.ships.size(), TradeSys.berths(w)]), 14))
 	var yards := TradeSys.yards(w)
-	top.add_child(UI.label(Lang.t("world.yards", [yards]), 14, UI.PAPER if yards > 0 else UI.YELLOW))
-	top.add_child(UI.label(Lang.t("world.ship_upkeep", [TradeSys.upkeep(w)]), 13, UI.DIM))
+	top.add_child(_label(Lang.t("world.yards", [yards]), 14, UI.PAPER if yards > 0 else UI.YELLOW))
+	top.add_child(_label(Lang.t("world.ship_upkeep", [TradeSys.upkeep(w)]), 13, UI.DIM))
 	var row := HFlowContainer.new()
 	_pane.add_child(row)
 	for kind: String in ["merchant", "war"]:
@@ -273,35 +347,43 @@ func _build_ships() -> void:
 	if why_m != "":
 		_note(Lang.t(why_m), UI.YELLOW)
 	_note(Lang.t("world.ships.help"))
-	_pane.add_child(HSeparator.new())
+	_rule(_pane)
 	if w.ships.is_empty():
 		_note(Lang.t("world.no_ships"))
 	var open_ports := TradeSys.ports(w)
 	for s in w.ships:
-		var card := UI.panel("tip", 6)
-		_pane.add_child(card)
-		var v := UI.vbox(3)
-		card.add_child(v)
+		var v := UI.vbox(5)
+		_pane.add_child(v)
 		var head := UI.hbox(10)
 		v.add_child(head)
 		var art := "warship_0" if str(s["kind"]) == "war" else "ship_0"
 		head.add_child(UI.icon_rect(Assets.sprite(art),Vector2(42,38)))
-		head.add_child(UI.label(_ship_name(s), 15, UI.GOLD))
-		var st := UI.label("", 13)
+		head.add_child(_label(_ship_name(s), 15, UI.GOLD))
+		var st := _text("", 0, 14)
+		st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		st.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		head.add_child(st)
-		var cargo := UI.label("", 13, UI.DIM)
-		head.add_child(cargo)
-		_live.append(func() -> void:
-			st.text = _ship_status(s)
-			var n := 0
-			for g in (s["cargo"] as Dictionary):
-				n += int(s["cargo"][g])
-			cargo.text = Lang.t("world.cargo", [n]) if n > 0 else "")
+		_live.append(func() -> void: st.text = _ship_status(s))
+		if s.state in ["out","back","build","port"]:
+			_progress(v, s, TradeSys.PORT_DAYS if s.state == "port" else 0)
+		elif s.state == "fleet" and not w.fleet.is_empty():
+			_progress(v, w.fleet)
 		var line := UI.hbox(8)
 		v.add_child(line)
 		var sid := int(s["id"])
 		if str(s["kind"]) == "merchant":
-			line.add_child(UI.label(Lang.t("world.route"), 13, UI.DIM))
+			var cargo := _text("", WRAP, 13, UI.DIM)
+			v.add_child(cargo)
+			_live.append(func() -> void:
+				var items: Array[String] = []
+				var n := 0
+				for g: String in s.cargo:
+					n += int(s.cargo[g])
+					items.append("%s %s" % [Lang.t(Goods.name_key(g)), Lang.num(int(s.cargo[g]))])
+				cargo.text = Lang.t("folio.trade.hold", [n, TradeSys.KINDS.merchant.cap])
+				if not items.is_empty():
+					cargo.text += "   ·   " + ", ".join(items))
+			line.add_child(_label(Lang.t("world.route"), 13, UI.DIM))
 			var pick := OptionButton.new()
 			pick.focus_mode = Control.FOCUS_NONE
 			pick.add_item(Lang.t("world.no_route"), 0)
@@ -317,19 +399,21 @@ func _build_ships() -> void:
 			pick.selected = sel
 			pick.item_selected.connect(func(i: int) -> void:
 				TradeSys.assign(world, sid, str(open_ports[i - 1]["id"]) if i > 0 else "")
+				map.queue_redraw()
 				Sfx.play("click"))
 			line.add_child(pick)
-			line.add_child(UI.label(Lang.t("world.ship_tally", [int(s["trips"]), int(s["earned"])]), 13, UI.DIM))
+			v.add_child(_label(Lang.t("world.ship_tally", [int(s["trips"]), int(s["earned"])]), 13, UI.DIM))
 			if s.has("next_dest"):
-				v.add_child(UI.text(_order_text(s), 475, 13, UI.GOLD))
+				v.add_child(_text(_order_text(s), WRAP - 16, 13, UI.GOLD))
 			elif s["state"] == "home" and s["dest"] != "":
-				v.add_child(UI.text(Lang.t("world.wait.help", [TradeSys.MIN_CARGO]), 475, 13, UI.DIM))
+				v.add_child(_text(Lang.t("world.wait.help", [TradeSys.MIN_CARGO]), WRAP - 16, 13, UI.DIM))
 		if str(s["state"]) == "home" or str(s["state"]) == "build":
 			line.add_child(UI.spacer())
 			line.add_child(UI.button(Lang.t("world.sell_ship", [int(TradeSys.KINDS[str(s["kind"])]["cost"]) / 3]), func() -> void:
 				TradeSys.sell_ship(world, sid)
 				Sfx.play("coin")
 				show_tab("ships")))
+		_rule(_pane)
 
 
 # =======================================================================================
@@ -347,15 +431,15 @@ func _build_goods() -> void:
 	grid.add_theme_constant_override("v_separation", 3)
 	_pane.add_child(grid)
 	for head: String in ["world.col.good", "world.col.stock", "world.col.mode", "", "world.col.keep", ""]:
-		grid.add_child(UI.label(Lang.t(head) if head != "" else "", 12, UI.DIM))
+		grid.add_child(_label(Lang.t(head) if head != "" else "", 12, UI.DIM))
 	for g in Goods.ALL:
 		var pol := TradeSys.policy(w, g)
 		var mode := int(pol["mode"])
 		var keep := int(pol["keep"])
-		var nm := UI.label(Lang.t(Goods.name_key(g)), 14)
+		var nm := _label(Lang.t(Goods.name_key(g)), 14)
 		nm.custom_minimum_size.x = 120
 		grid.add_child(nm)
-		var stock := UI.label("", 14, UI.GOLD)
+		var stock := _label("", 14, UI.GOLD)
 		stock.custom_minimum_size.x = 50
 		grid.add_child(stock)
 		_live.append(func() -> void: stock.text = str(world.stock(g)))
@@ -372,7 +456,7 @@ func _build_goods() -> void:
 			show_tab("goods"), 30)
 		minus.disabled = mode == TradeSys.MODE_NONE or keep <= 0
 		grid.add_child(minus)
-		var kl := UI.label(str(keep) if mode != TradeSys.MODE_NONE else "—", 14)
+		var kl := _label(str(keep) if mode != TradeSys.MODE_NONE else "—", 14)
 		kl.custom_minimum_size.x = 40
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		grid.add_child(kl)
@@ -393,7 +477,7 @@ func _build_fleet() -> void:
 	var title := UI.hbox(8)
 	_pane.add_child(title)
 	title.add_child(UI.icon_rect(Assets.sprite("warship_0"),Vector2(52,42)))
-	title.add_child(UI.heading(Lang.t("world.dens"), 15))
+	title.add_child(UI.ink(Lang.t("world.dens"), 17, true))
 	if w.dens.is_empty():
 		_note(Lang.t("world.no_dens"))
 		return
@@ -402,28 +486,30 @@ func _build_fleet() -> void:
 		var d: Dictionary = w.dens[id]
 		var row := UI.hbox(10)
 		_pane.add_child(row)
-		var nm := UI.label(Lang.t(PortDB.den_key(id)), 14, UI.GOLD if id == map.selected_den else UI.PAPER)
+		var nm := _label(Lang.t(PortDB.den_key(id)), 14, UI.GOLD if id == map.selected_den else UI.PAPER)
 		nm.custom_minimum_size.x = 150
 		row.add_child(nm)
 		if TradeSys.den_active(w, id):
-			row.add_child(UI.label(Lang.t("world.den.str", [int(float(d["str"]))]), 13, UI.RED))
-			row.add_child(UI.label(Lang.t("world.days", [TradeSys.den_days(w, id)]), 13, UI.DIM))
+			row.add_child(_label(Lang.t("world.den.str", [int(float(d["str"]))]), 13, UI.RED))
+			row.add_child(_label(Lang.t("world.days", [TradeSys.den_days(w, id)]), 13, UI.DIM))
 			if id != map.selected_den:
 				row.add_child(UI.button(Lang.t("world.den.pick"), func() -> void:
 					map.selected_den = id
 					show_tab("fleet")))
 		else:
-			row.add_child(UI.label(Lang.t("world.den.quiet", [int(d["quiet"])]), 13, UI.GREEN))
-	_pane.add_child(HSeparator.new())
+			row.add_child(_label(Lang.t("world.den.quiet", [int(d["quiet"])]), 13, UI.GREEN))
+	_rule(_pane)
 	var ready := TradeSys.war_ready(w)
 	var troops := w.troops()
 	var top := UI.hbox(14)
 	_pane.add_child(top)
-	top.add_child(UI.label(Lang.t("world.war_ready", [ready]), 14, UI.PAPER if ready > 0 else UI.YELLOW))
-	top.add_child(UI.label(Lang.t("world.troops", [troops]), 14))
+	top.add_child(_label(Lang.t("world.war_ready", [ready]), 14, UI.PAPER if ready > 0 else UI.YELLOW))
+	top.add_child(_label(Lang.t("world.troops", [troops]), 14))
 	if not w.fleet.is_empty():
-		var st := UI.label("", 14, UI.GOLD)
+		var st := _text("", WRAP, 14, UI.GOLD)
 		_pane.add_child(st)
+		_pane.add_child(UI.ink(Lang.t("folio.trade.convoy", [w.fleet.ships.size()]), 14, true))
+		_progress(_pane, w.fleet)
 		_live.append(func() -> void:
 			if world.fleet.is_empty():
 				return
@@ -438,13 +524,13 @@ func _build_fleet() -> void:
 	var men := troops if _men < 0 else mini(_men, troops)
 	var pick := UI.hbox(8)
 	_pane.add_child(pick)
-	pick.add_child(UI.label(Lang.t("world.men"), 14))
+	pick.add_child(_label(Lang.t("world.men"), 14))
 	var minus := UI.button("−", func() -> void:
 		_men = maxi(0, men - 6)
 		show_tab("fleet"), 30)
 	minus.disabled = men <= 0
 	pick.add_child(minus)
-	var ml := UI.label(str(men), 15, UI.GOLD)
+	var ml := _label(str(men), 15, UI.GOLD)
 	ml.custom_minimum_size.x = 40
 	ml.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pick.add_child(ml)
@@ -463,7 +549,7 @@ func _build_fleet() -> void:
 	elif power >= foe * 0.95:
 		odds = "world.odds.even"
 		col = UI.YELLOW
-	_pane.add_child(UI.label(Lang.t("world.power", [int(power), int(foe)]) + "  " + Lang.t(odds), 14, col))
+	_pane.add_child(_text(Lang.t("world.power", [int(power), int(foe)]) + "  " + Lang.t(odds), WRAP, 14, col))
 	var why := TradeSys.can_launch(w, den, men)
 	var go := UI.button(Lang.t("world.launch", [PortDB.den_key(den)]), func() -> void:
 		if TradeSys.launch(world, den, men):
@@ -484,20 +570,18 @@ func _build_fleet() -> void:
 func _build_court() -> void:
 	var w := world
 	var fav := int(w.favor)
-	_pane.add_child(UI.label(Lang.t("world.favor", [fav]), 15, UI.GREEN if fav >= 70 else (UI.RED if fav < 25 else UI.PAPER)))
+	_pane.add_child(_label(Lang.t("world.favor", [fav]), 15, UI.GREEN if fav >= 70 else (UI.RED if fav < 25 else UI.PAPER)))
 	_note(Lang.t("world.favor.help"))
 	if w.request.is_empty():
 		_note(Lang.t("world.no_request"), UI.PAPER)
 	else:
-		var card := UI.panel("tip", 6)
-		_pane.add_child(card)
 		var v := UI.vbox(4)
-		card.add_child(v)
+		_pane.add_child(v)
 		var t := CourtSys.text_of(w.request)
-		v.add_child(UI.text(Lang.t(t[0], t[1]), 510, 14, UI.GOLD))
-		v.add_child(UI.label(Lang.t("world.request.left", [int(w.request["left"])]), 13, UI.DIM))
+		v.add_child(_text(Lang.t(t[0], t[1]), WRAP - 16, 14, UI.GOLD))
+		v.add_child(_label(Lang.t("world.request.left", [int(w.request["left"])]), 13, UI.DIM))
 		if int(w.request.get("reward", 0)) > 0:
-			v.add_child(UI.label(Lang.t("world.request.reward", [int(w.request["reward"])]), 13, UI.DIM))
+			v.add_child(_label(Lang.t("world.request.reward", [int(w.request["reward"])]), 13, UI.DIM))
 		if str(w.request["kind"]) != "den":
 			var b := UI.button(Lang.t("world.deliver"), func() -> void:
 				if CourtSys.deliver(world):
@@ -505,11 +589,11 @@ func _build_court() -> void:
 				show_tab("court"), 160)
 			b.disabled = not CourtSys.can_deliver(w)
 			v.add_child(b)
-	_pane.add_child(HSeparator.new())
-	_pane.add_child(UI.heading(Lang.t("world.log"), 15))
+	_rule(_pane)
+	_pane.add_child(UI.ink(Lang.t("world.log"), 17, true))
 	if w.voyage_log.is_empty():
 		_note(Lang.t("world.log.empty"))
 	var n := w.voyage_log.size()
 	for i in range(n - 1, maxi(-1, n - 19), -1):
 		var e: Dictionary = w.voyage_log[i]
-		_pane.add_child(UI.text("%s  %s" % [Lang.date(int(e["y"]), int(e["m"])), Lang.t(str(e["key"]), e["args"])], 530, 13))
+		_pane.add_child(_text("%s  %s" % [Lang.date(int(e["y"]), int(e["m"])), Lang.t(str(e["key"]), e["args"])], WRAP, 13))

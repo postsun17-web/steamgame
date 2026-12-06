@@ -147,6 +147,11 @@ func press(at: Vector2) -> void:
 				game.select_walker(wk)
 				Sfx.play("select")
 				return
+			var ship: int = game.map.harbor.ship_at(_mouse_map())
+			if ship >= 0:
+				game.select_ship(ship)
+				Sfx.play("select")
+				return
 			var b := game.map.building_at_point(_mouse_map())
 			if b != null:
 				game.select_building(b)

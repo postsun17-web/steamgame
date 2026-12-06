@@ -21,6 +21,7 @@ var modal: bool = false
 var selected_building: Building
 var selected_walker: Walker
 var selected_squad: Squad
+var selected_ship := -1
 
 var _acc: float = 0.0
 var _months_since_autosave: int = 0
@@ -127,6 +128,7 @@ func minimap_image() -> Image:
 # =======================================================================================
 
 func select_building(b: Building) -> void:
+	selected_ship = -1
 	selected_building = b
 	selected_squad = null
 	map.army.selected = null
@@ -137,6 +139,7 @@ func select_building(b: Building) -> void:
 
 
 func select_walker(wk: Walker) -> void:
+	selected_ship = -1
 	selected_walker = wk
 	selected_squad = null
 	map.army.selected = null
@@ -146,9 +149,16 @@ func select_walker(wk: Walker) -> void:
 	hud.show_selection()
 
 
+func select_ship(id: int) -> void:
+	clear_selection()
+	selected_ship = id
+	hud.show_selection()
+
+
 func clear_selection() -> void:
-	if selected_building == null and selected_walker == null and selected_squad == null:
+	if selected_building == null and selected_walker == null and selected_squad == null and selected_ship < 0:
 		return
+	selected_ship = -1
 	map.selected_walker = null
 	map.army.selected = null
 	selected_squad = null
@@ -196,7 +206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func cancel(open_menu: bool = false) -> void:
 	if tools.cancel():
 		return
-	if selected_building != null or selected_walker != null or selected_squad != null:
+	if selected_building != null or selected_walker != null or selected_squad != null or selected_ship >= 0:
 		clear_selection()
 		return
 	if hud.close_top_window():
@@ -253,6 +263,7 @@ func _key(k: InputEventKey) -> bool:
 # =======================================================================================
 
 func select_squad(s: Squad) -> void:
+	selected_ship = -1
 	selected_squad = s
 	selected_building = null
 	selected_walker = null

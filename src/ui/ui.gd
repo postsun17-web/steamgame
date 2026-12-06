@@ -3,6 +3,7 @@ extends RefCounted
 ## Shared look of the interface (dark teal, wood, gold trim) and small factory helpers
 ## so screens can be built in code without repeating styling.
 
+const Folio = preload("res://src/ui/folio_art.gd")
 const TEAL_DARK := Color("#0b2428")
 const TEAL := Color("#123a40")
 const TEAL_LIGHT := Color("#1d565c")
@@ -355,6 +356,23 @@ static func icon_rect(tex: Texture2D, size: Vector2, smooth: bool = false) -> Te
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if smooth else CanvasItem.TEXTURE_FILTER_NEAREST
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+
+
+static func paper(pad: float = 10) -> PanelContainer:
+	var page := PanelContainer.new()
+	page.add_theme_stylebox_override("panel", Folio.paper(Assets.skin,pad))
+	return page
+
+
+static func ink(value: String, size: int = 15, strong: bool = false) -> Label:
+	var l := label(value,size,Color("332d25"))
+	if strong:
+		l.add_theme_font_override("font",font_bold)
+	return l
+
+
+static func ink_text(value: String, width: float, size: int = 15) -> Label:
+	return text(value,width,size,Color("3f3528"))
 
 
 static func panel(style: String = "panel", pad: float = 6.0) -> PanelContainer:

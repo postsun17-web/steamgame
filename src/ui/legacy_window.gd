@@ -17,15 +17,31 @@ static func active(w: World, parent: Control, width: float) -> void:
 	parent.add_child(UI.text(Lang.t("legacy.progress", [done, left]), width, 13, UI.GREEN if done > 0 else UI.YELLOW))
 
 
+## Illustrate the legacy with an object from the city the player is leaving.
+static func _legacy_art(w: World, kind: String) -> String:
+	if kind == "renown":
+		return "office_0"
+	var motifs := {
+		"korea":["ship_0", "pottery_0", "dock_0"],
+		"china":["granary_0", "market_0", "boat_0"],
+		"japan":["tradepost_0", "carpentry_0", "shop_0"],
+	}
+	var options: Array = motifs[SettingDB.nation_of(w.setting_id)]
+	var index := LegacySys.ACTIONS.find(kind)
+	return options[index] if index >= 0 else "office_0"
+
+
 static func chooser(w: World, on_choose: Callable) -> Dialog:
-	var d := Dialog.new(Lang.t("legacy.choose"), Vector2(734, 0))
+	var d := Dialog.new(Lang.t("legacy.choose"), Vector2(794, 0))
 	var era: Dictionary = w.legacy.history.back()
 	var next: String = CampaignDB.get_mission(CampaignDB.following(w.mission)).setting
-	d.body.add_child(UI.heading("%s   →   %s" % [Lang.t(SettingDB.name_key(w.setting_id)), Lang.t(SettingDB.name_key(next))], 18))
-	d.body.add_child(UI.text(Lang.t("legacy.explain"), 700, 14))
+	var heading := UI.heading("%s   →   %s" % [Lang.t(SettingDB.name_key(w.setting_id)), Lang.t(SettingDB.name_key(next))], 18)
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	d.body.add_child(heading)
+	d.body.add_child(UI.text(Lang.t("legacy.explain"), 732, 14))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(700, mini(w.legacy.options.size() * 118, 404))
+	scroll.custom_minimum_size = Vector2(732, mini(w.legacy.options.size() * 112, 388))
 	d.body.add_child(scroll)
 	var list := UI.vbox(5)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -33,22 +49,25 @@ static func chooser(w: World, on_choose: Callable) -> Dialog:
 	var error := UI.text("", 700, 14, UI.RED)
 	error.visible = false
 	for kind: String in w.legacy.options:
-		var card := UI.panel("inset", 8)
+		var card := UI.paper(9)
 		list.add_child(card)
 		var row := UI.hbox(12)
 		card.add_child(row)
+		row.add_child(UI.icon_rect(Assets.sprite(_legacy_art(w, kind)), Vector2(82, 69)))
 		var note := UI.vbox(3)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(note)
-		note.add_child(UI.heading(Lang.t(LegacySys.title(w, kind)), 17))
+		note.add_child(UI.ink(Lang.t(LegacySys.title(w, kind)), 17, true))
 		var why := Lang.t("legacy.earned", [era.chapters]) if kind == "renown" else Lang.t("legacy.deeds", [LegacySys.task(w, kind), era[kind]])
-		note.add_child(UI.text(why, 515, 13, UI.DIM))
-		note.add_child(UI.text(_terms(w, kind), 515, 14))
+		note.add_child(UI.ink_text(_terms(w, kind), 455, 14))
+		note.add_child(UI.ink_text(why, 455, 13))
 		var button := UI.button(Lang.t("legacy.take"), func() -> void:
 			if not on_choose.call(kind):
 				error.text = Lang.t("save.failed") + "  " + Lang.t("legacy.try_save")
 				error.visible = true, 103)
 		button.name = "Legacy_" + kind
+		button.accessibility_name = Lang.t(LegacySys.title(w, kind)) + " · " + Lang.t("legacy.take")
 		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(button)
 	d.body.add_child(error)
@@ -56,21 +75,40 @@ static func chooser(w: World, on_choose: Callable) -> Dialog:
 
 
 static func timeline(w: World, parent: Control) -> void:
+	var number := 0
 	for era: Dictionary in w.legacy.get("history", []):
+		number += 1
 		var label := Lang.t(SettingDB.name_key(era.setting))
 		if era.choice != "":
 			label += "   →   " + Lang.t(LegacySys.title(w, era.choice))
-		parent.add_child(UI.heading(label, 16))
-		parent.add_child(UI.text(Lang.t("legacy.totals", [era.chapters, era.months, era.done, era.trade]), 560, 14))
+		var line := UI.hbox(12)
+		line.add_child(UI.heading("%02d" % number, 17))
+		var item := UI.vbox(2)
+		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var caption := UI.text(label, 475, 15, UI.GOLD)
+		caption.add_theme_font_override("font", UI.font_bold)
+		item.add_child(caption)
+		item.add_child(UI.text(Lang.t("legacy.totals", [era.chapters, era.months, era.done, era.trade]), 475, 14))
+		line.add_child(item)
+		parent.add_child(line)
 
 
 static func history(w: World) -> Dialog:
-	var d := Dialog.new(Lang.t("legacy.history"), Vector2(600, 0))
+	var d := Dialog.new(Lang.t("legacy.history"), Vector2(646, 0))
 	timeline(w, d.body)
 	d.body.add_child(HSeparator.new())
 	var completed: Dictionary = w.legacy.get("records", {})
-	d.body.add_child(UI.heading(Lang.t(SettingDB.name_key(w.setting_id)), 18))
-	d.body.add_child(UI.text(Lang.t("legacy.current", [completed.size(), int(w.civic.get("done", 0))]), 560, 14))
+	var page := UI.paper(10)
+	var row := UI.hbox(12)
+	page.add_child(row)
+	row.add_child(UI.icon_rect(Assets.sprite("office_0"), Vector2(76, 62)))
+	var current := UI.vbox(3)
+	current.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	current.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	current.add_child(UI.ink(Lang.t(SettingDB.name_key(w.setting_id)), 17, true))
+	current.add_child(UI.ink_text(Lang.t("legacy.current", [completed.size(), int(w.civic.get("done", 0))]), 454, 14))
+	row.add_child(current)
+	d.body.add_child(page)
 	active(w, d.body, 560)
 	d.body.add_child(UI.text(Lang.t("legacy.hint"), 560, 13, UI.DIM))
 	return d

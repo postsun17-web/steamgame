@@ -48,7 +48,15 @@ func _image_rect() -> Rect2:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.08, 0.1, 0.9))
+	var chart := Rect2(Vector2.ZERO, size)
+	draw_rect(chart,UI.lacquer().darkened(0.34))
+	draw_rect(chart,Color(UI.GOLD,0.48),false,1)
+	for p: Vector2 in [Vector2.ZERO,Vector2(size.x,0),Vector2(0,size.y),size]:
+		var s := Vector2(1 if p.x == 0 else -1,1 if p.y == 0 else -1)
+		for i in 3:
+			var o := p+s*(4+i*4)
+			draw_line(o,o+Vector2(s.x*(18-5*i),0),Color(UI.GOLD,0.55-0.1*i),1)
+			draw_line(o,o+Vector2(0,s.y*(18-5*i)),Color(UI.GOLD,0.55-0.1*i),1)
 	if _tex == null:
 		return
 	var r := _image_rect()

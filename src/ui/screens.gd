@@ -433,20 +433,56 @@ static func campaign(on_start: Callable) -> Dialog:
 	return d
 
 
+## A short illustrated entry on the city's record. The original pixel art stays sharp.
+static func _record(w: World, text: String, image: String, width: float, caption: String = "") -> PanelContainer:
+	var sheet := UI.paper(12)
+	var line := UI.hbox(14)
+	sheet.add_child(line)
+	if Assets.has_sprite(image):
+		line.add_child(UI.icon_rect(Assets.sprite(image), Vector2(108, 80)))
+	var page := UI.vbox(5)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(page)
+	var tag := caption if caption != "" else "%s   ·   %s" % [Lang.t(SettingDB.name_key(w.setting_id)), Lang.date(w.year, w.month)]
+	page.add_child(UI.ink(tag, 15, true))
+	page.add_child(UI.ink_text(text, width - 158, 15))
+	return sheet
+
+
 ## Shown when a mission begins: what is asked and on what terms.
 static func briefing(w: World) -> Dialog:
 	var id := w.mission
 	var m := CampaignDB.get_mission(id)
-	var d := Dialog.new(Lang.t(CampaignDB.title_key(id)), Vector2(520, 0))
-	d.body.add_child(UI.label("%s · %s" % [Lang.t(SettingDB.name_key(w.setting_id)), Lang.date(w.year, w.month)], 14, UI.GOLD_DIM))
-	d.body.add_child(UI.text(Lang.t(CampaignDB.brief_key(id)), 500, 15))
-	d.body.add_child(HSeparator.new())
-	d.body.add_child(UI.label(Lang.t("camp.goals"), 14, UI.GOLD))
+	var d := Dialog.new(Lang.t(CampaignDB.title_key(id)), Vector2(700, 0))
+	var art := "office_0"
 	for g: Array in m.get("goals", []):
-		d.body.add_child(UI.text("· " + goal_text(g), 500, 14))
-	var terms := mission_terms(m)
-	d.body.add_child(UI.text("  ·  ".join(PackedStringArray(terms)), 500, 13, UI.DIM))
-	LegacyWindow.active(w, d.body, 500)
+		if g[0] == "ships" or g[0] == "ports":
+			art = "ship_0"
+			break
+		if g[0] == "build" and Assets.has_sprite(str(g[1]) + "_0"):
+			art = str(g[1]) + "_0"
+	d.body.add_child(_record(w, Lang.t(CampaignDB.brief_key(id)), art, 654))
+	var columns := UI.hbox(20)
+	d.body.add_child(columns)
+	var tasks := UI.vbox(5)
+	tasks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	columns.add_child(tasks)
+	tasks.add_child(UI.heading(Lang.t("camp.goals"), 16))
+	var index := 0
+	for g: Array in m.get("goals", []):
+		index += 1
+		var entry := UI.hbox(9)
+		entry.add_child(UI.label("%02d" % index, 13, UI.GOLD_DIM))
+		entry.add_child(UI.text(goal_text(g), 335, 15))
+		tasks.add_child(entry)
+	columns.add_child(VSeparator.new())
+	var terms := UI.vbox(5)
+	columns.add_child(terms)
+	terms.add_child(UI.heading(Lang.t("camp.terms"), 16))
+	for line in mission_terms(m):
+		terms.add_child(UI.text(line, 232, 14, UI.PAPER))
+	LegacyWindow.active(w, d.body, 642)
 	var row := UI.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(row)
@@ -457,26 +493,41 @@ static func briefing(w: World) -> Dialog:
 ## Shown when a mission is won or lost. actions: Array of [caption, Callable].
 static func mission_result(w: World, won: bool, actions: Array) -> Dialog:
 	var last := won and CampaignDB.following(w.mission) == ""
-	var d := Dialog.new(Lang.t("legacy.final" if last else ("camp.result.won" if won else "camp.result.lost")), Vector2(600, 0))
+	var d := Dialog.new(Lang.t("legacy.final" if last else ("camp.result.won" if won else "camp.result.lost")), Vector2(700, 0))
 	d.set_closable(false)
 	var name_key := CampaignDB.title_key(w.mission)
 	var result: Dictionary = w.legacy.get("result", {})
 	var months := int(result.get("months", w.months))
 	if won:
-		d.body.add_child(UI.text(Lang.t("camp.result.won_text", [name_key, months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR]), 560, 15))
+		var summary := Lang.t("camp.result.won_text", [name_key, months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR])
+		d.body.add_child(_record(w, summary, "temple_0" if last else "office_0", 654))
 		if last:
-			LegacyWindow.timeline(w, d.body)
+			var archive := ScrollContainer.new()
+			archive.custom_minimum_size.y = 174
+			archive.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			var history := UI.vbox(6)
+			history.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			archive.add_child(history)
+			d.body.add_child(archive)
+			LegacyWindow.timeline(w, history)
 		elif CampaignDB.next_of(w.mission) == "":
 			d.body.add_child(UI.text(Lang.t("legacy.ready", [w.legacy.get("options", []).size()]), 560, 14, UI.GOLD))
 	else:
-		d.body.add_child(UI.text(Lang.t("camp.result.lost_text", [name_key]), 460, 15))
+		d.body.add_child(_record(w, Lang.t("camp.result.lost_text", [name_key]), "dock_0", 654))
 	var values: Array = result.get("values", [])
 	var goals := MissionSys.goals(w)
 	for i in goals.size():
 		var g: Array = goals[i]
 		var current := int(values[i]) if i < values.size() else MissionSys.value(w, g)
 		var ok := current >= MissionSys.target(g)
-		d.body.add_child(UI.text("%s %s  (%s)" % ["●" if ok else "○", goal_text(g), Lang.t("camp.count", [current, MissionSys.target(g)])], 560, 14, UI.GREEN if ok else UI.RED))
+		var entry := UI.hbox(10)
+		var tint := UI.GREEN if ok else UI.RED
+		entry.add_child(UI.label("●" if ok else "○", 14, tint))
+		var target := UI.text(goal_text(g), 390, 15)
+		target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		entry.add_child(target)
+		entry.add_child(UI.label(Lang.t("camp.count", [current, MissionSys.target(g)]), 15, tint))
+		d.body.add_child(entry)
 	var row := UI.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(row)
@@ -499,9 +550,9 @@ static func _time_text(unix: int) -> String:
 
 ## mode: "save" (needs `world_title` and `on_save(slot, title)`) or "load" (`on_load(slot)`).
 static func saves(mode: String, host: Node, default_title: String, on_save: Callable, on_load: Callable) -> Dialog:
-	var d := Dialog.new(Lang.t("save.title_save") if mode == "save" else Lang.t("save.title_load"), Vector2(720, 0))
+	var d := Dialog.new(Lang.t("save.title_save") if mode == "save" else Lang.t("save.title_load"), Vector2(850, 0))
 	var list := UI.vbox(4)
-	var status := UI.label("", 13, UI.DIM)
+	var status := UI.text("", 280, 13, UI.DIM)
 	var refresh: Array[Callable] = [Callable()]
 	# The callback rebuilds rows that capture refresh again. Break that cycle on exit.
 	d.tree_exiting.connect(func() -> void: refresh.clear())
@@ -520,7 +571,7 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 			refresh[0].call(), 140))
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(700, 380)
+	scroll.custom_minimum_size = Vector2(796, 394)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	d.body.add_child(scroll)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -530,26 +581,47 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 		UI.clear(list)
 		var entries := SaveStore.list()
 		if entries.is_empty():
-			list.add_child(UI.label(Lang.t("save.none"), 15, UI.DIM))
+			var empty := UI.vbox(10)
+			empty.custom_minimum_size.y = 340
+			empty.alignment = BoxContainer.ALIGNMENT_CENTER
+			empty.add_child(UI.icon_rect(Assets.sprite("dock_0"), Vector2(142, 100)))
+			var hint := UI.label(Lang.t("save.none"), 16, UI.DIM)
+			hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty.add_child(hint)
+			list.add_child(empty)
 		for e in entries:
 			var slot: String = e["slot"]
-			var row := UI.panel("inset", 4)
+			var row := UI.paper(9)
 			list.add_child(row)
 			var h := UI.hbox(10)
 			row.add_child(h)
 			var th := SaveStore.thumb_texture(e)
-			var pic := UI.icon_rect(th, Vector2(120, 60), true)
+			var pic := UI.icon_rect(th if th != null else Assets.sprite("dock_0"), Vector2(134, 72), th != null)
 			h.add_child(pic)
-			var info := UI.vbox(2)
+			var info := UI.vbox(3)
+			info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			h.add_child(info)
 			var title: String = str(e.get("name", slot))
 			if e["auto"]:
 				title = Lang.t("save.autosave")
-			info.add_child(UI.label(title, 16, UI.GOLD))
-			info.add_child(UI.label(Lang.t("save.line", [str(e.get("city", "")), Lang.date(int(e.get("year", 0)), int(e.get("month", 1))), int(e.get("pop", 0)), int(e.get("money", 0))]), 13))
-			info.add_child(UI.label(_time_text(int(e.get("time", 0))), 12, UI.DIM))
-			var btns := UI.hbox(4)
+			var name_label := UI.ink(title, 17, true)
+			name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			name_label.clip_text = true
+			name_label.tooltip_text = title
+			name_label.mouse_filter = Control.MOUSE_FILTER_PASS
+			info.add_child(name_label)
+			var where := Lang.t("save.line", [str(e.get("city", "")), Lang.date(int(e.get("year", 0)), int(e.get("month", 1))), int(e.get("pop", 0)), int(e.get("money", 0))])
+			info.add_child(UI.ink_text(where, 306, 14))
+			var setting := str(e.get("setting", ""))
+			var stamp := _time_text(int(e.get("time", 0)))
+			if SettingDB.has(setting):
+				stamp = Lang.t(SettingDB.name_key(setting)) + "   ·   " + stamp
+			info.add_child(UI.ink_text(stamp, 306, 13))
+			var btns := GridContainer.new()
+			btns.columns = 2
+			btns.custom_minimum_size.x = 232
+			btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			h.add_child(btns)
 			if mode == "load":
 				btns.add_child(UI.button(Lang.t("save.load"), func() -> void:
@@ -570,6 +642,8 @@ static func saves(mode: String, host: Node, default_title: String, on_save: Call
 				Dialog.confirm(host, Lang.t("save.delete"), Lang.t("save.delete_q", [title]), Lang.t("ui.yes"), Lang.t("ui.no"), func() -> void:
 					SaveStore.delete(slot)
 					refresh[0].call())))
+			for action: Button in btns.get_children():
+				action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var bottom := UI.hbox(10)
 	d.body.add_child(bottom)
@@ -635,13 +709,25 @@ static func _file_dialog(host: Node, save: bool, file_name: String, on_pick: Cal
 # =======================================================================================
 
 static func settings(host: Node, on_change: Callable) -> Dialog:
-	var d := Dialog.new(Lang.t("set.title"), Vector2(460, 0))
+	var d := Dialog.new(Lang.t("set.title"), Vector2(782, 0))
+	var panes := UI.hbox(18)
+	d.body.add_child(panes)
+	var general := UI.vbox(10)
+	var audio := UI.vbox(10)
+	for section in [general, audio]:
+		section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section.custom_minimum_size.x = 342
+	panes.add_child(general)
+	panes.add_child(VSeparator.new())
+	panes.add_child(audio)
+	general.add_child(UI.heading(Lang.t("folio.settings.play"), 17))
+	audio.add_child(UI.heading(Lang.t("folio.settings.audio"), 17))
 	var langs: Array = Lang.available.duplicate()
 	if langs.size() > 1:
 		var names: Array = []
 		for l in langs:
 			names.append(Lang.NATIVE.get(l, l))
-		_row(d.body, Lang.t("set.language"), _option(names, langs.find(Lang.locale), func(i: int) -> void:
+		_row(general, Lang.t("set.language"), _option(names, langs.find(Lang.locale), func(i: int) -> void:
 			d.close()
 			Lang.set_locale(langs[i])
 			on_change.call("language")))
@@ -649,7 +735,7 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 	var scale_names: Array = []
 	for s in SCALE_CHOICES:
 		scale_names.append(Lang.t("set.auto") if s == 0.0 else "%d%%" % int(s * 100.0))
-	_row(d.body, Lang.t("set.ui_scale"), _option(scale_names, maxi(0, SCALE_CHOICES.find(Settings.ui_scale)), func(i: int) -> void:
+	_row(general, Lang.t("set.ui_scale"), _option(scale_names, maxi(0, SCALE_CHOICES.find(Settings.ui_scale)), func(i: int) -> void:
 		Settings.ui_scale = SCALE_CHOICES[i]
 		Settings.save_file()
 		on_change.call("scale")))
@@ -662,7 +748,7 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 		Settings.fullscreen = on
 		Settings.save_file()
 		on_change.call("video"))
-	d.body.add_child(full)
+	general.add_child(full)
 
 	var edge := CheckBox.new()
 	edge.text = Lang.t("set.edge_scroll")
@@ -672,33 +758,38 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 		Settings.edge_scroll = on
 		Settings.save_file()
 		on_change.call("input"))
-	d.body.add_child(edge)
+	general.add_child(edge)
 
 	var auto_names: Array = []
 	for m in AUTOSAVE_CHOICES:
 		auto_names.append(Lang.t("set.off") if m == 0 else Lang.t("set.months", [m]))
-	_row(d.body, Lang.t("set.autosave"), _option(auto_names, maxi(0, AUTOSAVE_CHOICES.find(Settings.autosave_months)), func(i: int) -> void:
+	_row(general, Lang.t("set.autosave"), _option(auto_names, maxi(0, AUTOSAVE_CHOICES.find(Settings.autosave_months)), func(i: int) -> void:
 		Settings.autosave_months = AUTOSAVE_CHOICES[i]
 		Settings.save_file()))
 
-	d.body.add_child(HSeparator.new())
 	for bus in Settings.BUSES:
 		var h := UI.hbox(8)
+		var volume := UI.label("%d%%" % roundi(float(Settings.volume[bus]) * 100), 14, UI.GOLD)
+		volume.custom_minimum_size.x = 50
+		volume.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var slider := HSlider.new()
 		slider.min_value = 0.0
 		slider.max_value = 1.0
 		slider.step = 0.05
 		slider.value = Settings.volume[bus]
-		slider.custom_minimum_size = Vector2(190, 20)
+		slider.custom_minimum_size = Vector2(164, 20)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.focus_mode = Control.FOCUS_NONE
 		slider.value_changed.connect(func(v: float) -> void:
 			Settings.volume[bus] = v
+			volume.text = "%d%%" % roundi(v * 100.0)
 			Sfx.apply_volumes())
 		slider.drag_ended.connect(func(_c: bool) -> void:
 			Settings.save_file()
 			Sfx.play("click"))
-		h.add_child(slider)
+		h.add_child(UI.label(Lang.t("set.vol." + bus), 15))
+		h.add_child(UI.spacer())
+		h.add_child(volume)
 		var mute := CheckBox.new()
 		mute.text = Lang.t("set.mute")
 		mute.focus_mode = Control.FOCUS_NONE
@@ -708,8 +799,12 @@ static func settings(host: Node, on_change: Callable) -> Dialog:
 			Settings.save_file()
 			Sfx.apply_volumes())
 		h.add_child(mute)
-		_row(d.body, Lang.t("set.vol." + bus), h)
+		var channel := UI.vbox(1)
+		channel.add_child(h)
+		channel.add_child(slider)
+		audio.add_child(channel)
 
+	d.body.add_child(HSeparator.new())
 	var row := UI.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(row)
@@ -778,14 +873,18 @@ static func sound_test() -> Dialog:
 
 ## actions: Array of [caption, Callable]. Each button closes the menu, then runs.
 static func menu(title: String, actions: Array) -> Dialog:
-	var d := Dialog.new(title, Vector2(300, 0))
+	var d := Dialog.new(title, Vector2(320, 0))
+	var first := true
 	for a in actions:
 		var run: Callable = a[1]
 		var b := UI.button(a[0], func() -> void:
 			d.close()
 			run.call())
-		b.custom_minimum_size.y = 38
+		b.custom_minimum_size.y = 42 if first else 36
 		d.body.add_child(b)
+		if first:
+			d.body.add_child(HSeparator.new())
+			first = false
 	return d
 
 
@@ -795,32 +894,27 @@ static func menu(title: String, actions: Array) -> Dialog:
 
 static func _letter(w: World, message: String) -> Control:
 	var nation := SettingDB.nation_of(w.setting_id)
-	var paper := Color("#e4ddba")
-	var ink := Color("#31564c")
-	if nation == "china":
-		paper = Color("#eed3a1")
-		ink = Color("#87391f")
-	elif nation == "japan":
-		paper = Color("#e5e0d5")
-		ink = Color("#32496b")
-	var sheet := PanelContainer.new()
-	var style := UI.surface(paper, ink, 10, 16)
-	style.border_width_left = 5
-	sheet.add_theme_stylebox_override("panel", style)
-	var page := UI.vbox(5)
+	var sheet := UI.paper(14)
+	var page := UI.vbox(7)
 	sheet.add_child(page)
 	var header := UI.hbox(10)
 	page.add_child(header)
-	var seal := UI.label(Lang.t("letter." + nation), 14, ink)
-	seal.add_theme_font_override("font", UI.font_bold)
-	header.add_child(seal)
-	var place := UI.label(w.city_name, 13, ink)
+	header.add_child(UI.ink(Lang.t("letter." + nation), 15, true))
+	var place := UI.ink(w.city_name, 14)
 	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	place.clip_text = true
 	header.add_child(place)
-	header.add_child(UI.label(Lang.date(w.year, w.month), 13, ink))
-	page.add_child(UI.text(message, 640, 16, Color("#2c251b")))
+	header.add_child(UI.ink(Lang.date(w.year, w.month), 13, true))
+	var rule := ColorRect.new()
+	rule.color = Color(0.36, 0.24, 0.13, 0.28)
+	rule.custom_minimum_size.y = 1
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(rule)
+	var message_text := UI.ink_text(message, 646, 16)
+	message_text.add_theme_constant_override("line_spacing", 4)
+	page.add_child(message_text)
 	return sheet
 
 
@@ -835,18 +929,24 @@ static func _forecast(stack: VBoxContainer, button: Button, outcomes: Array, w: 
 		line.name = "Forecast"
 		stack.add_child(line, true)
 		var chance := "%d%%" % roundi(100.0 * int(outcome.get("p", 1)) / maxi(1, total))
-		var odds := UI.label(chance, 13, UI.DIM)
-		odds.custom_minimum_size.x = 42
+		var odds := UI.label(chance, 13, UI.GOLD_DIM)
+		odds.custom_minimum_size.x = 47
 		odds.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		line.add_child(odds)
+		var effects := HFlowContainer.new()
+		effects.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		effects.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		effects.add_theme_constant_override("h_separation", 14)
+		effects.add_theme_constant_override("v_separation", 1)
+		line.add_child(effects)
 		button.accessibility_name += "\n" + chance
 		for part: Array in EventSys.fx_lines(fx, w):
 			var effect := Lang.t(part[0], part[1])
-			line.add_child(UI.label(effect, 14, UI.GREEN if bool(part[2]) else UI.RED))
+			effects.add_child(UI.label(effect, 14, UI.GREEN if bool(part[2]) else UI.RED))
 			button.accessibility_name += "  " + effect
-		if fx.has("flag") or line.get_child_count() == 1:
+		if fx.has("flag") or effects.get_child_count() == 0:
 			var note := Lang.t("letter.later" if fx.has("flag") else "letter.none")
-			line.add_child(UI.label(note, 14, UI.DIM))
+			effects.add_child(UI.label(note, 14, UI.DIM))
 			button.accessibility_name += "  " + note
 
 
@@ -884,8 +984,14 @@ static func decision(w: World) -> Dialog:
 		stack.offset_left = 14
 		stack.offset_right = -14
 		stack.alignment = BoxContainer.ALIGNMENT_CENTER
-		var row := UI.hbox(14)
+		var row := UI.hbox(12)
 		stack.add_child(row)
+		var order := UI.heading("%02d" % (i + 1), 15)
+		order.custom_minimum_size.x = 30
+		order.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if b.disabled:
+			order.add_theme_color_override("font_color", UI.DIM)
+		row.add_child(order)
 		var action := UI.text(caption, 0, 15, UI.DIM if b.disabled else UI.PAPER)
 		action.add_theme_font_override("font", UI.font_bold)
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
