@@ -18,6 +18,7 @@ var marks: TileMapLayer
 var ghost: Sprite2D
 var status: Node2D
 var army: ArmyView
+var harbor := preload("res://src/view/harbor_view.gd").new()
 
 ## Fraction of a simulation tick that has passed since the last step (for smooth walkers).
 var alpha: float = 0.0
@@ -91,6 +92,7 @@ func bind(w: World) -> void:
 
 
 func rebuild() -> void:
+	harbor.dirty = true
 	ground.clear()
 	roads.clear()
 	nature.clear()
@@ -201,6 +203,8 @@ func _paint_tile(x: int, y: int) -> void:
 
 
 func _on_tile_changed(x: int, y: int) -> void:
+	if Terrain.is_water(world.terrain_at(x,y)):
+		harbor.dirty = true
 	_paint_tile(x, y)
 	_overlay_dirty = true
 
@@ -308,6 +312,8 @@ func _on_building_added(b: Building) -> void:
 		_place_sprite(hut, "farmhut_0", b.x, b.y, 1, false)
 		_bextra[b.id] = hut
 	_refresh_building(b)
+	if b.def.place == "pier" or b.def_id == "fishery":
+		harbor.dirty = true
 	if _linked_shape(b):
 		_refresh_canals_near(b)
 	_overlay_dirty = true
@@ -329,6 +335,8 @@ func _refresh_building(b: Building) -> void:
 
 
 func _on_building_changed(b: Building) -> void:
+	if b.def_id in ["dock","fishery"]:
+		harbor.dirty = true
 	_refresh_building(b)
 	_status_dirty = true
 
@@ -340,6 +348,8 @@ func _on_building_removed(b: Building) -> void:
 	if _bextra.has(b.id):
 		(_bextra[b.id] as Node).queue_free()
 		_bextra.erase(b.id)
+	if b.def.place == "pier" or b.def_id == "fishery":
+		harbor.dirty = true
 	if _linked_shape(b):
 		_refresh_canals_near(b)
 	_overlay_dirty = true
@@ -347,6 +357,7 @@ func _on_building_removed(b: Building) -> void:
 
 
 func _on_day() -> void:
+	harbor.day(world)
 	if overlay != "none":
 		_overlay_dirty = true
 	_status_dirty = true
@@ -427,6 +438,7 @@ func _process(delta: float) -> void:
 		return
 	_anim += delta
 	_season_step(delta)
+	harbor.animate(world,sorted,alpha,_cast)
 	for wk in world.walkers:
 		if wk.dead:
 			continue
@@ -434,7 +446,7 @@ func _process(delta: float) -> void:
 		sp.position = walker_pos(wk)
 		var moving := wk.nx != wk.x or wk.ny != wk.y
 		var frame := (int(_anim * 7.0) + wk.id) % AtlasLayout.WALKER_FRAMES if moving else 0
-		sp.region_rect = Assets.walker_region(wk.role, wk.dir(), frame)
+		sp.region_rect = Assets.walker_region(AtlasLayout.outfit_row(wk.role,wk.seed), wk.dir(), frame)
 	if _overlay_dirty:
 		_overlay_dirty = false
 		_paint_overlay()

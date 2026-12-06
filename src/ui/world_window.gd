@@ -284,6 +284,8 @@ func _build_ships() -> void:
 		card.add_child(v)
 		var head := UI.hbox(10)
 		v.add_child(head)
+		if str(s["kind"]) == "merchant":
+			head.add_child(UI.icon_rect(Assets.sprite("ship_0"),Vector2(42,38)))
 		head.add_child(UI.label(_ship_name(s), 15, UI.GOLD))
 		var st := UI.label("", 13)
 		head.add_child(st)

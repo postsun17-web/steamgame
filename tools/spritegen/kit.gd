@@ -389,33 +389,208 @@ static func peak(c: IsoCanvas, st: Dictionary, cx: float, cy: float, radius: flo
 # Boats
 # ---------------------------------------------------------------------------------------
 
-## Flat-bottomed plank boat. along_x chooses the heading; `sail` adds a mast and mat sail.
-static func boat(c: IsoCanvas, st: Dictionary, cx: float, cy: float, length: float, beam: float, along_x: bool, sail: bool, z: float = 0.0) -> void:
-	var m: Mat = st["wood"]
-	var md: Mat = st["wood_dark"]
-	var steps := int(length * 2.0)
-	for i in steps + 1:
-		var t := float(i) / steps
-		var wdt := beam * (0.35 + 0.65 * sin(t * PI))
-		var rise := pow(absf(t - 0.5) * 2.0, 2.4) * 3.0
-		var a := (t - 0.5) * length
-		var k := -wdt
-		while k <= wdt:
-			var x := cx + (a if along_x else k)
-			var y := cy + (k if along_x else a)
-			var edge := absf(k) > wdt - 1.0
-			c.plot_mat(x, y, z + (3.0 + rise if edge else 1.2), md if edge else m, c.lit(IsoCanvas.NZ) - (0.0 if edge else 0.12))
-			if edge and k > 0:
-				var zz := z + 2.4 + rise
-				while zz >= z:
-					c.plot_mat(x, y, zz, m, c.lit(IsoCanvas.NY if along_x else IsoCanvas.NX))
-					zz -= 0.7
-			k += 0.5
-	if sail:
-		var mh := length * 0.95
-		c.post(cx, cy, z, z + mh, md, true)
-		var sw := length * 0.34
-		if along_x:
-			c.quad(Vector3(cx, cy - sw, z + mh * 0.3), Vector3(0, sw * 2.0, 0), Vector3(0, 0, mh * 0.66), st["sack"], IsoCanvas.NX, 0.6, 0.12)
+## Local coordinates run from the stern (-forward) to the bow (+forward).
+## The dock and shipyard use the same hulls but retain their own cargo and rigging.
+static func boat(c: IsoCanvas, st: Dictionary, cx: float, cy: float, length: float, beam: float, along_x: bool, sail: bool, z: float = 0.0, afloat: bool = false) -> void:
+	var forward := IsoCanvas.NX if along_x else IsoCanvas.NY
+	var across := IsoCanvas.NY if along_x else IsoCanvas.NX
+	var origin := Vector3(cx, cy, z)
+	var era := int(st.era)
+	var ship := sail and afloat
+	# Stern and bow half-widths, sheer at each end and fullness amidships.
+	var sections: Array = [
+		[0.38,0.28,2.5,3.0,0.82], [0.60,0.39,2.0,3.9,0.69],
+		[0.67,0.44,2.7,2.5,0.52], [0.73,0.52,3.4,4.3,0.48],
+	]
+	var trim: Mat = st["wood_light"] if era == 0 else st["flag"]
+	if st.nation == "china":
+		sections = [[0.48,0.18,3.1,2.6,0.74], [0.70,0.12,4.7,3.2,0.68],
+			[0.78,0.36,5.4,4.2,0.45], [0.60,0.21,4.0,5.3,0.60]]
+		trim = st["red"] if era != 3 else st["gold"]
+	elif st.nation == "japan":
+		sections = [[0.22,0.06,2.8,3.2,0.85], [0.38,0.08,1.8,4.2,0.75],
+			[0.48,0.10,2.7,5.2,0.73], [0.67,0.13,4.1,6.2,0.62]]
+		trim = st["cloth_c"] if era >= 2 else st["wood_light"]
+	var shape: Array = sections[era]
+	var depth := 4.8 if ship else 2.7
+	var count := ceili(length * 3.0)
+	for i in count + 1:
+		var t := float(i) / count
+		var end := lerpf(float(shape[0]), float(shape[1]), t)
+		var width := beam * lerpf(end, 1.0, pow(maxf(0.0, sin(t * PI)), float(shape[4])))
+		var rise := pow(absf(t * 2.0 - 1.0), 3.0) * float(shape[2 if t < 0.5 else 3])
+		if not ship:
+			rise *= 0.7
+		var mid := origin + forward * ((t - 0.5) * length)
+		var rail := depth + rise
+		var floor_z := rail - (1.15 if ship else 1.5)
+		var plank := mid - across * width + Vector3(0, 0, floor_z)
+		c.quad(plank, across * width * 2, forward * 0.42, st["deck"], IsoCanvas.NZ)
+		for side: int in [-1, 1]:
+			var lip := mid + across * width * side
+			var h := rail
+			while h >= 0.0:
+				var point := lip + Vector3(0, 0, h)
+				var mat: Mat = st["wood_h"]
+				if h > rail - 0.75 or h < 0.9:
+					mat = st["wood_dark"]
+				elif h > rail - 1.6:
+					mat = trim
+				c.plot_mat(point.x, point.y, point.z, mat, c.lit(across) + 0.08)
+				h -= 0.45
+		if i == count:
+			c.quad(mid - across * width, across * width * 2, Vector3(0,0,rail), st["wood_dark"], forward)
+	if not afloat:
+		if sail:
+			_canvas_sail(c, st, origin, forward, across, length * 0.9, length * 0.58, 0)
+		return
+	if ship:
+		_rig_merchant(c, st, origin, forward, across, length)
+	else:
+		_ferry(c, st, origin, forward, across, length, beam)
+
+
+## A rounded reed canopy, open at both ends and secured by bamboo hoops.
+static func _reed_cover(c: IsoCanvas, st: Dictionary, centre: Vector3, f: Vector3, b: Vector3, span: float, radius: float, cloth: Mat) -> void:
+	for i in 16:
+		var a := i * PI / 16.0
+		var a1 := (i + 1) * PI / 16.0
+		var p := centre + radius * (b * cos(a) + IsoCanvas.NZ * sin(a))
+		var q := centre + radius * (b * cos(a1) + IsoCanvas.NZ * sin(a1))
+		c.quad(p, f * span, q - p, cloth, (p - centre).normalized(), 0.1)
+		for band: float in [0.0, 0.5, 1.0]:
+			c.line3(p + f * span * band, q + f * span * band, (st.wood_dark as Mat).ramp[3], 0.45)
+
+
+static func _ferry(c: IsoCanvas, st: Dictionary, o: Vector3, f: Vector3, b: Vector3, length: float, beam: float) -> void:
+	var era := int(st.era)
+	var deck := o + IsoCanvas.NZ * 2.8
+	var wood: Mat = st["wood_light"]
+	for k: float in [-0.28, 0.02, 0.27]:
+		c.quad(deck + f * k * length - b * beam * 0.77, f * 1.4, b * beam * 1.54, wood, IsoCanvas.NZ)
+	# A single scull over the transom. A second line widens the immersed blade.
+	var aft := deck - f * length * 0.33
+	var blade := o - f * length * 0.51 + b * beam * 1.35
+	c.line3(aft - b * 2 + IsoCanvas.NZ * 3, blade, wood.ramp[5])
+	c.line3(blade, blade + f * 2 + IsoCanvas.NZ, wood.ramp[3])
+	if st.nation == "china":
+		if era in [0, 2]:
+			_reed_cover(c, st, deck - f * length * 0.30, f, b, length * (0.34 if era == 0 else 0.58), beam * 0.82, st["thatch"] if era == 0 else st["cloth_b"])
 		else:
-			c.quad(Vector3(cx - sw, cy, z + mh * 0.3), Vector3(sw * 2.0, 0, 0), Vector3(0, 0, mh * 0.66), st["sack"], IsoCanvas.NY, 0.6, 0.12)
+			for k: int in [-1, 1]:
+				_reed_cover(c, st, deck + f * (k * 4 - 3), f, b, 6, beam * 0.76, st["sack"] if era == 1 else st["wood_dark"])
+			if era == 3:
+				var post := deck + f * 8
+				c.post(post.x, post.y, post.z, post.z + 7, st["red"])
+				c.ellipsoid(post + IsoCanvas.NZ * 6, Vector3(1.5,1.5,2), st["cloth_a"])
+	elif st.nation == "japan":
+		if era == 0 or era == 3:
+			var span := 7.0 if era == 0 else 13.0
+			var start := deck - f * (span * 0.55)
+			for k: float in [0.0, span]:
+				for side: int in [-1, 1]:
+					var foot := start + f * k + b * side * (beam - 0.6)
+					c.post(foot.x, foot.y, foot.z, foot.z + 4.5, st["wood_dark"])
+			c.quad(start - b * beam + IsoCanvas.NZ * 4.5, f * span, b * beam * 2, st["sack"] if era == 0 else st["cloth_b"], IsoCanvas.NZ)
+		elif era == 2:
+			_reed_cover(c, st, deck - f * 6, f, b, 8, beam, st["thatch_old"])
+		else:
+			c.line3(deck - f * 7, deck + f * 7 + b * 1.4, wood.ramp[6])
+	else:
+		if era == 1 or era == 3:
+			_reed_cover(c, st, deck - f * 7, f, b, 7 if era == 1 else 11, beam * 0.88, st["cloth_b"] if era == 3 else st["sack"])
+		if era >= 2:
+			for k in 2:
+				c.ellipsoid(deck + f * (3 + k * 3) + b, Vector3(2,2,2), st["sack"])
+		if era == 0:
+			c.ellipsoid(deck + f * 3, Vector3(2,2,1.7), st["cloth_d"])
+
+
+## Sail plans are expressed as fractions of the hull length. The smaller sails are
+## offset along the keel so both headings read clearly on the isometric grid.
+static func _rig_merchant(c: IsoCanvas, st: Dictionary, o: Vector3, f: Vector3, b: Vector3, length: float) -> void:
+	var plans: Array = [
+		[[0.01,0.91,0.58]], [[-0.20,0.70,0.33],[0.15,1.02,0.49]],
+		[[-0.09,1.06,0.64]], [[-0.23,0.87,0.41],[0.18,1.08,0.48]]
+	]
+	if st.nation == "china":
+		plans = [
+			[[0.04,0.98,0.64]], [[-0.22,0.74,0.39],[0.13,1.05,0.54]],
+			[[-0.32,0.70,0.29],[0.0,1.16,0.44],[0.32,0.83,0.30]],
+			[[-0.18,1.08,0.52],[0.26,0.80,0.38]]
+		]
+	elif st.nation == "japan":
+		plans = [
+			[[-0.06,0.82,0.47]], [[0.02,0.99,0.53]],
+			[[-0.10,1.03,0.56],[0.27,0.63,0.26]], [[-0.02,1.14,0.69]]
+		]
+	var plan: Array = plans[int(st.era)]
+	var rope := (st.wood_dark as Mat).ramp[4]
+	for mast: Array in plan:
+		var foot := o + f * (float(mast[0]) * length)
+		var h := float(mast[1]) * length
+		var head := foot + IsoCanvas.NZ * (h - 1)
+		var stay := -0.41 if float(mast[0]) <= 0 else 0.41
+		c.line3(head, o + f * length * stay + IsoCanvas.NZ * 6, rope)
+		if plan.size() == 1:
+			c.line3(head, o - f * length * stay + IsoCanvas.NZ * 6, rope)
+		_canvas_sail(c, st, foot, f, b, h, float(mast[2]) * length, int(st.era))
+		if h > length * 0.89:
+			c.quad(head, -f * 6 + IsoCanvas.NZ * 0.5, IsoCanvas.NZ * 2.2, st["flag"], b, 0.5, 0.18)
+
+
+## Woven sails bow between stays. Junk battens follow the raised outer corner,
+## Japanese cloth has vertical seams, and Korean matting has broad horizontal panels.
+static func _canvas_sail(c: IsoCanvas, st: Dictionary, foot: Vector3, f: Vector3, b: Vector3, height: float, width: float, era: int) -> void:
+	var junk: bool = st.nation == "china"
+	var square: bool = st.nation == "japan"
+	var canvas: Mat = st["cloth_c"] if square or era >= 2 else st["sack"]
+	if junk and era in [1, 3]:
+		canvas = st["cloth_a"] if era == 3 else st["thatch_old"]
+	var spar: Mat = st["wood_dark"]
+	c.post(foot.x, foot.y, foot.z + 1, foot.z + height + 2, spar, width > 17)
+	var axis := b - f * 0.12
+	var rows := ceili(height * 2.3)
+	var cols := ceili(width * 2.8)
+	var bottom := maxf(8.0, height * 0.26)
+	var span := height - bottom - 2.0
+	var stripes := 4 + era if junk else 3
+	for j in rows + 1:
+		var t := float(j) / rows
+		var taper := 1.0
+		var shift := 0.0
+		if junk:
+			taper = 1.0 - 0.35 * t * t
+			shift = 0.14 * t
+		elif square:
+			taper = 0.76 + 0.24 * t
+		else:
+			taper = 1.0 - 0.12 * t
+			shift = -0.08 * t
+		for i in cols + 1:
+			var u := float(i) / cols
+			var x := width * ((u - 0.5) * taper + shift)
+			var billow := sin(u * PI) * sin(t * PI) * width * 0.11
+			var lift := span * (u - 0.5) * (0.44 * t + 0.04) if junk else 0.0
+			var p := foot + axis * x + f * billow + IsoCanvas.NZ * (bottom + span * t + lift)
+			var mat := canvas
+			var light := 0.90 + 0.11 * sin(u * PI) - u * 0.12
+			if square:
+				var seam := fposmod(u * (5 + era), 1.0)
+				if seam < 0.13:
+					light -= 0.17
+				if era > 0 and (t > 0.84 and t < 0.92 or era == 3 and t > 0.09 and t < 0.16):
+					mat = st["cloth_b"]
+			elif junk:
+				if fposmod(t * stripes, 1.0) < 0.135:
+					mat = spar
+				elif u < 0.06 or u > 0.94:
+					mat = st["wood_light"]
+			else:
+				if fposmod(t * stripes, 1.0) < 0.095:
+					light -= 0.22
+				if (era != 0 and u < 0.085) or t > 0.89 and t < 0.96:
+					mat = st["cloth_b"] if era != 1 else st["cloth_a"]
+			if j <= 1 or j >= rows - 1:
+				mat = spar
+			c.plot_mat(p.x, p.y, p.z, mat, light, 0.65)

@@ -85,6 +85,8 @@ func _run() -> void:
 			await _city()
 		"stages":
 			await _stages()
+		"streets":
+			await _street_life()
 		"homes":
 			await _homes()
 		"nations":
@@ -870,6 +872,47 @@ func _homes() -> void:
 		main.call("_close_dialogs")
 		await frames(2)
 	print("Distinct homes: ", hashes.size(), " / 72")
+
+
+## An isolated fixture with a berthed merchant, then the same ship at sea.
+func _street_life() -> void:
+	for id in SettingDB.ids():
+		var w := Scenario.new_game({"seed":4242,"setting":id,"map_kind":"harbor","city":Lang.t(SettingDB.city_key(id))})
+		var ship := {"id":w.next_ship,"kind":"merchant","state":"home","dest":"","t":0,"days":12,
+			"cargo":{},"wait":0,"trips":0,"earned":0,"met":false}
+		w.ships.append(ship)
+		w.next_ship += 1
+		main.start_world(w)
+		_calm()
+		var g: Game = main.game
+		g.set_speed_index(0)
+		await frames(5)
+		var dock := _find("dock")
+		_check(dock != null,id+" village dock")
+		if dock == null:
+			continue
+		var rd := g.map.roads.tile_set.get_source(Assets.SRC_ROADS) as TileSetAtlasSource
+		_check(rd != null and rd.texture != null and rd.texture == Assets.roads_tex and rd.texture.resource_path.ends_with("roads_"+id+".png"),id+" road atlas")
+		_check(Assets.walkers_tex != null and Assets.walkers_tex.get_height() == AtlasLayout.WALKER_H * AtlasLayout.walker_rows() and Assets.walker_icon(Roles.CITIZEN).atlas.resource_path.ends_with("walkers_"+id+".png"),id+" resident atlas")
+		var moored := false
+		for lane in g.map.harbor.lanes:
+			if lane.merchant:
+				moored = true
+		_check(moored,id+" home ship on water")
+		g.cam.set_zoom_index(4)
+		g.cam.focus_tile(Vector2i(dock.x+1,dock.y+1))
+		await shot(id+"_port")
+		ship.state = "out"
+		ship.dest = str(w.known_ports[0])
+		ship.t = 6
+		g.map.harbor.day(w)
+		await frames(3)
+		_check(not g.map.harbor.lanes.is_empty() and not g.map.harbor.lanes[0].merchant,id+" departure replaces home ship")
+		if SettingDB.era_of(id) in [0,3]:
+			g.hud.open_world("ships")
+			await frames(4)
+			await shot(id+"_route")
+	print("Street life checks failed: ",_fails)
 
 
 func _stages() -> void:

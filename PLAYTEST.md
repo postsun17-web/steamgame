@@ -49,6 +49,12 @@ Windows에서 **Play-Naru.cmd**를 두 번 클릭하면 설치된 Godot 4로 게
 
 저장 파일은 `%APPDATA%\NaruGame\saves`에 있습니다. 캠페인 달성 기록과 칭호는 같은 상위 폴더의 `profile.cfg`에 저장합니다.
 
+## 거리와 항구 비교
+
+자유 모드에서 같은 지도 유형과 시드를 사용하고 시대만 바꾸면 길의 폭과 포장 무늬를 비교하기 쉽습니다. 주민을 클릭하면 그 사람이 입은 옷이 정보창에도 표시됩니다. 일상 주민 10종은 같은 직업 안에서도 차림이 세 가지입니다.
+
+부두와 어장 앞에 배가 지날 물길이 있으면 작은 배가 오갑니다. 항구에 상선이 돌아오면 자리가 있는 부두마다 한 척씩 표시합니다. 전체 선박 수와 실제 항로는 **해도와 교역 → 선박**에서 확인하세요. 작은 배는 풍경 연출용이며 교역 수입이나 보유 선박 수에 영향을 주지 않습니다.
+
 ## 개발 확인
 
 프로젝트 루트에서 PowerShell로 실행합니다.
@@ -60,6 +66,8 @@ Windows에서 **Play-Naru.cmd**를 두 번 클릭하면 설치된 Godot 4로 게
 .\tools\run.ps1 shots locales
 .\tools\run.ps1 shots journal
 .\tools\run.ps1 shots homes
+.\tools\run.ps1 shots streets
+.\tools\run.ps1 shots stages
 .\tools\run.ps1 shots nations
 .\tools\run.ps1 shots letters
 ```

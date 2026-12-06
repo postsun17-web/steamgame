@@ -49,7 +49,7 @@ static func water_cell(kind: int, mask: int) -> Vector2i:
 	return Vector2i((mask % 4) * WATER_FRAMES, ROW_WATER + kind * 4 + mask / 4)
 
 
-# ---- roads.png ---------------------------------------------------------------------
+# ---- roads_<style>.png ---------------------------------------------------------------------
 const ROAD_COLS := 16
 const ROAD_KINDS := 2           # 0 = dirt path, 1 = paved road
 const ROAD_ROWS := 2
@@ -59,11 +59,26 @@ static func road_cell(kind: int, mask: int) -> Vector2i:
 	return Vector2i(mask, kind)
 
 
-# ---- walkers.png -------------------------------------------------------------------
+# ---- walkers_<style>.png -------------------------------------------------------------------
 const WALKER_W := 20
 const WALKER_H := 26
 const WALKER_FRAMES := 4
 const WALKER_DIRS := 4          # 0 = +x (down-right), 1 = +y (down-left), 2 = -x (up-left), 3 = -y (up-right)
+
+
+## Keep the original role rows stable. Everyday dress variations follow them.
+const EVERYDAY := [Roles.CITIZEN, Roles.WOMAN, Roles.FARMER, Roles.FISHER,
+	Roles.VENDOR, Roles.PORTER, Roles.WORKER, Roles.MIGRANT, Roles.WATER, Roles.CHILD]
+static func walker_rows() -> int:
+	return Roles.COUNT + 2 * EVERYDAY.size()
+
+
+static func outfit_row(role: int, seed_value: int) -> int:
+	var variant := posmod(seed_value,3)
+	if variant == 0:
+		return role
+	var index := EVERYDAY.find(role)
+	return role if index < 0 else Roles.COUNT + (variant-1)*EVERYDAY.size() + index
 
 
 static func walker_cell(role: int, dir: int, frame: int) -> Vector2i:

@@ -33,9 +33,11 @@ var selected_den: String = ""
 var focus_dens := false
 var _t: float = 0.0
 var _tick: float = 0.0
+var _occupied: Array[Rect2] = []
 
 
 func _init(w: World, map_size: Vector2i) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	world = w
 	custom_minimum_size = Vector2(map_size)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -183,13 +185,46 @@ func _label(pos: Vector2, text: String, side: String, col: Color, font_size: int
 		"D":
 			p = pos + Vector2(-sz.x / 2.0, 17)
 	p.x = clampf(p.x, 6.0, size.x - sz.x - 6.0)
+	_occupied.append(Rect2(p-Vector2(2,sz.y-2),sz+Vector2(4,4)))
+	_occupied.append(Rect2(pos-Vector2(8,8),Vector2(16,16)))
 	draw_string_outline(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 4, Color(PAPER, 0.9))
 	draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, col)
+
+
+## Keep compact merchant drawings clear of ports and labels on short routes.
+func _ship_rect(p: Vector2, extent: Vector2) -> Rect2:
+	var centre := p-Vector2(extent.x*0.5,extent.y*0.78)
+	var bounds := Rect2(Vector2(2,2),size-Vector2(4,4))
+	for delta in [Vector2.ZERO,Vector2(28,0),Vector2(-28,0),Vector2(0,36),
+			Vector2(0,-24),Vector2(30,30),Vector2(-30,30),Vector2(30,-26),Vector2(-30,-26)]:
+		var rect := Rect2((centre+Vector2(delta)).round(),extent)
+		if not bounds.encloses(rect):
+			continue
+		var free := true
+		for other in _occupied:
+			if rect.intersects(other):
+				free = false
+				break
+		if free:
+			_occupied.append(rect)
+			if delta != Vector2.ZERO:
+				draw_line(p,rect.get_center(),COAST_INK,1.0)
+				draw_circle(p,2,INK)
+			return rect
+	return Rect2((p-extent*0.28).round(),(extent*0.56).round())
 
 
 func _boat(p: Vector2, sail: Color) -> void:
 	var bob := sin(_t * 2.0 + p.x * 0.1) * 0.8
 	var o := p + Vector2(0, bob)
+	if sail == PAPER and Assets.has_sprite("ship_0"):
+		var vessel := Assets.sprite("ship_0")
+		var scale_factor := 31.0 / maxf(vessel.get_width(),vessel.get_height())
+		var extent := (vessel.get_size()*scale_factor).round()
+		var rect := _ship_rect(p,extent)
+		rect.position.y += roundf(bob)
+		draw_texture_rect(vessel,rect,false)
+		return
 	draw_colored_polygon(PackedVector2Array([o + Vector2(-6, 1), o + Vector2(6, 1), o + Vector2(4, 5), o + Vector2(-4, 5)]), INK)
 	draw_rect(Rect2(o + Vector2(-3, -7), Vector2(6, 7)), sail)
 	draw_rect(Rect2(o + Vector2(-3, -7), Vector2(6, 7)), INK, false, 1.0)
@@ -198,6 +233,7 @@ func _boat(p: Vector2, sail: Color) -> void:
 func _draw() -> void:
 	if world == null or size.x < 8.0:
 		return
+	_occupied.clear()
 	draw_texture_rect(art(Vector2i(size)), Rect2(Vector2.ZERO, size), false)
 	var home := TradeSys.home(world)
 	var drawn := {}

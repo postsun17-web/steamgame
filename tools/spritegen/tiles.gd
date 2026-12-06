@@ -198,10 +198,241 @@ func water(kind: int, mask: int, frame: int, sd: int) -> Image:
 	return img
 
 
+## In SettingDB order within each country. Widths are half of a tile-space
+## cross section. The soil and stone swatches differ in value and temperature.
+const ROAD_STYLES := [
+	[0.265, 0.325, "#c0a373", "#aaa795"], # Silla
+	[0.292, 0.345, "#b69368", "#9ea7a3"], # Goryeo
+	[0.280, 0.335, "#c5a577", "#b5b4a9"], # early Joseon
+	[0.310, 0.365, "#ba9364", "#b7b5aa"], # late Joseon
+	[0.325, 0.385, "#c69b69", "#b4a28f"], # Tang
+	[0.300, 0.350, "#bc8e60", "#9a9d9e"], # Song
+	[0.318, 0.370, "#bd915f", "#a5a5a0"], # Ming
+	[0.340, 0.390, "#c09a69", "#979fa3"], # Qing
+	[0.255, 0.310, "#c6aa80", "#bbb9ab"], # Heian
+	[0.275, 0.320, "#b28d68", "#9b9b92"], # Kamakura
+	[0.285, 0.340, "#b99d75", "#a2a59e"], # Muromachi
+	[0.305, 0.355, "#c5a579", "#a7aba9"], # Edo
+]
+
+
+## The road atlas reuses a single piece for an arbitrary number of tiles.
+## Wrap the lattice in u and v so a change of connection never cuts a rut.
+static func _road_noise(t: Vector2, cells: int, seed_value: int) -> float:
+	var p := t * cells
+	var i := floori(p.x)
+	var j := floori(p.y)
+	var a := (i + 1) % cells
+	var b := (j + 1) % cells
+	var left := lerpf(Mat.hash2(i, j, seed_value), Mat.hash2(i, b, seed_value), p.y - j)
+	var right := lerpf(Mat.hash2(a, j, seed_value), Mat.hash2(a, b, seed_value), p.y - j)
+	return lerpf(left, right, p.x - i)
+
+
+## A running bond or regular coursing. The shallow bevel catches light on
+## only one side of the joint. Coordinates and joint sizes are in tile units.
+static func _course(p: Vector2, cols: int, rows: int, stagger: bool, seed_value: int) -> int:
+	var j := floori(p.y * rows)
+	var u := p.x * cols + (0.5 if stagger and j % 2 else 0.0)
+	var i := floori(u)
+	var x := (u - i) / cols
+	var y := p.y - float(j) / rows
+	var seam := minf(x, y)
+	if seam < 0.023:
+		return 3
+	var shade := 5 if Mat.hash2(i % cols, j % rows, seed_value) < 0.67 else 6
+	if seam < 0.042:
+		shade += 1
+	return shade
+
+
+## Rounded river stones or split fieldstone. A half-cell offset avoids long
+## through joints, and the warped coordinates return to phase at tile edges.
+static func _cobbles(p: Vector2, cols: int, rows: int, rough: float, seed_value: int) -> int:
+	var y := p.y * rows + rough * sin(TAU * p.x * 2.0)
+	var j := floori(y)
+	var x := p.x * cols + (0.5 if j % 2 else 0.0) + rough * sin(TAU * p.y * 3.0)
+	var i := floori(x)
+	var f := Vector2(x - i - 0.5, y - j - 0.5)
+	var r := maxf(absf(f.x), absf(f.y)) + 0.32 * minf(absf(f.x), absf(f.y))
+	var grain := Mat.hash2(posmod(i, cols), posmod(j, rows), seed_value)
+	if r > 0.47 + 0.05 * grain:
+		return 3
+	if r > 0.34:
+		return 6 if f.x + f.y < 0 else 4
+	return 5 + int(grain * 1.8)
+
+
+## Basketweave blocks are squares of two bricks alternating by a quarter turn.
+static func _basket(p: Vector2, n: int, seed_value: int) -> int:
+	var ix := floori(p.x * n)
+	var iy := floori(p.y * n)
+	if (ix + iy) % 2 == 0:
+		return _course(p, n, n * 2, false, seed_value)
+	return _course(Vector2(p.y, p.x), n, n * 2, false, seed_value + 1)
+
+
+## One continuous verge follows the union of connected arms. 'along' is
+## longitudinal station, 'bank' is the distance inwards from the outer edge.
+static func _earth(style: int, d: float, bank: float, along: float, grain: float, wear: float, tracks: bool) -> int:
+	var shade := 5
+	if wear > 0.65:
+		shade = 6
+	elif wear < 0.30:
+		shade = 4
+	if bank < 0.030:
+		return 3 if grain < 0.8 else 4
+	var rut := absf(d - 0.125 + (wear - 0.5) * 0.04)
+	match style:
+		0: # Narrow footpath breaking through loose grit.
+			if bank < 0.085 and grain < 0.62:
+				return 4
+			if d < 0.075 and wear > 0.31:
+				shade = 6
+		1: # A shallow cart track between irregular river-stone edges.
+			if bank < 0.076:
+				return 3 + int(fposmod(along * 7, 1.0) > 0.22) * 2
+			if tracks and rut < 0.022:
+				shade -= 1
+		2: # Compacted shoulder and a soft grass seam between two wheel runs.
+			if bank < 0.067:
+				return 4
+			if tracks and d < 0.046:
+				return 4 if wear > 0.35 else 5
+			if tracks and rut < 0.040:
+				shade = 6
+		3: # A broad freight lane with a shallow drainage cut on both sides.
+			if bank < 0.083:
+				return 5 if bank < 0.050 else 3
+			if tracks and rut < 0.026:
+				shade = 4
+		4: # Wide rammed-earth carriageway, sunken margins.
+			if bank < 0.10:
+				return 4 if bank < 0.073 else 6
+			if tracks and d < 0.065:
+				shade = 6
+		5: # Closely spaced brushwood retainers at the ditch.
+			if bank < 0.087:
+				return 3 if fposmod(10 * along, 1.0) < 0.25 else 5
+			if tracks and rut < 0.022:
+				shade = 4
+		6: # Raised central bed between two recessed wheelways.
+			if bank < 0.065:
+				return 4
+			if tracks:
+				if rut < 0.035:
+					return 4
+				if d < 0.070:
+					shade = 6
+		7: # Twin parallel shoulders, squared retaining blocks.
+			if bank < 0.076:
+				return 6 if fposmod(along * 4, 1.0) > 0.13 else 3
+			if bank < 0.109:
+				return 3
+			if tracks and absf(d - 0.145) < 0.025:
+				shade = 4
+		8: # Light gravel path with a fine, broken outer contour.
+			if grain > 0.86:
+				return 6
+			if bank < 0.076 and wear < 0.6:
+				return 4
+		9: # Dark worn centre between coarse banks.
+			if bank < 0.089:
+				return 4 if grain < 0.75 else 6
+			if tracks and d < 0.076 and wear < 0.72:
+				shade = 4
+		10: # Short cross-laid timbers brace the outside of the path.
+			if bank < 0.097:
+				return 4 if fposmod(along * 6, 1.0) < 0.23 else 6
+			if tracks and d < 0.062:
+				shade = 6
+		11: # Board-lined gutter along the busy street.
+			if bank < 0.060:
+				return 6 if fposmod(along * 3, 1.0) > 0.095 else 4
+			if bank < 0.094:
+				return 3
+			if tracks and d > 0.105 and wear > 0.35:
+				shade = 6
+	if grain < 0.034:
+		shade -= 1
+	elif grain > 0.974:
+		shade += 1
+	return shade
+
+
+static func _paving(style: int, p: Vector2, d: float, bank: float, along: float, seed_value: int) -> int:
+	if bank < 0.026:
+		return 2
+	# Longitudinal edging has integral divisions, including at end caps.
+	var joint := fposmod(along * (3 if style % 2 else 4), 1.0) < 0.10
+	match style:
+		0:
+			return _cobbles(p, 5, 6, 0.19, seed_value)
+		1:
+			if bank < 0.077:
+				return 4 if joint else 6
+			return _course(p, 4, 6, true, seed_value)
+		2:
+			if bank < 0.11:
+				return _cobbles(p, 8, 8, 0.09, seed_value)
+			return _course(p, 3, 4, false, seed_value)
+		3:
+			if bank < 0.075:
+				return 3 if joint else 6
+			if bank < 0.102:
+				return 3
+			return _course(p, 3, 6, true, seed_value)
+		4:
+			if bank < 0.082:
+				return 3 if joint else 5
+			return _course(p, 4, 4, false, seed_value)
+		5:
+			return _basket(p, 4, seed_value)
+		6:
+			if bank < 0.09:
+				return 3 if joint else 6
+			if bank < 0.12:
+				return 3
+			return _course(p, 4, 8, true, seed_value)
+		7:
+			if bank < 0.079:
+				return 3 if joint else 6
+			if d < 0.11:
+				return 4 if joint else 6
+			if d < 0.143:
+				return 3
+			return _basket(p, 4, seed_value)
+		8:
+			if bank < 0.124:
+				return _cobbles(p, 8, 8, 0.13, seed_value)
+			return _cobbles(p, 3, 4, 0.13, seed_value)
+		9:
+			return _cobbles(p, 4, 6, 0.25, seed_value)
+		10:
+			if bank < 0.066:
+				return 5 if joint else 4
+			# Diagonally set stone squares.
+			return _course(Vector2(p.x + p.y, p.x - p.y + 1), 3, 3, false, seed_value)
+		_:
+			if bank < 0.069:
+				return 3 if joint else 6
+			if bank < 0.103:
+				return 3
+			return _course(p, 5, 4, true, seed_value)
+
+
 ## kind 0 = packed-earth path, 1 = stone-paved road. mask marks connected neighbours.
 func road(kind: int, mask: int, sd: int) -> Image:
 	var img := _blank()
-	var ramp: PackedColorArray = pal["road_ramps"][kind]
+	var nation := str(pal.get("nation", "korea"))
+	var style := (4 if nation == "china" else (8 if nation == "japan" else 0)) + clampi(int(pal.get("era", 0)), 0, 3)
+	var profile: Array = ROAD_STYLES[style]
+	var half := float(profile[kind])
+	var ramp := Mat.ramp_from(Color.html(profile[2 + kind]))
+	# The caller offsets the seed by the mask. Remove that offset so the same
+	# stone course continues through straights, bends and junctions.
+	var sd0 := sd - mask + style * 73
+	var centre := Vector2(0.5, 0.5)
 	var ends: Array[Vector2] = []
 	if mask & 1:
 		ends.append(Vector2(0.5, -0.02))
@@ -211,42 +442,34 @@ func road(kind: int, mask: int, sd: int) -> Image:
 		ends.append(Vector2(0.5, 1.02))
 	if mask & 8:
 		ends.append(Vector2(-0.02, 0.5))
-	var centre := Vector2(0.5, 0.5)
-	var half := 0.3 if kind == 0 else 0.34
 	for py in TH:
 		for px in TW:
 			if not inside(px, py):
 				continue
 			var t := uv(px, py)
 			var d := t.distance_to(centre)
+			var along := t.x
 			for e in ends:
-				d = minf(d, _seg_dist(t, centre, e))
-			var rag := (Mat.vnoise(px * 0.35, py * 0.5, sd) - 0.5) * (0.1 if kind == 0 else 0.03)
-			var lim := half + rag
-			if d > lim:
+				var arm := _seg_dist(t, centre, e)
+				if arm < d:
+					d = arm
+					along = t.x if e.y == 0.5 else t.y
+			if d > half + 0.04:
 				continue
-			var idx := 5
-			var n := Mat.vnoise(px * 0.2 + sd, py * 0.4, sd + 1)
+			var grain := Mat.hash2(px, py, sd0)
+			var wear := _road_noise(t, 6, sd0)
+			# Taper erosion to zero in the last few pixels of a connecting arm.
+			var fade := smoothstep(0.025, 0.16, edge_dist(t, mask))
+			var rag := (wear - 0.5) * (0.072 if kind == 0 else 0.016) * fade
+			var bank := half + rag - d
+			if bank < 0.0:
+				continue
+			var idx: int
 			if kind == 0:
-				if n > 0.62:
-					idx = 6
-				elif n < 0.3:
-					idx = 4
-				if d > lim - 0.06:
-					idx -= 2
-				if Mat.hash2(px, py, sd + 2) > 0.965:
-					idx -= 2
+				var tracks := mask == 5 or mask == 10 or t.distance_to(centre) > 0.24
+				idx = _earth(style, d, bank, along, grain, wear, tracks)
 			else:
-				# Stone slabs laid along both tile axes.
-				var gu := int(floor(t.x * 5.0 + 0.001))
-				var gv := int(floor(t.y * 5.0 + 0.001))
-				var fu := t.x * 5.0 - gu
-				var fv := t.y * 5.0 - gv
-				idx = 4 + int(Mat.hash2(gu, gv, sd + 6) * 2.6)
-				if fu < 0.13 or fv < 0.13:
-					idx = 2
-				if d > lim - 0.045:
-					idx = 2
+				idx = _paving(style, t, d, bank, along, sd0)
 			img.set_pixel(px, py, ramp[clampi(idx, 0, Mat.RAMP_N - 1)])
 	return img
 

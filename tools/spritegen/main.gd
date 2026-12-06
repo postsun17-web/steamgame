@@ -5,10 +5,11 @@ extends SceneTree
 ##                                                                              sprites whose name
 ##                                                                              starts with "house"
 ##   ... -- style=japan_edo            one style only (combine with a name filter if wanted)
+##   ... -- streets                   walker and road sheets only
 ##   ... -- ui                         interface skins and icons only
 ## A full build writes, to res://assets/generated/: objects_<style>.png/.json and
-## preview_<style>.png for each of the twelve styles, walkers_<nation>.png and
-## ui_<nation>.png for each nation, and the shared terrain, road and nature atlases.
+## preview_<style>.png for each of the twelve styles, walkers_<style>.png and roads_<style>.png,
+## ui_<nation>.png for each nation, and the shared terrain and nature atlases.
 ## Every run also writes a contact sheet to res://.shots/sprites_<style>.png.
 
 const OUT_DIR := "res://assets/generated/"
@@ -40,9 +41,14 @@ func _init() -> void:
 			return
 		ids = [only]
 	var total := 0
-	var walkers_done := {}
+
 	for id in ids:
 		var style := SpriteStyle.get_style(id)
+		if filter == "streets":
+			if not _write_streets(style):
+				quit(1)
+				return
+			continue
 		var shared := id == SpriteStyle.IDS[0]
 		var sprites := _build_objects(style, filter, shared or filter != "")
 		if filter == "" and (sprites.is_empty() or not _complete(sprites, shared)):
@@ -58,15 +64,15 @@ func _init() -> void:
 		if shared:
 			_write_nature(sprites)
 			_write_terrain(style)
-			_write_roads(style)
-		var nation: String = style["nation"]
-		if not walkers_done.has(nation):
-			walkers_done[nation] = true
-			var wk := WalkerGen.new(style)
-			wk.write(OUT_DIR + "walkers_%s.png" % nation, SHOT_DIR + "walkers_%s.png" % nation)
+		if not _write_streets(style):
+			quit(1)
+			return
 	if filter == "" and only == "":
 		_write_ui(SpriteStyle.get_style("korea_silla"))
-	print("spritegen: %d sprites, %d style(s) in %.1fs" % [total, ids.size(), (Time.get_ticks_msec() - t0) / 1000.0])
+	if filter == "streets":
+		print("Generated %d street and walker sheets" % (2*ids.size()))
+	else:
+		print("spritegen: %d sprites, %d style(s) in %.1fs" % [total, ids.size(), (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(0)
 
 
@@ -188,7 +194,9 @@ func _write_terrain(style: Dictionary) -> void:
 	print("  terrain.png %dx%d" % [atlas.get_width(), atlas.get_height()])
 
 
-func _write_roads(style: Dictionary) -> void:
+func _write_streets(style: Dictionary) -> bool:
+	var id := str(style.id)
+	var walkers := WalkerGen.new(style).render_sheet(SHOT_DIR + "walkers_%s.png" % id)
 	var tg := TileGen.new(style)
 	var L := AtlasLayout
 	var atlas := Image.create(L.ROAD_COLS * L.TILE_W, L.ROAD_ROWS * L.TILE_H, false, Image.FORMAT_RGBA8)
@@ -196,8 +204,28 @@ func _write_roads(style: Dictionary) -> void:
 	for kind in L.ROAD_KINDS:
 		for mask in 16:
 			_put_cell(atlas, tg.road(kind, mask, 40 + kind * 16 + mask), L.road_cell(kind, mask))
-	atlas.save_png(OUT_DIR + "roads.png")
-	print("  roads.png %dx%d" % [atlas.get_width(), atlas.get_height()])
+	return _save_sheet(walkers,"walkers_"+id) and _save_sheet(atlas,"roads_"+id)
+
+
+## Validate the encoded bytes on disk before replacing the last working sheet.
+func _save_sheet(image: Image, name: String) -> bool:
+	var dst := ProjectSettings.globalize_path(OUT_DIR+name+".png")
+	var temp := dst+".tmp"
+	var bytes := image.save_png_to_buffer()
+	var file := FileAccess.open(temp,FileAccess.WRITE)
+	if file == null or bytes.is_empty():
+		push_error("Cannot write "+temp)
+		return false
+	file.store_buffer(bytes)
+	file.close()
+	if FileAccess.get_file_as_bytes(temp) != bytes:
+		push_error("Incomplete PNG write for "+name)
+		return false
+	if DirAccess.rename_absolute(temp,dst) != OK:
+		push_error("Could not replace "+dst)
+		return false
+	print("  %s.png %dx%d" % [name,image.get_width(),image.get_height()])
+	return true
 
 
 func _write_ui(style: Dictionary) -> void:

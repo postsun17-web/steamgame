@@ -1003,24 +1003,55 @@ static func _bridge(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _boat(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	Kit.boat(c, st, 16, 16, 19.0 + int(st.era)*2, 4.0 if st.nation=="korea" else (5.5 if st.nation=="china" else 3.0), v == 0, false)
+	var era := int(st.era)
+	var widths := [3.8, 4.0, 4.5, 4.8]
 	if st.nation == "china":
-		_strip(c,v,10,12,2,17,20,6,st.wood,st.deck)
+		widths = [4.7, 5.0, 5.5, 5.1]
 	elif st.nation == "japan":
-		_strip(c,v,9,11,3,10,22,4,st.wood_dark,st.wood)
+		widths = [3.1, 2.8, 3.3, 3.7]
+	Kit.boat(c, st, 16, 16, 19.0 + era * 2, widths[era], v == 0, false, 0, true)
 	c.occluders.clear()
 
 
 static func _ship(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	Kit.boat(c, st, 16, 16, 36.0+int(st.era)*3, 7.5, v == 0, true)
+	var era := int(st.era)
+	var length := 36.0 + era * 3
+	var beam := 7.5
+	if st.nation == "japan":
+		beam = 5.4 + 0.55 * era
+	elif st.nation == "china":
+		beam = 7.0 + 0.45 * era
+	Kit.boat(c, st, 16, 16, length, beam, v == 0, true, 0, true)
+	var stern := 16.0 - length * 0.37
+	var rail := beam * 0.74
 	if st.nation == "china":
-		_strip(c,v,1,10,2,10,22,9,st.red,st.deck)
-		_strip(c,v,0,9,9,11,23,11,st.tile,st.tile)
+		# High aft cabin with a projecting canopy and timber window frames.
+		var top := 8 + era * 2
+		var front := stern + 8 + era
+		_strip(c, v, stern, 16-rail, 4, front, 16+rail, top, st.red, st.deck)
+		for i in 3:
+			var x := stern + 1 + i * 2.5
+			_strip(c, v, x, 16+rail, top-3, x+1.6, 16+rail+0.4, top-1, st.wood_dark, st.wood_light)
+		_strip(c, v, stern-1, 15-rail, top, front+1, 17+rail, top+1.5, st.wood_dark, st.tile)
+		if era == 2:
+			_strip(c, v, stern+1, 17-rail, top+1.5, front-1, 15+rail, top+3.5, st.red, st.tile)
 	elif st.nation == "japan":
-		_strip(c,v,23,10,2,30,22,7,st.wood_dark,st.deck)
+		# Raised planked stern, low cargo hatch and a long swept bow.
+		_strip(c, v, stern, 16-rail, 4, stern+8, 16+rail, 6+era, st.wood_dark, st.deck)
+		for k in 2 + era:
+			_strip(c, v, 18+k*1.6, 16-rail, 4, 19+k*1.6, 16+rail, 5.8, st.wood_dark, st.wood_light)
+		if era >= 2:
+			_strip(c, v, stern-1, 15-rail, 6+era, stern+9, 17+rail, 7+era, st.wood, st.cloth_b)
 	else:
-		_strip(c,v,3,11,2,12,21,5,st.wood,st.deck)
-	Kit.crate(c, st, 14 + (6 if v == 0 else 0), 14 + (0 if v == 0 else 6), 3.5, 1.2)
+		# Cargo platforms and bundled wares on the broad ferry deck.
+		_strip(c, v, stern, 16-rail, 3, stern+9, 16+rail, 6, st.wood, st.deck)
+		for i in era + 1:
+			var a := stern + 2 + (i % 2) * 4
+			var b := 14.0 + (i / 2) * 4
+			c.ellipsoid(Vector3(a, b, 7.3) if v == 0 else Vector3(b, a, 7.3), Vector3(2.2,2.2,1.8), st.sack)
+		if era == 3:
+			_strip(c, v, 23, 12, 4, 31, 20, 7.6, st.wood_dark, st.deck)
+	Kit.crate(c, st, 14 + (6 if v == 0 else 0), 14 + (0 if v == 0 else 6), 3.5, 3.5)
 	c.occluders.clear()
 
 

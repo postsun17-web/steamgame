@@ -3,7 +3,7 @@ extends Node
 ## them. Everything here is plain PNG + JSON, so an artist can repaint the files without
 ## touching code.
 ##
-## Buildings come in one atlas per style (nation x era), people in one sheet per nation
+## Buildings, walkers and roads each have an atlas per style (nation x era)
 ## and the interface frames in one skin per nation; use_style() / use_skin() switch them.
 
 const DIR := "res://assets/generated/"
@@ -58,7 +58,6 @@ var _preview_cache: Dictionary = {}
 
 func _ready() -> void:
 	terrain_tex = _tex("terrain.png")
-	roads_tex = _tex("roads.png")
 	nature_tex = _tex("nature.png")
 	cursors_tex = _tex("cursors.png")
 	icons_tex = _tex("icons.png")
@@ -67,15 +66,13 @@ func _ready() -> void:
 	icon_meta = ui.get("icons", {})
 	use_skin("korea")
 	use_style(DEFAULT_STYLE)
-	if terrain_tex != null and roads_tex != null:
-		_build_ground_tiles()
 	if nature_tex != null:
 		_build_nature_tiles()
 	if cursors_tex != null:
 		_build_mark_tiles()
 
 
-## Switches the building atlas and the people sheet to one of the twelve styles.
+## Game creates its map layers after this switch, so each city owns the correct tileset.
 func use_style(id: String) -> void:
 	if id == style_id:
 		return
@@ -87,7 +84,10 @@ func use_style(id: String) -> void:
 	objects_tex = _tex("objects_%s.png" % id)
 	sprites = _json("objects_%s.json" % id).get("sprites", {})
 	objects_img = objects_tex.get_image() if objects_tex != null else null
-	walkers_tex = _tex("walkers_%s.png" % id.get_slice("_", 0))
+	walkers_tex = _tex("walkers_%s.png" % id)
+	roads_tex = _tex("roads_%s.png" % id)
+	if terrain_tex != null and roads_tex != null:
+		_build_ground_tiles()
 	_sprite_cache.clear()
 	_icon_cache.clear()
 
@@ -111,7 +111,9 @@ func preview(style: String) -> Texture2D:
 func _tex(file: String) -> Texture2D:
 	var path := DIR + file
 	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
+		var imported := load(path) as Texture2D
+		if imported != null:
+			return imported
 	# Not imported yet (fresh checkout): read the PNG directly.
 	if FileAccess.file_exists(path):
 		var img := Image.load_from_file(ProjectSettings.globalize_path(path))

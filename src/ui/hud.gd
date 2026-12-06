@@ -810,7 +810,7 @@ func _fill_walker(wk: Walker) -> void:
 	var title: String = who["name"]
 	if wk.count > 1:
 		title = Lang.t("info.group", [title, wk.count - 1])
-	_head(title, Assets.walker_icon(wk.role))
+	_head(title, Assets.walker_icon(AtlasLayout.outfit_row(wk.role,wk.seed)))
 	_line(Lang.t("info.age_job", [str(who["age"]), "role." + Roles.id_of(wk.role)]))
 	var home: Building = w.buildings.get(wk.home)
 	var dest: Building = w.buildings.get(wk.dest)

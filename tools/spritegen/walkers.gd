@@ -23,7 +23,7 @@ func _init(style: Dictionary) -> void:
 	st = style
 
 
-## Look of each role for the Unified Silla setting. Keys: top, bottom, skirt, hat, item,
+## Base look of each role. Keys: top, bottom, skirt, hat, item,
 ## sash, hair, skin, small.
 func looks() -> Array[Dictionary]:
 	var a: Array[Dictionary] = []
@@ -57,7 +57,69 @@ func looks() -> Array[Dictionary]:
 		var over: Dictionary = NATION_LOOKS[nation]
 		for role: int in over:
 			(a[role] as Dictionary).merge(over[role], true)
+	for role: int in CIVILIANS:
+		_dress(a[role], role, nation, int(st.get("era", 0)))
 	return a
+
+
+const CIVILIANS := [
+	Roles.CITIZEN, Roles.WOMAN, Roles.FARMER, Roles.FISHER, Roles.VENDOR,
+	Roles.PORTER, Roles.WORKER, Roles.PHYSICIAN, Roles.TEACHER, Roles.MONK,
+	Roles.FIREMAN, Roles.FOREIGNER, Roles.MIGRANT, Roles.WATER,
+	Roles.OFFICIAL, Roles.CHILD, Roles.PERFORMER,
+]
+
+## Local cloth, contrasting trim, everyday headwear and the scholar's cap.
+## Entries follow SettingDB's four periods within each country.
+const WARDROBE := {
+	"korea": [
+		["#f1dab0", "#ac4934", "knot", "folds"],
+		["#a6c7b0", "#27695f", "wrap", "square"],
+		["#e2e7d5", "#3d6284", "knot", "gat"],
+		["#fbf1d6", "#795278", "gat", "gat"],
+	],
+	"china": [
+		["#d98353", "#773b44", "folds", "folds"],
+		["#93b8af", "#385763", "wrap", "square"],
+		["#6594ab", "#a3342c", "dome", "square"],
+		["#425887", "#d8a34a", "button", "button"],
+	],
+	"japan": [
+		["#b2accc", "#7f445f", "eboshi", "eboshi"],
+		["#85999e", "#825236", "folded", "eboshi"],
+		["#659888", "#433650", "wrap", "folded"],
+		["#426d92", "#d1a559", "mage", "mage"],
+	],
+}
+
+
+func _dress(r: Dictionary, role: int, nation: String, era: int) -> void:
+	var dye: Array = WARDROBE[nation][era]
+	r["civil"] = role
+	r["trim"] = dye[1]
+	# Keep the occupation readable at native scale, even with a seasonal palette.
+	var tint := Color(str(dye[0]))
+	r["top"] = "#" + Color(str(r.top)).lerp(tint, 0.18).to_html(false)
+	r["bottom"] = "#" + Color(str(r.bottom)).lerp(tint, 0.12).to_html(false)
+	match role:
+		Roles.CITIZEN:
+			r["top"] = dye[0]
+			r["hat"] = dye[2]
+			r["skirt"] = nation == "china" or (nation == "japan" and era >= 2)
+		Roles.PHYSICIAN, Roles.TEACHER:
+			r["hat"] = dye[3]
+		Roles.WOMAN:
+			r["hat"] = "updo"
+			r["sash"] = dye[1]
+		Roles.OFFICIAL:
+			if nation == "japan":
+				r["hat"] = "eboshi" if era < 2 else "folded"
+			elif nation == "china" and era == 3:
+				r["hat"] = "court_dome"
+			else:
+				r["hat"] = "court"
+		Roles.CHILD:
+			r["hat"] = "locks"
 
 
 ## What differs from the Korean look, per nation: mostly the cut and colour of clothes.
@@ -107,9 +169,26 @@ const NATION_LOOKS := {
 }
 
 
-func write(path: String, preview_path: String) -> void:
+func render_sheet(preview_path: String) -> Image:
 	var L := AtlasLayout
 	var roles := looks()
+	# Household dye choices preserve a role's tools and the period cut.
+	var dyes: Array = WARDROBE[str(st.nation)][int(st.era)]
+	for variant in [1,2]:
+		for role: int in L.EVERYDAY:
+			var r: Dictionary = roles[role].duplicate()
+			var dye := Color(str(dyes[variant-1]))
+			var contrast := Color(str(dyes[2-variant]))
+			r.top = "#" + Color(str(r.top)).lerp(dye if variant==2 else Color("#dac396"),0.52).to_html(false)
+			r.bottom = "#" + Color(str(r.bottom)).lerp(contrast,0.53 if variant==1 else 0.36).to_html(false)
+			r.trim = dyes[0] if variant==2 else dyes[1]
+			if role in [Roles.FARMER,Roles.FISHER,Roles.WORKER,Roles.PORTER] and variant==2:
+				r.hat = "band" if role==Roles.FARMER else "straw"
+				r.band = dyes[1]
+			if role == Roles.CITIZEN and variant == 1:
+				r.hat = "band"
+				r.band = dyes[1]
+			roles.append(r)
 	var sheet := Image.create(W * L.WALKER_DIRS * L.WALKER_FRAMES, H * roles.size(), false, Image.FORMAT_RGBA8)
 	sheet.fill(Color(0, 0, 0, 0))
 	for r in roles.size():
@@ -124,13 +203,12 @@ func write(path: String, preview_path: String) -> void:
 			for d in 4:
 				var cell := L.walker_cell(r, d, fr)
 				sheet.blit_rect(imgs[d], Rect2i(0, 0, W, H), Vector2i(cell.x * W, cell.y * H))
-	sheet.save_png(path)
 	var pv := Image.create(sheet.get_width(), sheet.get_height(), false, Image.FORMAT_RGBA8)
 	pv.fill((st["grass_ramps"][1] as PackedColorArray)[5])
 	pv.blend_rect(sheet, Rect2i(0, 0, sheet.get_width(), sheet.get_height()), Vector2i.ZERO)
 	pv.resize(pv.get_width() * 4, pv.get_height() * 4, Image.INTERPOLATE_NEAREST)
 	pv.save_png(preview_path)
-	print("  %s %dx%d" % [path.get_file(), sheet.get_width(), sheet.get_height()])
+	return sheet
 
 
 func _p(x: int, y: int, c: Color) -> void:
@@ -206,6 +284,8 @@ func figure(back: bool, frame: int, r: Dictionary) -> Image:
 		_p(9, ty0 + 2, top.darkened(0.25))
 	if r.has("sash"):
 		_r(7, ty1, 12, ty1, Color(r["sash"] as String), true)
+	if r.has("civil"):
+		_cloth(r, back, ty0, swing, top, bot)
 
 	# Head.
 	var hy := 5 + bob + sh
@@ -226,10 +306,265 @@ func figure(back: bool, frame: int, r: Dictionary) -> Image:
 		_p(11, hy + 1, skin.darkened(0.1))
 		_p(11, hy + 3, skin.darkened(0.14))
 
-	_hat(hat, hy, back, r)
+	if not r.has("civil") or not _civil_hat(hat, hy, back, r):
+		_hat(hat, hy, back, r)
 	_item(item, back, bob + sh, frame)
 	_outline()
 	return img
+
+
+## Work sleeves end at the wrist. Formal sleeves hang below the hands.
+## Vertical folds meet the moving jacket at the waist but end above the shoes.
+func _cloth(r: Dictionary, back: bool, y: int, swing: int, top: Color, bot: Color) -> void:
+	var nation := str(st.get("nation", "korea"))
+	var era := int(st.get("era", 0))
+	var role := int(r.civil)
+	var trim := Color(str(r.get("sash", r.trim)))
+	var pearl := Color("#fff2d4")
+	var formal := role in [Roles.OFFICIAL, Roles.TEACHER, Roles.PHYSICIAN, Roles.PERFORMER]
+	var full := role in [Roles.WOMAN, Roles.VENDOR, Roles.WATER]
+	var child := role == Roles.CHILD
+	var belt := y + 5
+	var hem := 21 if r.get("skirt", false) else 19
+	var cuff := 3
+	if nation == "korea":
+		belt -= (1 + era / 2) if full else 0
+		cuff = 4 if era == 0 or era == 2 else 3
+		# Full chima and the narrower, higher jacket of the later periods.
+		if full:
+			_r(7, belt + 1, 12, 18, bot)
+			_r(6, 18 - era / 2, 13, 20, bot)
+			_r(5, 20, 14, 21, bot)
+			_r(5, 21, 14, 21, bot.darkened(0.23), true)
+			_r(8, belt + 2, 8, 20, bot.lightened(0.2), true)
+			_r(11, belt + 1, 11, 20, bot.darkened(0.2), true)
+		elif not child and not formal:
+			_r(7, 18, 8, 20, bot.lightened(0.08))
+			_r(11, 18, 12, 20, bot.darkened(0.12))
+		if not back:
+			_p(8, y, pearl)
+			_p(9, y + 1, pearl)
+			_p(10, y + 2, pearl)
+			_p(11, y, pearl.darkened(0.13))
+			_p(10, y + 1, pearl.darkened(0.13))
+			if full or formal:
+				_r(11, y + 2, 11, y + 4, trim, true)
+				_p(12, y + 3, trim.lightened(0.26))
+		if era == 0:
+			_r(7, hem - 1, 12, hem - 1, trim.darkened(0.05), true)
+		elif era == 1:
+			_r(7, belt + 1, 7, hem - 1, trim.darkened(0.1), true)
+		elif era == 2:
+			_p(7, y, trim)
+			_p(12, y, trim)
+		else:
+			_r(8, y, 11, y, pearl, true)
+	elif nation == "china":
+		# High-waisted early skirts, a long open outer robe, a pleated hem,
+		# and the later side fastening all read from the back as well.
+		match era:
+			0:
+				belt -= 2 if full else 1
+				_r(7, belt + 1, 12, belt + 2, bot)
+				_r(6, hem - 1, 13, hem, bot)
+				_r(6, hem, 13, hem, trim, true)
+			1:
+				for x: int in [7, 12]:
+					_r(x, y + 1, x, hem - 1, top.lightened(0.18) if x == 7 else top.darkened(0.2), true)
+				_r(8, y + 1, 8, belt - 1, pearl, true)
+			2:
+				for x: int in [7, 9, 12]:
+					_r(x, belt + 1, x, hem - 1, bot.darkened(0.24), true)
+				_r(6, hem, 13, hem, bot.lightened(0.18), true)
+				cuff = 4
+			3:
+				_r(7, y, 12, y, trim, true)
+				_r(11, y + 1, 11, hem - 1, top.darkened(0.32), true)
+				for k in 3:
+					_p(11, y + 1 + k * 2, pearl)
+				cuff = 2
+		if era < 3 and not back:
+			for k in 3:
+				_p(8 + k, y + k, pearl)
+			_p(11, y, pearl)
+		if era == 3 and back and role in [Roles.CITIZEN, Roles.PHYSICIAN, Roles.TEACHER, Roles.OFFICIAL]:
+			_r(9, y - 2, 9, y + 4, HAIR, true)
+			_p(10, y + 5, HAIR)
+	else:
+		# Layered hems give way to tied sleeves and broad obi.
+		cuff = 5 - era
+		if era == 0:
+			_r(6, hem - 1, 13, hem, trim)
+			_r(6, hem - 1, 13, hem - 1, pearl, true)
+		elif era == 1:
+			for x: int in [7, 12]:
+				_r(x, y, x, y + 3, pearl.darkened(0.14), true)
+		elif era == 2:
+			_r(7, belt + 1, 7, hem, top, true)
+			_r(12, belt + 1, 12, hem, top.darkened(0.24), true)
+		else:
+			_r(7, belt - 1, 12, belt, trim)
+			if back and full:
+				_r(6, belt - 2, 13, belt, trim)
+				_r(9, belt - 2, 10, belt + 1, trim.darkened(0.25), true)
+			if not child:
+				for x: int in [8, 11]:
+					_r(x, belt + 1, x, hem - 1, bot.lightened(0.19), true)
+		if not back:
+			for k in 4:
+				_p(8 + k, y + k, pearl)
+			_p(11, y, pearl)
+			_p(10, y + 1, pearl.darkened(0.17))
+		elif role == Roles.FIREMAN or (era == 3 and not full):
+			_r(9, y + 1, 10, y + 2, pearl, true)
+	_r(7, belt, 12, belt, trim, true)
+	if role == Roles.MONK:
+		for k in 6:
+			_p(7 + k, y + k, trim)
+			_p(7 + k, y + k + 1, trim.lightened(0.16))
+	if role == Roles.OFFICIAL and era >= 2 and nation != "japan":
+		_r(8, y + 1, 11, y + 3, trim)
+		_r(9, y + 2, 10, y + 2, top.darkened(0.45), true)
+	for side in 2:
+		var x := 6 if side == 0 else 13
+		var out := 5 if side == 0 else 14
+		var end := y + cuff + (swing if side == 0 else -swing)
+		var shade := top.lightened(0.14) if side == 0 else top.darkened(0.19)
+		if formal or full or (nation == "japan" and era == 0):
+			_r(out, y + 2, out, end + 1, shade, true)
+			_p(out, end + 1, trim)
+		_p(x, mini(end, y + 4 + (swing if side == 0 else -swing)), pearl if era % 2 else trim)
+
+
+## The highest crown starts at y - 3, leaving one pixel for the outline on a high step.
+func _civil_hat(hat: String, y: int, back: bool, r: Dictionary) -> bool:
+	var nation := str(st.get("nation", "korea"))
+	var era := int(st.get("era", 0))
+	var trim := Color(str(r.trim))
+	var ink := Color("#272436")
+	var sheen := Color("#524e60")
+	var pin := Color("#f1bd59")
+	match hat:
+		"knot":
+			_r(8, y - 1, 11, y, HAIR)
+			_r(9, y - 2, 10, y - 2, HAIR)
+			_r(8, y, 11, y, trim, true)
+		"wrap":
+			_r(7, y - 1, 12, y, ink)
+			_r(8, y - 2, 10, y - 2, sheen, true)
+			_r(7, y + 1, 7, y + 3, ink, true)
+			_p(6, y + 3, sheen)
+		"folds":
+			_r(7, y - 1, 12, y, ink)
+			_r(8, y - 2, 11, y - 2, ink)
+			_p(8, y - 3, sheen)
+			_p(11, y - 3, ink)
+			_r(6, y + 1, 7, y + 1, sheen, true)
+		"square":
+			_r(7, y - 3, 12, y, ink)
+			_r(8, y - 3, 11, y - 3, sheen, true)
+			_r(7, y, 12, y, trim.darkened(0.35), true)
+		"gat":
+			_r(8, y - 3, 11, y - 1, ink)
+			_r(7, y - 1, 12, y - 1, ink)
+			_r(4, y, 15, y, ink, true)
+			_r(5, y - 1, 7, y - 1, sheen, true)
+			_r(12, y - 1, 14, y - 1, ink, true)
+			_p(7, y + 1, sheen)
+			_p(12, y + 1, ink)
+		"dome", "button", "court_dome":
+			var court := hat == "court_dome"
+			_r(7, y - 1, 12, y, ink)
+			_r(8, y - 2, 11, y - 2, trim if court else sheen)
+			if hat != "dome":
+				_r(9, y - 3, 10, y - 3, pin if court else Color("#c3422a"), true)
+			if court:
+				_r(6, y - 1, 13, y - 1, Color("#ba3833"))
+				_r(5, y, 14, y, ink)
+			else:
+				_p(10, y, trim)
+		"eboshi", "folded":
+			_r(8, y - 2, 11, y, ink)
+			_r(7, y - 3, 9, y - 3, sheen, true)
+			_p(7, y - 2, ink)
+			if hat == "folded":
+				_r(6, y - 1, 8, y - 1, sheen, true)
+				_p(6, y, ink)
+			else:
+				_p(10, y - 3, ink)
+				_p(7, y + 1, Color("#d0c7bc"))
+		"mage":
+			_r(7, y, 8, y + 2, HAIR)
+			_r(8, y - 1, 11, y - 1, HAIR)
+			_r(7, y - 2, 9, y - 2, HAIR)
+			_p(9, y, SKIN.darkened(0.06))
+			_p(10, y, SKIN.darkened(0.05))
+		"court":
+			_r(8, y - 3, 11, y, ink)
+			_r(7, y - 1, 12, y, ink)
+			var reach := 4 if nation == "china" and era == 1 else 2
+			for i in reach:
+				var rise := 1 if nation == "korea" and era >= 2 else 0
+				_p(6 - i, y - 1 - rise * i, sheen)
+				_p(13 + i, y - 1 - rise * i, ink)
+			_p(10, y - 1, pin)
+		"updo":
+			_r(7, y - 1, 12, y, HAIR)
+			_r(7, y, 7, y + 3, HAIR, true)
+			if nation == "china":
+				var width := 2 if era == 3 else 0
+				_r(8 - width, y - 3, 11 + width, y - 2, HAIR)
+				_p(7 - width, y - 2, trim)
+				_p(8 - width, y - 2, pin)
+			elif nation == "japan":
+				if era < 2:
+					_r(6, y, 7, y + 7, HAIR)
+					if back:
+						_r(8, y + 2, 11, y + 8, HAIR)
+				else:
+					_r(6, y - 2, 10, y - 1, HAIR)
+					_r(5, y - 2, 8, y - 2, pin, true)
+					_p(9, y - 3, HAIR)
+			else:
+				var bun := y + 2 if era >= 2 else y - 2
+				_r(6, bun, 8, bun + 1, HAIR)
+				_p(5, bun, pin)
+				_p(6, bun, trim)
+		"locks":
+			for x: int in [7, 11]:
+				_r(x, y - 2, x + 1, y - 1, HAIR)
+				_p(x, y, trim)
+			if nation == "korea":
+				_r(7, y + 2, 7, y + 5, HAIR, true)
+				_p(7, y + 5, trim)
+		"straw":
+			var brim := 5 if nation == "japan" else (4 if nation == "china" else 6)
+			var crown := 3 if nation == "china" or era < 2 else 2
+			for k in crown:
+				var half := 1 + k + (1 if nation == "japan" else 0)
+				_r(10 - half, y - crown + k, 9 + half, y - crown + k, STRAW.darkened(k * 0.07))
+			_r(brim, y, 19 - brim, y, STRAW.darkened(0.28))
+			_r(brim + 1, y - 1, 10, y - 1, STRAW.lightened(0.12), true)
+			if nation == "japan":
+				_p(brim, y + 1, STRAW)
+				_p(19 - brim, y + 1, STRAW.darkened(0.3))
+		"band":
+			var band := Color(str(r.get("band", "#ece5d4")))
+			_r(7, y, 12, y, band)
+			_r(8, y - 1, 11, y - 1, HAIR)
+			var tail := 2 + era % 2
+			if nation == "japan":
+				_r(6, y, 7, y + tail, band.darkened(0.12))
+				_p(5, y + tail, band)
+			elif nation == "china":
+				_r(8, y - 2, 10, y - 2, band)
+				_r(7, y - 1, 12, y - 1, band.darkened(0.16))
+			else:
+				_r(9, y - 2, 10, y - 2, HAIR)
+				_p(7, y + 1, band)
+		_:
+			return false
+	return true
 
 
 func _hat(hat: String, hy: int, back: bool, r: Dictionary) -> void:
