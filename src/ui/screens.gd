@@ -932,6 +932,60 @@ static func menu(title: String, actions: Array) -> Dialog:
 # Decisions (events, omens, matters of the officials)
 # =======================================================================================
 
+## Only information already in the letter influences the opening expression.
+## In particular, a favourable or adverse random outcome must not be telegraphed.
+static func _letter_expression(w: World) -> String:
+	match str(w.decision.get("kind", "")):
+		"disaster": return "alert"
+		"officer": return "worried"
+		"court": return "resolved"
+		"legacy": return "pleased" if w.legacy.get("story", {}).get("kept", false) else "worried"
+		"report":
+			match str(w.decision.get("title", "")):
+				"report.won": return "pleased"
+				"report.lost": return "worried"
+		"event":
+			match str(w.decision.get("id", "")):
+				"storm_at_sea", "typhoon", "dike_breaks", "workshop_fire", "road_bandits", "fever_outbreak", "strange_sails", "raider_warning":
+					return "alert"
+				"locust_swarm", "drought", "harsh_winter", "dike_cracks", "lost_merchant", "grain_hoarders", "foul_well", "refugees", "ship_overdue", "garrison_grumbles":
+					return "worried"
+				"bumper_harvest", "great_shoal", "mild_winter", "merchant_returns", "bell_ceremony", "scholar_returns", "refugees_gratitude", "storehouse_surplus", "court_reward", "wedding_feast":
+					return "pleased"
+				"court_inspector", "court_levy", "court_commission", "court_collects", "boundary_quarrel", "dishonest_clerk", "false_measures":
+					return "resolved"
+	return "neutral"
+
+
+## Read the actual ruling and the same effects shown on the reply. A dismissal
+## is distressing for the sitter even if the city recovers money.
+static func _reply_expression(key: String, fx: Dictionary, lines: Array) -> String:
+	match key:
+		"off.embezzle.c0.o", "off.embezzle.c1.o", "dis.wait.o", "court.decline.o": return "worried"
+		"off.embezzle.c2.o": return "pleased"
+		"court.accept.o": return "resolved"
+	if key.begins_with("dis."):
+		return "resolved"
+	if fx.get("flag", "") == "dike_weak" or int(fx.get("pop", 0)) < 0:
+		return "worried"
+	var gain := false
+	var loss := false
+	for line: Array in lines:
+		if line[0] in ["fx.raid", "fx.burn"]:
+			return "alert"
+		if bool(line[2]):
+			gain = true
+		else:
+			loss = true
+	if gain and loss:
+		return "resolved"
+	if loss:
+		return "worried"
+	if gain:
+		return "pleased"
+	return "resolved" if fx.has("flag") else "neutral"
+
+
 ## Keep the same face on the reply even if a ruling dismisses the official.
 ## A town without an appointed reader uses a stable clerk, never the simulation RNG.
 static func _reader(w: World) -> Dictionary:
@@ -940,8 +994,9 @@ static func _reader(w: World) -> Dictionary:
 	var nation := SettingDB.nation_of(w.setting_id)
 	var seed_value := int(person.get("seed", w.map_seed))
 	var who := Lang.t("atelier.clerk") if person.is_empty() else OfficerSys.name_of(person, Lang.locale, nation)
-	var texture := Portrait.sitter(person,w.setting_id,seed_value,100)
-	return {"portrait":texture, "name":who}
+	var expression := _letter_expression(w)
+	var texture := Portrait.sitter(person, w.setting_id, seed_value, 100, expression)
+	return {"portrait":texture, "name":who, "person":person.duplicate(), "seed":seed_value, "expression":expression}
 
 
 static func _letter(w: World, message: String, reader: Dictionary) -> Control:
@@ -951,6 +1006,7 @@ static func _letter(w: World, message: String, reader: Dictionary) -> Control:
 	sheet.add_child(row)
 	var portrait := UI.icon_rect(reader.portrait, Vector2(100,120))
 	portrait.name = "ReaderPortrait"
+	portrait.set_meta("expression", reader.expression)
 	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(portrait)
 	var page := UI.vbox(7)
@@ -1089,10 +1145,19 @@ static func _decide(d: Dialog, w: World, choice: int, reader: Dictionary) -> voi
 	UI.clear(d.body)
 	UI.reveal(d.body)
 	Sfx.play("page")
+	var fx: Dictionary = res.get("fx", {})
+	var lines := EventSys.fx_lines(fx, w)
 	if res.has("text"):
 		var text: Array = res["text"]
-		d.body.add_child(_letter(w, Lang.t(text[0], text[1]), reader))
-	for line: Array in EventSys.fx_lines(res.get("fx", {}), w):
+		var reply := reader.duplicate()
+		reply.expression = _reply_expression(text[0], fx, lines)
+		reply.portrait = Portrait.sitter(reader.person, w.setting_id, reader.seed, 100, reply.expression)
+		var sheet := _letter(w, Lang.t(text[0], text[1]), reply)
+		d.body.add_child(sheet)
+		if reader.expression != reply.expression:
+			var rect := sheet.find_child("ReaderPortrait", true, false) as TextureRect
+			Portrait.transition(rect, reader.portrait, reply.portrait)
+	for line: Array in lines:
 		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
 	var row := UI.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_END

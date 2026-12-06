@@ -1261,7 +1261,11 @@ func open_stats() -> void:
 		_priorities(priorities, issues)
 		var adviser := OfficerSys.holder(w, "admin")
 		author.text = Lang.t("atelier.clerk_report") if adviser.is_empty() else Lang.t("atelier.adviser") + "   ·   " + _officer_name(adviser)
-		face.texture = Portrait.sitter(adviser,w.setting_id,w.map_seed,100)
+		var mood := Portrait.report_mood(w,issues)
+		var next_face := Portrait.sitter(adviser,w.setting_id,w.map_seed,100,mood)
+		if face.texture != next_face:
+			Portrait.transition(face,face.texture,next_face)
+			face.set_meta("expression",mood)
 		var jobs: Array = w.civic.get("jobs", [])
 		var info := CivicSys.lines(w, 0 if jobs.is_empty() else int(jobs[0].target))
 		line.text = info[0]
@@ -1960,7 +1964,7 @@ func open_army() -> void:
 # =======================================================================================
 
 func _portrait(o: Dictionary, size: Vector2) -> TextureRect:
-	return UI.icon_rect(Portrait.sitter(o,world().setting_id,world().map_seed,int(size.x)),size)
+	return UI.icon_rect(Portrait.sitter(o,world().setting_id,world().map_seed,int(size.x),Portrait.officer_mood(o)),size)
 
 
 func _officer_name(o: Dictionary) -> String:

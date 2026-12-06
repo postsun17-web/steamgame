@@ -99,6 +99,8 @@ func _run() -> void:
 			await _nations()
 		"letters":
 			await _letters()
+		"expressions":
+			await _expressions()
 		"affairs":
 			await _affairs()
 		"battle":
@@ -1538,6 +1540,38 @@ func _press_in(d: Dialog, n: int) -> bool:
 			return true
 		k += 1
 	return false
+
+
+func _expressions() -> void:
+	Lang.locale = "ko"
+	UI.reset_theme()
+	main.ui.theme = UI.build_theme()
+	await _start("harbor",828)
+	var g: Game = main.game
+	g.set_speed_index(0)
+	var w := g.world
+	var options := {"new_seed":"neutral","bumper_harvest":"pleased","drought":"worried","workshop_fire":"alert","court_inspector":"resolved"}
+	for id: String in options:
+		EventSys.raise_event(w,id)
+		await get_tree().create_timer(0.3).timeout
+		var letter := _decision_dialog()
+		_check(letter != null,id+" letter")
+		if letter == null:
+			continue
+		var face := letter.find_child("ReaderPortrait",true,false) as TextureRect
+		_check(face!=null and face.get_meta("expression","")==options[id],id+" expression")
+		await shot(options[id])
+		_check(await _press_in(letter,0),id+" choice")
+		await get_tree().create_timer(0.4).timeout
+		var reply := _decision_dialog()
+		if reply!=null:
+			var answer := reply.find_child("ReaderPortrait",true,false) as TextureRect
+			_check(answer==null or not answer.has_node("PreviousExpression"),id+" fade completed")
+			await shot(options[id]+"_reply")
+			await _press_in(reply,0)
+			await frames(5)
+		_check(_decision_dialog()==null,id+" dismissed")
+	print("Expression UI failures ",_fails)
 
 
 func _letters() -> void:

@@ -229,7 +229,7 @@ func _people() -> void:
 		var row := UI.hbox(16)
 		page.add_child(row)
 		var post := str(o["post"])
-		var tex := Portrait.sitter(o,world.setting_id,world.map_seed,100)
+		var tex := Portrait.sitter(o,world.setting_id,world.map_seed,100,Portrait.officer_mood(o))
 		row.add_child(UI.icon_rect(tex, Vector2(100, 120)))
 		var lines := UI.vbox(6)
 		var rank := Lang.t("off.unpost" if post == "" else "post." + post)

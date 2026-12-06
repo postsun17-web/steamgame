@@ -2,6 +2,7 @@ class_name Portrait
 extends RefCounted
 ## Eight individually painted sitters per period. No simulation RNG or persistent
 ## texture IDs. A sitter's pose and textile dye follow them between appointments.
+const Expressions = preload("res://src/view/expressions.gd")
 const W := 160
 const H := 192
 const NATIONS := ["korea", "china", "japan"]
@@ -49,6 +50,7 @@ static func make(seed: int, nation: String, era: int, opts: Dictionary = {}) -> 
 	var traits := _identity(seed,opts)
 	var variant: int = traits[0]
 	var face := original(nation,era,traits[1])
+	Expressions.paint(face,nation,era,traits[1],str(opts.get("expression","neutral")))
 	if variant & 1:
 		face.flip_x()
 	var dye := Color.hex((DYES[(variant>>1)%DYES.size()] << 8) | 255)
@@ -82,7 +84,7 @@ static func make(seed: int, nation: String, era: int, opts: Dictionary = {}) -> 
 @warning_ignore("shadowed_global_identifier")
 static func texture(seed: int, nation: String, era: int, opts: Dictionary = {}) -> ImageTexture:
 	var width := clampi(int(opts.get("width",W)),40,W)
-	var key := str([nation,era,_identity(seed,opts),width])
+	var key := str([nation,era,_identity(seed,opts),width,opts.get("expression","neutral")])
 	if not _cache.has(key):
 		var img := make(seed,nation,era,opts)
 		if width != W:
@@ -93,9 +95,65 @@ static func texture(seed: int, nation: String, era: int, opts: Dictionary = {}) 
 	return _cache[key] as ImageTexture
 
 
+## Only use visible city facts. Never inspect a pending, unannounced event.
+static func report_mood(w: World, issues: Array[Dictionary]) -> String:
+	if not w.disaster.is_empty() or MilitarySys.raid_active(w) or w.raid.get("warned",false):
+		return "alert"
+	var work := false
+	for issue in issues:
+		if not issue.urgent:
+			continue
+		if issue.action=="fire":
+			return "alert"
+		if issue.action in ["finance","water","food","market"]:
+			return "worried"
+		work = true
+	if w.sentiment < 40:
+		return "worried"
+	if work:
+		return "resolved"
+	return "pleased" if w.sentiment>=70 else "neutral"
+
+
+static func officer_mood(person: Dictionary) -> String:
+	if str(person.get("post","")).is_empty() and not person.has("loyalty"):
+		return "neutral"
+	var loyalty := float(person.get("loyalty",50))
+	if loyalty < 40:
+		return "worried"
+	if loyalty >= 80:
+		return "pleased"
+	return "resolved" if not str(person.get("post","")).is_empty() else "neutral"
+
+
 ## Shared by the adviser, profiles, journal and event letters.
-static func sitter(person: Dictionary, setting: String, fallback: int, width: int) -> ImageTexture:
+static func sitter(person: Dictionary, setting: String, fallback: int, width: int, expression: String = "neutral") -> ImageTexture:
 	var age := int(person.get("age",51))
 	return texture(int(person.get("seed",fallback)),SettingDB.nation_of(setting),SettingDB.era_of(setting),
 		{"age":age,"plate":int(person.get("portrait_slot",-1)),"female":person.get("female",false),
-		"martial":person.get("post","") in ["army","navy"],"width":width})
+		"martial":person.get("post","") in ["army","navy"],"width":width,"expression":expression})
+
+
+## Keep the new expression as the base, with the old pose fading above it.
+## Bound to the texture rect so closing a letter also cancels the transition.
+static func transition(rect: TextureRect, previous: Texture2D, current: Texture2D) -> void:
+	if rect.texture == current and previous == current:
+		return
+	var old := rect.get_node_or_null("PreviousExpression")
+	if old != null:
+		rect.remove_child(old)
+		old.queue_free()
+	rect.texture = current
+	if previous == null or previous == current:
+		return
+	var layer := TextureRect.new()
+	layer.name = "PreviousExpression"
+	layer.texture = previous
+	layer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	layer.stretch_mode = rect.stretch_mode
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.add_child(layer)
+	var fade := layer.create_tween()
+	fade.tween_property(layer,"modulate:a",0.0,0.19).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	fade.tween_callback(layer.queue_free)
