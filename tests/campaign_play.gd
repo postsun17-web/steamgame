@@ -1,22 +1,46 @@
 extends SceneTree
 ## Deterministic campaign playtest. Only paid placements, player choices and normal ticks.
-## godot --headless --path . -s res://tests/campaign_play.gd -- [chapter number]
+## With no filters, smoke-test 12 custom starts and campaign reloads, then play all 38.
+## Pass mission IDs, setting IDs, Silla chapter numbers or stage1/2/3 (other settings).
+## Use "starts" to check just new games and reloads. "verbose" prints progress.
+const Governor = preload("res://tests/campaign_governor.gd")
 
 var verbose := false
+var limit := 0
 
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	verbose = args.has("verbose")
-	var ok := _check_starts() if args.is_empty() or args.has("all") else true
-	for chapter in range(1, 6):
-		if not args.is_empty() and not args.has(str(chapter)) and not args.has("all"):
+	var opts := Array(args)
+	opts.erase("verbose")
+	for arg in args:
+		if arg.begins_with("limit="):
+			limit = int(arg.trim_prefix("limit="))
+			opts.erase(arg)
+	opts.erase("survey")
+	var all := opts.is_empty() or opts.has("all")
+	if opts.has("starts"):
+		quit(0 if _check_starts() else 1)
+		return
+	var ok := _check_starts() if all else true
+	var passed := 0
+	var count := 0
+	for mission in CampaignDB.DATA:
+		var id := str(mission["id"])
+		var sid := str(mission["setting"])
+		var chapter := CampaignDB.number(id)
+		var alias := str(chapter) if sid == "korea_silla" else "stage%d" % chapter
+		if not all and not opts.has(id) and not opts.has(sid) and not opts.has(alias):
 			continue
-		var id := "korea_silla_%d" % chapter
-		if not CampaignDB.has(id) or not _play(id, chapter):
+		count += 1
+		if _play(id, chapter):
+			passed += 1
+		else:
 			printerr("Failed campaign: ", id)
 			ok = false
-	quit(0 if ok else 1)
+	print("Campaign playthroughs: %d / %d" % [passed, count])
+	quit(0 if ok and count > 0 else 1)
 
 
 func _check_starts() -> bool:
@@ -92,8 +116,6 @@ func _settle(w: World, chapter: int) -> void:
 func _develop(w: World, chapter: int, m: int) -> void:
 	# Supply the growing town with food, exporting textiles to fund new work.
 	if m == 3:
-		if chapter == 3:
-			_place(w, "temple", w.start)
 		if chapter == 5:
 			_place(w, "plaza", w.start)
 		for i in 3:
@@ -116,7 +138,7 @@ func _develop(w: World, chapter: int, m: int) -> void:
 		_place(w, "lumber", w.start)
 		_place(w, "lumber", w.start)
 	if m > 3:
-		var special := {3:"temple", 4:"shipyard", 5:"plaza"}
+		var special := {4:"shipyard", 5:"plaza"}
 		var kind := str(special[chapter])
 		if MissionSys.value(w, ["build", kind, 1]) == 0:
 			_place(w, kind, w.start)
@@ -142,10 +164,27 @@ func _develop(w: World, chapter: int, m: int) -> void:
 
 func _play(id: String, chapter: int) -> bool:
 	var w := Scenario.new_game(CampaignDB.start_opts(id, "Campaign"))
-	_settle(w, chapter)
+	var pilot: Governor = null
+	if w.setting_id == "korea_silla" and chapter != 3:
+		_settle(w, chapter)
+	else:
+		pilot = Governor.new(w)
 	for m in MissionSys.months_left(w):
-		_develop(w, chapter, m)
+		if pilot == null:
+			if (chapter != 5 or m >= 56) and int(w.civic.get("done", 0)) < chapter:
+				CivicSys.order(w, 0)
+			if chapter == 5 and m > 35:
+				w.wage = 30
+				w.tax_rate = 0
+				if m == 36:
+					for i in 28:
+						_place(w, "house", w.start)
+			_develop(w, chapter, m)
+		else:
+			pilot.act(m)
 		for tick in Balance.DAYS_PER_MONTH * Balance.TICKS_PER_DAY:
+			if pilot != null and tick % (Balance.TICKS_PER_DAY * 5) == 0:
+				pilot.supplies()
 			if not w.decision.is_empty():
 				EventSys.choose(w, 0 if w.decision["kind"] == "court" else EventSys.default_choice(w))
 			w.step()
@@ -154,8 +193,13 @@ func _play(id: String, chapter: int) -> bool:
 			results.append(MissionSys.value(w, goal))
 		if verbose and (m < 20 or m % 6 == 0):
 			print("%d: goals %s pop %d sent %.1f money %d food %d wood %d staff %d/%d trade %d" % [w.months, results, w.pop, w.sentiment, w.money, w.food_total(), w.stock("wood"), w.employed, w.jobs, w.trade_total])
+		if limit > 0 and w.months >= limit and w.mission_state == "":
+			print(id, " unfinished ", w.months, " goals ", results, " money ", w.money, " wood ", w.stock("wood"), " food ", w.food_total(), " mood ", int(w.sentiment), " pop ", w.pop)
+			return false
 		if w.mission_state != "":
 			print(id, " ", w.mission_state, " in month ", w.months, " goals ", results)
 			var saved := World.from_dict(w.to_dict())
-			return saved.mission_state == "won" and MissionSys.met_count(saved) == MissionSys.goals(saved).size()
+			return (w.mission_state == "won" and saved.mission_state == "won"
+				and saved.mission == id and not saved.sandbox
+				and MissionSys.met_count(saved) == MissionSys.goals(saved).size())
 	return false

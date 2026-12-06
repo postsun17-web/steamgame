@@ -97,7 +97,19 @@ static func met(w: World, b: Building, need: String, t: int = 0) -> bool:
 		"variety":
 			return b.food_kinds() >= 2
 		"comforts":
-			return w.comforts >= 2.0
+			# Imported goods continue to qualify established estates from older saves.
+			if w.comforts >= 2.0:
+				return true
+			match SettingDB.nation_of(w.setting_id):
+				"china":
+					return w.favor >= 60 and int(w.civic.get("a2",0)) >= 3
+				"japan":
+					var partners := 0
+					for district in 3:
+						if int(w.civic.get("trust%d" % district,50)) >= 70:
+							partners += 1
+					return partners >= 2
+			return false
 		"cloth", "pottery":
 			return b.stored(need) > 0
 		"des":

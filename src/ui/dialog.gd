@@ -33,17 +33,17 @@ func _init(title: String, min_size: Vector2 = Vector2(420, 0), dim: bool = true)
 	lining.add_child(v)
 	var head := UI.hbox(10)
 	v.add_child(head)
-	var accent := ColorRect.new()
-	accent.custom_minimum_size = Vector2(3, 21)
-	accent.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	accent.color = UI.GOLD
-	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	head.add_child(accent)
+	var mark := UI.icon_rect(UI.crest(), Vector2(34, 34))
+	mark.name = "Crest"
+	head.add_child(mark)
 	title_label = UI.heading(title, 21)
 	head.add_child(title_label)
 	head.add_child(UI.spacer())
 	var x := UI.button("×", close)
 	x.custom_minimum_size = Vector2(32, 32)
+	x.tooltip_text = "Esc"
+	x.add_theme_font_size_override("font_size", 17)
+	x.add_theme_stylebox_override("normal", UI.surface(Color.TRANSPARENT, Color(UI.GOLD, 0.34), 3, 5))
 	x.name = "Close"
 	head.add_child(x)
 	v.add_child(HSeparator.new())

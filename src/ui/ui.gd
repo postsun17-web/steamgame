@@ -24,6 +24,95 @@ const FONT_LATIN: PackedStringArray = ["Segoe UI", "DejaVu Sans", "sans-serif"]
 static var theme: Theme
 static var font: Font
 static var font_bold: Font
+static var font_display: Font
+static var _crests: Dictionary = {}
+
+# Small original tile motifs, drawn at integral multiples of seventeen pixels.
+# Lotus, interlocking lozenges, and a folded fan. Not official national emblems.
+const CRESTS := {
+	"korea": [
+		"........+........",
+		".......+o+.......",
+		"......+o#o+......",
+		"..+...+###+...+..",
+		"..oo.+##*##+.oo..",
+		"..o#o+##*##+o#o..",
+		"...o#o+#*#+o#o...",
+		"+..+##o+*+o##+..+",
+		"ooo.+##o*o##+.ooo",
+		".+#oo+#***#+oo#+.",
+		"..+##o+***+o##+..",
+		"...++#o+*+o#++...",
+		".....++ooo++.....",
+		"..ooo+++*+++ooo..",
+		".+#+...+o+...+#+.",
+		".......+#+.......",
+		"........+........",
+	],
+	"china": [
+		"........o........",
+		".......o*o.......",
+		"......o+.+o......",
+		"...ooo+...+ooo...",
+		"...o.+o+.+o+.o...",
+		"...o+.+ooo+.+o...",
+		"..o+o+.+++.+o+o..",
+		".o+.+o+#*#+o+.+o.",
+		"o*...o+***+o...*o",
+		".o+.+o+#*#+o+.+o.",
+		"..o+o+.+++.+o+o..",
+		"...o+.+ooo+.+o...",
+		"...o.+o+.+o+.o...",
+		"...ooo+...+ooo...",
+		"......o+.+o......",
+		".......o*o.......",
+		"........o........",
+	],
+	"japan": [
+		".................",
+		"......ooooo......",
+		"...ooo**o**ooo...",
+		"..o**o##o##o**o..",
+		".o*o##o#o#o##o*o.",
+		"o*##o#o#o#o#o##*o",
+		"+o##o#o#o#o#o##o+",
+		".+o##o#ooo#o##o+.",
+		"..+oo+o+o+o+oo+..",
+		"...+o+o.o.o+o+...",
+		".....+o+o+o+.....",
+		"......+ooo+......",
+		".......+*+.......",
+		"......+o+o+......",
+		".....+o...o+.....",
+		".................",
+		".................",
+	],
+}
+
+
+static func crest(nation: String = "") -> Texture2D:
+	var key := nation if CRESTS.has(nation) else Assets.skin
+	if not CRESTS.has(key):
+		key = "korea"
+	if not _crests.has(key):
+		var art: Array = CRESTS[key]
+		var tones := {"+": Color("#b58b4b"), "o": Color("#edca7c"), "*": Color("#fff1be"),
+			"#": accent(key)}
+		var img := Image.create(17, 17, false, Image.FORMAT_RGBA8)
+		for y in art.size():
+			for x in 17:
+				var c: String = art[y][x]
+				if tones.has(c):
+					img.set_pixel(x, y, tones[c])
+		_crests[key] = ImageTexture.create_from_image(img)
+	return _crests[key]
+
+
+static func accent(nation: String = "") -> Color:
+	match nation if nation != "" else Assets.skin:
+		"china": return Color("#ef8b65")
+		"japan": return Color("#8fc4e9")
+	return Color("#7bc8aa")
 
 
 ## System fonts to try, in order. The interface language goes first so shared Chinese
@@ -63,6 +152,21 @@ static func build_theme() -> Theme:
 	fb.font_weight = 700
 	fb.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
 	font_bold = fb
+	# Keep counters in the compact UI face. Use a book face for page and city titles.
+	var display := SystemFont.new()
+	var names := PackedStringArray()
+	match Lang.locale:
+		"ko": names = ["Noto Serif KR", "Noto Serif CJK KR", "Batang"]
+		"ja": names = ["Yu Mincho", "Noto Serif CJK JP", "Hiragino Mincho ProN"]
+		"zh_CN": names = ["SimSun", "Noto Serif CJK SC", "Songti SC"]
+		"zh_TW": names = ["PMingLiU", "Noto Serif CJK TC", "Songti TC"]
+		_: names = ["Georgia", "Liberation Serif", "DejaVu Serif"]
+	names.append_array(font_names())
+	display.font_names = names
+	display.font_weight = 700
+	display.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	display.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	font_display = display
 
 	var t := Theme.new()
 	t.default_font = f
@@ -76,8 +180,10 @@ static func build_theme() -> Theme:
 
 	# Reserve brass for the active tool. A quiet rim keeps adjacent controls distinct.
 	var base := lacquer()
-	var idle := surface(base.lightened(0.085), Color(PAPER, 0.21))
-	var hover := surface(base.lightened(0.16), Color(GOLD, 0.9))
+	var idle := surface(base.lerp(accent(), 0.125), Color(PAPER, 0.20))
+	idle.border_width_bottom = 2
+	var hover := surface(base.lerp(accent(), 0.24), Color(GOLD, 0.90))
+	hover.border_width_bottom = 2
 	var active := surface(base.darkened(0.25), GOLD_DIM)
 	active.border_width_bottom = 3
 	var disabled := surface(base.darkened(0.12), Color(PAPER, 0.09))
@@ -216,7 +322,7 @@ static func label(text: String, size: int = 15, color: Color = PAPER) -> Label:
 
 static func heading(text: String, size: int = 18) -> Label:
 	var l := label(text, size, GOLD)
-	l.add_theme_font_override("font", font_bold)
+	l.add_theme_font_override("font", font_display if size >= 18 else font_bold)
 	return l
 
 

@@ -124,6 +124,12 @@ func t(key: String, args: Array = []) -> String:
 		s = _find(_tables.get("en", {}), key)
 	if s == "":
 		return key
+	# Change only amount suffixes in the template, never words or player text.
+	if scope_nation in ["china", "japan"] and key != "save.line":
+		var unit := "몬" if scope_nation == "japan" else "문"
+		s = s.replace("}냥", "}" + unit).replace("000냥", "000" + unit)
+		for suffix in ["両", "两", "兩"]:
+			s = s.replace("}" + suffix, "}文").replace("000" + suffix, "000文")
 	for i in args.size():
 		var a: Variant = args[i]
 		var txt: String

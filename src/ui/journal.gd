@@ -79,6 +79,13 @@ func _guide() -> void:
 	if world.mode == "challenge":
 		_challenge(list, world)
 		list.add_child(HSeparator.new())
+	var nation := SettingDB.nation_of(world.setting_id)
+	list.add_child(UI.heading(Lang.t("folio." + nation) + "    ·    " + Lang.t(SettingDB.name_key(world.setting_id)), 17))
+	list.add_child(UI.text(Lang.t("folio." + nation + ".hint") + " " + Lang.t("civic." + world.setting_id), 690, 15))
+	_progress(list, world, ["civic",maxi(1, CampaignDB.number(world.mission))])
+	var badge := "honour." + world.setting_id
+	list.add_child(UI.text(Lang.t(badge) + "   ·   " + Lang.t(badge + ".desc"),690,14,UI.accent()))
+	list.add_child(UI.text(Lang.t("civic.safety"), 690, 14, UI.GOLD))
 	list.add_child(UI.text(Lang.t("journal.intro"), 694, 14, UI.PAPER))
 	for i in STEPS.size():
 		var group := UI.vbox(5)
@@ -99,6 +106,20 @@ func _history() -> void:
 
 
 func _buildings() -> void:
+	list.add_child(UI.heading(Lang.t(SettingDB.name_key(world.setting_id)) + "    ·    " + Lang.t("cat.housing")))
+	var street := UI.hbox(6)
+	list.add_child(street)
+	for t in range(1, HousingDB.MAX_TIER + 1):
+		var tier := HousingDB.tier(t)
+		var block := UI.vbox(3)
+		block.custom_minimum_size.x = 111
+		var sprite := Assets.sprite(str(tier.sprite) + "_0")
+		block.add_child(UI.icon_rect(sprite, Vector2(111, 86)))
+		var caption := UI.text("%d\n%s" % [t, Lang.t(tier.key)], 109, 13, UI.PAPER)
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		block.add_child(caption)
+		street.add_child(block)
+	list.add_child(HSeparator.new())
 	for cat in BuildingDB.CATEGORIES:
 		list.add_child(UI.heading(Lang.t("cat." + cat)))
 		for def in BuildingDB.in_category(cat):
@@ -145,6 +166,8 @@ func _people() -> void:
 func _honours() -> void:
 	list.add_child(UI.text(Lang.t("journal.rule"), 690, 14, UI.DIM))
 	for id: String in Profile.HONOURS:
+		if SettingDB.has(id):
+			list.add_child(UI.heading(Lang.t(SettingDB.name_key(id)),15))
 		var earned := Profile.has_achievement(id)
 		var row := UI.hbox(12)
 		var title := UI.label(Lang.t("honour." + id), 16, UI.GOLD if earned else UI.DIM)

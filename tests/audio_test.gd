@@ -99,6 +99,8 @@ func _run() -> void:
 	_music.tick(FRAME)
 	_music.note_played.connect(_on_note)
 	root.add_child(_music)
+	# Compare the same composition sequence on every regression run.
+	_music._rng.seed = 828
 	await process_frame
 	check(_music.is_ready() == files_ok, "is_ready() matches the state of the files")
 	if not _music.is_ready():

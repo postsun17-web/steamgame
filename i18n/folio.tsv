@@ -1,0 +1,17 @@
+key	ko	en	ja	zh_CN	zh_TW
+folio.korea	운항표	Schedule	運航表	航程表	航程表
+folio.china	관청 장부	Ledger	官庁簿	官仓账簿	官倉帳簿
+folio.japan	계약서	Contracts	契約書	契约书	契約書
+folio.korea.target	기항지	Port of call	寄港地	停靠港	停靠港
+folio.china.target	관창	Granary	官倉	官仓	官倉
+folio.japan.target	거리	District	通り	街区	街區
+folio.korea.hint	기항지를 고르고, 남은 식량과 입항 예정일을 살펴 운항 순서를 정하세요.	Choose a port. Compare food reserves with arrival dates before setting sailing priorities.	寄港地を選び、食料の残りと入港予定を比べて運航の優先順位を決めます。	选定停靠港，比较余粮与到港日期，再安排航运次序。	選定停靠港，比較餘糧與到港日期，再安排航運次序。
+folio.china.hint	관창을 고르고, 이미 내주기로 한 몫을 뺀 가용량을 확인하세요.	Choose a granary. Check what remains after setting aside pledged stock.	官倉を選び、引き渡しを約束した分を除いた在庫を確かめます。	选定官仓，扣除已预留的份额，查看可用存粮。	選定官倉，扣除已預留的份額，查看可用存糧。
+folio.japan.hint	거리를 고르고 납품 조건을 확인하세요. 약속을 지키면 거래 신뢰가 쌓입니다.	Choose a district and check the terms. Meeting deliveries builds trust.	通りを選び、納品条件を確かめます。約束を守ると取引の信用が高まります。	选定街区，查看交货条件。履约可提升商誉。	選定街區，查看交貨條件。履約可提升商譽。
+folio.recorded	{0}  ·  {1} 지시를 내렸습니다.	{0}  ·  Order issued — {1}	{0}  ·  「{1}」を指示しました。	{0}  ·  已下令「{1}」。	{0}  ·  已下令「{1}」。
+folio.changed	상황이 바뀌어 지시를 내리지 못했습니다. 조건을 다시 확인하세요.	The order could not be issued. Check the current requirements.	状況が変わり指示できませんでした。条件を確認してください。	情况有变，未能下令。请重新核对条件。	情況有變，未能下令。請重新核對條件。
+folio.locate	{0} 보기	Show {0}	{0}を見る	查看{0}	查看{0}
+folio.place	{0} 배치	Place {0}	{0}を配置	放置{0}	放置{0}
+folio.place_hint	건설 도구를 열어 지을 위치를 고릅니다.	Open the build tool and choose a site.	建設ツールを開き、場所を選びます。	打开建造工具并选择位置。	開啟建造工具並選擇位置。
+folio.coverage	주택 보급률	Households served	住宅普及率	住宅覆盖率	住宅覆蓋率
+folio.unserved	보급되지 않는 서비스	Not yet available	未提供のサービス	尚未覆盖	尚未覆蓋

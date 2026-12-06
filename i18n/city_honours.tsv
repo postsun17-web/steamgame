@@ -1,0 +1,25 @@
+key	ko	en	ja	zh_CN	zh_TW
+honour.korea_silla	청해의 길잡이	Cheonghae Pilot	清海の水先人	清海领航人	清海領航人
+honour.korea_silla.desc	보급 3회, 수출과 급행 중계 각 1회	3 supply runs, 1 export and 1 express relay	補給3回、輸出と急送を各1回	补给3次、出口和加急转运各1次	補給3次、出口和加急轉運各1次
+honour.korea_goryeo	예성강의 선주	River Shipowner	礼成江の船主	礼成江船主	禮成江船主
+honour.korea_goryeo.desc	수출 4회와 상선 2척 보유	4 exports and 2 merchant ships	輸出4回と商船2隻	出口4次，拥有2艘商船	出口4次，擁有2艘商船
+honour.korea_joseon1	부산포의 사공	Busanpo Ferryman	釜山浦の船頭	釜山浦船夫	釜山浦船夫
+honour.korea_joseon1.desc	무명 수출 3회와 조정 요청 1회 이행	3 cloth exports and 1 court request	木綿輸出3回と朝廷の要請1回	棉布出口3次，完成朝廷要求1次	棉布出口3次，完成朝廷要求1次
+honour.korea_joseon2	동래의 큰손	Dongnae Trader	東萊の大商人	东莱大商人	東萊大商人
+honour.korea_joseon2.desc	수출 5회와 교역항 5곳 발견	5 exports and 5 known ports	輸出5回と既知の港5か所	出口5次，已知港口5处	出口5次，已知港口5處
+honour.china_tang	양주의 곳간지기	Keeper of Grain	揚州の蔵守	扬州仓吏	揚州倉吏
+honour.china_tang.desc	시장 배급 3회와 쌀 400 비축	3 market releases and 400 stored rice	配給3回と米400備蓄	配给3次，存米400	配給3次，存米400
+honour.china_song	천주의 세관장	Customs Master	泉州の税関長	泉州关吏	泉州關吏
+honour.china_song.desc	조정 납부 3회와 가동 중인 선착장 2곳	3 remittances and 2 working docks	納付3回と稼働中の埠頭2か所	上缴3次，运作码头2座	上繳3次，運作碼頭2座
+honour.china_ming	수로의 관리	Canal Steward	水路の奉行	水渠管事	水渠管事
+honour.china_ming.desc	수로 4칸과 시장 배급 5회	4 canal tiles and 5 market releases	水路4区画と配給5回	水渠4格，配给5次	水渠4格，配給5次
+honour.china_qing	주강의 총관	Pearl River Steward	珠江の総管	珠江总管	珠江總管
+honour.china_qing.desc	조정 납부 5회와 신임 70	5 remittances and 70 favor	納付5回と信任70	上缴5次，信任70	上繳5次，信任70
+honour.japan_heian	하카타의 중개인	Hakata Broker	博多の仲立人	博多经纪人	博多經紀人
+honour.japan_heian.desc	선납 1회와 장인 납품 2회	1 advance and 2 workshop deliveries	前払い1回と納品2回	预付1次，工匠交货2次	預付1次，工匠交貨2次
+honour.japan_kamakura	두 거리의 단골	Trusted Patron	二町の得意客	两街常客	兩街常客
+honour.japan_kamakura.desc	나무전과 종이전 거리 신뢰 각각 70	Trust 70 on both Timber and Paper rows	材木通りと紙屋通りで各信用70	木材街和纸行街信用各70	木材街和紙行街信用各70
+honour.japan_muromachi	사카이의 좌장	Sakai Convener	堺の座長	堺的座长	堺的座長
+honour.japan_muromachi.desc	상점 3곳과 공동 주문 3건 이행	3 shops and 3 joint commissions	店3軒と共同受注3件	商店3家，联合订单3份	商店3家，聯合訂單3份
+honour.japan_edo	바다를 건넌 도공	Overseas Potter	海を渡る陶工	渡海陶匠	渡海陶匠
+honour.japan_edo.desc	공동 주문 4건과 도기전 거리 신뢰 75	4 joint commissions and Potters’ row trust 75	共同受注4件と焼物通りの信用75	联合订单4份，陶器街信用75	聯合訂單4份，陶器街信用75

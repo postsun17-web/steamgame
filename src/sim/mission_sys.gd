@@ -9,6 +9,8 @@ const CHALLENGE_GOALS := [["pop", 100], ["sentiment", 60], ["money", 2000]]
 ## Current value of what a goal measures.
 static func value(w: World, goal: Array) -> int:
 	match str(goal[0]):
+		"civic":
+			return int(w.civic.get("done", 0))
 		"pop":
 			return w.pop
 		"tier":
@@ -100,15 +102,18 @@ static func describe(goal: Array) -> Array:
 static func monthly(w: World) -> void:
 	if (w.mission == "" and w.mode != "challenge") or w.mission_state != "":
 		return
+	LegacySys.monthly(w)
 	var list := goals(w)
 	if list.is_empty():
 		return
 	if met_count(w) == list.size():
 		w.mission_state = "won"
+		LegacySys.finish(w)
 		w.log_chronicle("chron.mission_won", ["mode.challenge" if w.mode == "challenge" else CampaignDB.title_key(w.mission)])
 		w.mission_ended.emit(true)
 		return
 	if months_left(w) == 0:
 		w.mission_state = "lost"
+		LegacySys.finish(w)
 		w.log_chronicle("chron.mission_lost", ["mode.challenge" if w.mode == "challenge" else CampaignDB.title_key(w.mission)])
 		w.mission_ended.emit(false)

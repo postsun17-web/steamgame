@@ -845,7 +845,7 @@ func _test_campaign() -> void:
 	var w := Scenario.new_game(CampaignDB.start_opts("china_tang_1", "T"))
 	check(w.mission == "china_tang_1" and w.mode == "campaign" and w.setting_id == "china_tang", "mission world is set up")
 	check(w.money == 6000 and w.year == 830, "mission purse and year")
-	check(MissionSys.goals(w).size() == 3 and MissionSys.met_count(w) == 0, "nothing is met at the start")
+	check(MissionSys.goals(w).size() == 4 and MissionSys.met_count(w) == 0, "nothing is met at the start")
 	check(MissionSys.months_left(w) == 6 * Balance.MONTHS_PER_YEAR, "time limit counts down from six years")
 
 	# Winning: meet every goal, then let a month pass.
@@ -858,6 +858,9 @@ func _test_campaign() -> void:
 			if placed < 2 and w.place("granary", s.x + i, s.y + j, true) != null:
 				placed += 1
 	check(placed == 2, "two granaries fit near the start")
+	check(CivicSys.order(w, 0), "reserve at the first granary")
+	for day in 14:
+		CivicSys.daily(w)
 	w.give_stock("rice", 2000)
 	w.pop = 200
 	check(MissionSys.value(w, ["build", "granary", 2]) == 2, "granaries are counted")

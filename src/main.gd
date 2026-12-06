@@ -12,6 +12,7 @@ var menu_layer: CanvasLayer
 var ui: UiRoot
 var _title: Control
 var _dirty_since_save: bool = false
+var _pending_checkpoint := false
 
 
 func _ready() -> void:
@@ -181,6 +182,7 @@ func _close_dialogs() -> void:
 # =======================================================================================
 
 func start_world(w: World) -> void:
+	_pending_checkpoint = false
 	_close_dialogs()
 	if _title != null:
 		_title.queue_free()
@@ -196,6 +198,7 @@ func start_world(w: World) -> void:
 	move_child(game, 0)
 	game.menu_requested.connect(open_pause_menu)
 	game.saved.connect(func(_slot: String) -> void: _dirty_since_save = false)
+	game.hud.civic_ordered.connect(func() -> void: _dirty_since_save = true)
 	w.day_passed.connect(func() -> void: _dirty_since_save = true)
 	w.mission_ended.connect(_on_mission_ended)
 	w.month_passed.connect(_award_titles)
@@ -218,14 +221,28 @@ func start_world(w: World) -> void:
 
 
 ## Starts a campaign mission and shows its briefing.
-func start_mission(id: String) -> void:
+func start_mission(id: String, carry: Dictionary = {}, checkpoint: bool = false) -> bool:
 	if not CampaignDB.has(id):
-		return
+		return false
+	var old_setting := Lang.scope_setting
+	var old_nation := Lang.scope_nation
 	var setting: String = CampaignDB.get_mission(id)["setting"]
 	Lang.set_scope(setting, SettingDB.nation_of(setting))
 	var city := Lang.t(SettingDB.city_key(setting))
-	start_world(Scenario.new_game(CampaignDB.start_opts(id, city)))
+	var opts := CampaignDB.start_opts(id, city)
+	opts["legacy"] = carry
+	var next := Scenario.new_game(opts)
+	if checkpoint and not _save_transition(next, "legacy.after"):
+		Lang.set_scope(old_setting, old_nation)
+		return false
+	start_world(next)
 	ui.add_child(Screens.briefing(game.world))
+	return true
+
+
+func _save_transition(w: World, key: String) -> bool:
+	var label := Lang.t(key, [w.city_name, str(w.legacy.run).left(5)])
+	return SaveStore.save_world(SaveStore.new_slot(), w, label, Minimap.render(w))
 
 
 func _on_mission_ended(won: bool) -> void:
@@ -237,26 +254,49 @@ func _on_mission_ended(won: bool) -> void:
 		var result := Journal.challenge_result(w)
 		ui.add_child(result)
 		return
-	var id := w.mission
-	var actions: Array = []
+	Sfx.play("win" if won else "lose")
 	if won:
-		Profile.record_win(id, w.months)
-		Sfx.play("win")
-		var nx := CampaignDB.following(id)
-		actions.append([Lang.t("camp.keep"), func() -> void: pass])
-		actions.append([Lang.t("camp.to_list"), func() -> void:
-			show_title()
-			open_campaign()])
-		if nx != "":
-			var next_label := Lang.t("camp.next") if CampaignDB.number(nx) > 1 else Lang.t("camp.next_era")
-			actions.append([next_label, func() -> void: start_mission(nx)])
+		Profile.record_win(w.mission, w.months)
+		if CampaignDB.next_of(w.mission) == "":
+			_checkpoint_result()
+			return
+	_campaign_result()
+
+
+func _checkpoint_result() -> void:
+	var w := game.world
+	if _save_transition(w, "legacy.final_save" if CampaignDB.following(w.mission) == "" else "legacy.before"):
+		_pending_checkpoint = false
+		_campaign_result()
 	else:
-		Sfx.play("lose")
-		actions.append([Lang.t("camp.keep"), func() -> void: pass])
-		actions.append([Lang.t("camp.to_list"), func() -> void:
+		_pending_checkpoint = true
+		Dialog.confirm(ui, Lang.t("save.failed"), Lang.t("legacy.try_save"), Lang.t("camp.retry"), Lang.t("camp.keep"), _checkpoint_result)
+
+
+func _campaign_result() -> void:
+	if _pending_checkpoint:
+		_checkpoint_result()
+		return
+	var w := game.world
+	LegacySys.finish(w)
+	var won := w.mission_state == "won"
+	var nx := CampaignDB.following(w.mission)
+	var actions: Array = [
+		[Lang.t("camp.keep"), func() -> void: pass],
+		[Lang.t("camp.to_list"), func() -> void:
 			show_title()
-			open_campaign()])
-		actions.append([Lang.t("camp.retry"), func() -> void: start_mission(id)])
+			open_campaign()]]
+	if not won:
+		actions.append([Lang.t("camp.retry"), func() -> void: start_mission(w.mission, LegacySys.retry(w))])
+	elif CampaignDB.next_of(w.mission) != "":
+		actions.append([Lang.t("camp.next"), func() -> void: start_mission(nx, LegacySys.advance(w))])
+	elif nx != "":
+		actions.append([Lang.t("legacy.choose"), func() -> void:
+			var d := LegacyWindow.chooser(w, func(kind: String) -> bool:
+				var carry := LegacySys.advance(w, kind)
+				return not carry.is_empty() and start_mission(nx, carry, true))
+			d.closed.connect(_campaign_result)
+			ui.add_child(d)])
 	ui.add_child(Screens.mission_result(w, won, actions))
 
 
@@ -292,6 +332,8 @@ func load_slot(slot: String) -> void:
 		Dialog.confirm(ui, Lang.t("save.title_load"), Lang.t("save.bad_file"), Lang.t("ui.ok"), Lang.t("ui.close"), func() -> void: pass)
 		return
 	start_world(w)
+	if w.mode == "campaign" and w.mission_state != "" and CampaignDB.has(w.mission):
+		_campaign_result()
 
 
 func save_to(slot: String, title: String) -> void:
@@ -332,14 +374,21 @@ func open_settings() -> void:
 func open_pause_menu() -> void:
 	if game == null or _dialog_count() > 0:
 		return
-	ui.add_child(Screens.menu(Lang.t("menu.title"), [
+	var actions := [
 		[Lang.t("menu.resume"), func() -> void: pass],
 		[Lang.t("menu.save"), func() -> void: open_saves("save")],
 		[Lang.t("menu.load"), func() -> void: open_saves("load")],
 		[Lang.t("menu.settings"), open_settings],
 		[Lang.t("menu.to_title"), func() -> void: _confirm_leave(show_title)],
 		[Lang.t("menu.quit"), func() -> void: _confirm_leave(func() -> void: get_tree().quit())],
-	]))
+	]
+	var w := game.world
+	if w.mode == "campaign" and CampaignDB.has(w.mission):
+		if w.mission_state == "":
+			actions.insert(1, [Lang.t("legacy.history"), func() -> void: ui.add_child(LegacyWindow.history(w))])
+		else:
+			actions.insert(1, [Lang.t("legacy.review"), _campaign_result])
+	ui.add_child(Screens.menu(Lang.t("menu.title"), actions))
 
 
 func _confirm_leave(then: Callable) -> void:
@@ -413,6 +462,11 @@ func _soundscape() -> void:
 			amb["crickets"] = 0.12
 	if w.weather != "storm" and not raid:
 		amb["market"] = clampf(w.pop / 1200.0, 0.0, 0.4)
+		if not w.civic.get("jobs", []).is_empty():
+			match SettingDB.nation_of(w.setting_id):
+				"korea": amb["sea"] = minf(0.8, _sea + 0.18)
+				"china": amb["market"] += 0.10
+				"japan": amb["market"] += 0.17
 	if raid and MilitarySys.enemies(w) > 0:
 		amb["battle"] = 0.7
 	Music.set_ambience(amb)

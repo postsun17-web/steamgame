@@ -8,6 +8,76 @@ extends RefCounted
 const T := 32.0
 
 
+static func _house6(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if _regional_home(c, st, v, 6):
+		return
+	_house5(c, st, 0)
+	Kit.hall(c, st, 39, 30, 54, 49, {"roof":"tile_hip","walls":"open","base":5.0,"wall":13.0,"rise":13.0,"paint":true})
+	Kit.stone_wall(c, st, 25, 29, 37, 49, [0, 3], 2.0)
+	Kit.jars(c, st, 28 + v * 3, 43, 4, c.sd)
+
+
+## Preserve Silla's courtyard drawings. The other plans change footprint, elevation
+## and street frontage before any materials are applied.
+static func _regional_home(c: IsoCanvas, st: Dictionary, v: int, t: int) -> bool:
+	var era := int(st.era)
+	var big := t >= 4
+	var edge := 62 if big else 30
+	var shift := v * 2
+	if st.nation == "korea":
+		if era > 0:
+			if era == 1:
+				Kit.fence(c, st, 2, 3, 2, edge - 2)
+				Kit.bush(c, st, edge - 2, edge - 3, 3.6, c.sd)
+			elif era == 2:
+				Kit.stone_wall(c, st, 1, 1, edge, edge, [1, 2], 5.0, [2, 8, 15])
+			else:
+				Kit.hall(c, st, 3, edge - 6, 14, edge - 1, {"roof":"tile" if t > 2 else "thatch","walls":"open","wall":7.0,"eave":1.6,"rise":5.0})
+		return false
+	Kit.yard(c, 2, 2, edge, edge, st["dirt"], 2.0)
+	if st.nation == "china":
+		var middle := 32 if big else 16
+		var top := 22 if big else 14
+		var h := 6 + t * 2 + era
+		Kit.hall(c, st, 5, 4, edge - 3, top, {"roof":"tile_hip" if t >= 4 else "tile","paint":t >= 3,"walls":"plaster","wall":h,"rise":h * 0.75,"eave":3.0,"door_l":[[middle - 8, middle - 2]],"win_r":[[3, 7]]})
+		for x in [4, edge - (14 if big else 8)]:
+			if x > 4 and t < 3:
+				continue
+			Kit.hall(c, st, x, top + 3, x + (12 if big else 6), edge - 6, {"roof":"tile","walls":"plaster","axis":1,"base":1.5,"wall":h * 0.67,"rise":h * 0.48,"eave":1.7,"win_r":[[2,6]]})
+		Kit.stone_wall(c, st, 1, 1, edge, edge, [0,1,2,3], 4.0 + era, [2, middle - 4, middle + 4])
+		if t >= 2:
+			Kit.hall(c, st, middle - 5, edge - 5, middle + 5, edge, {"roof":"tile","walls":"open","paint":true,"wall":6 + t,"rise":5.0,"eave":2.0})
+		if t >= 5:
+			Kit.hall(c, st, 20, 26, 44, 35, {"roof":"tile_hip","walls":"open","paint":true,"wall":10.0,"rise":9.0})
+		if t == 6:
+			for x in [6, 47]:
+				Kit.hall(c, st, x, 44, x + 10, 55, {"roof":"tile_hip","paint":true,"walls":"plaster","wall":21.0,"rise":11.0})
+		Kit.bush(c, st, middle + 4 + v, top + (20 if big else 5), 2.8, c.sd)
+		if era >= 1:
+			Kit.banner(c, st, middle - 6, edge - 2, 10 + era * 3, st["flag"])
+		if era >= 2:
+			Kit.jars(c, st, middle - 4, top + 4, 3, c.sd)
+	else:
+		var front := edge - 6
+		var width := 11 + t + era
+		var count := (3 if t == 6 else 2) if big else 1
+		for i in count:
+			var x := (5 + i * (19 if count == 3 else 27)) if big else 5 + v
+			var end := mini(edge - 1, x + width)
+			var back := 5 + (shift if i == 0 else 1)
+			Kit.hall(c, st, x, back, end, front - i * 3, {"axis":1,"roof":"tile" if era >= 2 or t >= 3 else "thatch","walls":"wood","base":3.0,"wall":7 + t * 2 + era,"rise":9 + t,"eave":2.5,"door_l":[[2,6],[7,11]],"win_r":[[4,8],[10,14]]})
+			c.box(x - 1, front - i * 3, 0, end + 1, front - i * 3 + 5, 2.5, st["wood"], st["deck"], false)
+			if t >= 2 or era > 0:
+				Kit.stall(c, st, x, front - i * 3, end, front - i * 3 + 5, st["cloth_b" if i == 0 else "cloth_d"], 8.0 + era)
+		if t == 5:
+			Kit.pine(c, st, 54, 35, 25.0, c.sd)
+		Kit.barrel(c, st, edge - 3, front + 2)
+		Kit.fence(c, st, 2, 3, 2, front)
+		if era >= 2:
+			Kit.banner(c, st, 3, front + 2, 15.0 + t, st["cloth_a"])
+	return true
+
+
 static func entries() -> Array[Dictionary]:
 	var e: Array[Dictionary] = []
 	# Nature
@@ -44,6 +114,7 @@ static func entries() -> Array[Dictionary]:
 	# Later housing tiers (2x2 manors)
 	e.append({"name": "house4", "n": 2, "head": 50, "fn": _house4, "variants": 2})
 	e.append({"name": "house5", "n": 2, "head": 58, "fn": _house5, "variants": 2})
+	e.append({"name": "house6", "n": 2, "head": 66, "fn": _house6, "variants": 2})
 	# City management buildings
 	e.append({"name": "orchard", "n": 2, "head": 44, "fn": _orchard, "variants": 3})
 	e.append({"name": "ranch", "n": 3, "head": 40, "fn": _ranch, "variants": 1})
@@ -147,6 +218,8 @@ static func _lot(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _house1(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if _regional_home(c, st, v, 1):
+		return
 	Kit.yard(c, 3, 3, 29, 29, st["dirt"], 3.0)
 	match v:
 		0:
@@ -163,6 +236,8 @@ static func _house1(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _house2(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if _regional_home(c, st, v, 2):
+		return
 	Kit.yard(c, 2, 2, 30, 30, st["dirt"], 2.4)
 	match v:
 		0:
@@ -182,6 +257,8 @@ static func _house2(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _house3(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if _regional_home(c, st, v, 3):
+		return
 	Kit.yard(c, 2, 2, 30, 30, st["dirt"], 2.0)
 	match v:
 		0:
@@ -217,6 +294,13 @@ static func _well(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if st.nation == "china":
+		Kit.hall(c, st, 5, 9, 12, 31, {"walls":"open","roof":"tile","paint":true,"rise":7.0})
+		Kit.hall(c, st, 52, 9, 59, 31, {"walls":"open","roof":"tile","paint":true,"rise":7.0})
+	elif st.nation == "japan":
+		Kit.fence(c, st, 3, 4, 3, 34)
+		Kit.banner(c, st, 10, 18, 26, st["cloth_b"])
+		Kit.stall(c, st, 51, 12, 59, 32, st["cloth_a"])
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 3.0)
 	Kit.hall(c, st, 16, 8, 48, 28, {"walls": "open", "roof": "tile", "base": 1.6, "wall": 12.0, "rise": 13.0})
 	Kit.sacks(c, st, 22, 14, 6)
@@ -235,7 +319,11 @@ static func _market(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 
 static func _office(c: IsoCanvas, st: Dictionary, v: int) -> void:
-	# Walled government compound: main hall on a stone terrace, two wings, a roofed gate.
+	if st.nation == "china":
+		Kit.hall(c, st, 33, 47, 63, 55, {"walls":"open","roof":"tile_hip","paint":true,"rise":9.0})
+	elif st.nation == "japan":
+		Kit.pine(c, st, 59, 59, 29, c.sd)
+		_stone_lantern(c, st, 54, 69)
 	Kit.yard(c, 3, 3, 93, 93, st["dirt"], 1.5)
 	c.box(4, 4, 0, 92, 6, 7.0, st["plaster"], st["tile"], false)
 	c.box(4, 4, 0, 6, 92, 7.0, st["plaster"], st["tile"], false)
@@ -424,6 +512,11 @@ static func _quarry(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 ## Timber pier standing in shallow water.
 static func _dock(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if st.nation == "china":
+		Kit.hall(c, st, 35, 6, 54, 23, {"base":4.0,"walls":"open","roof":"tile","paint":true})
+	elif st.nation == "japan":
+		Kit.stall(c, st, 34, 6, 55, 22, st["cloth_b"], 15.0)
+		Kit.banner(c, st, 54, 25, 28, st["cloth_d"])
 	var x := 6.0
 	while x <= 58.0:
 		c.cyl(x, 62.0, 1.3, -3.0, 3.0, st["wood_dark"])
@@ -577,6 +670,8 @@ static func _torii(c: IsoCanvas, st: Dictionary, x0: float, x1: float, y: float,
 
 ## Merchant's house: tiled halls around a working courtyard.
 static func _house4(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if _regional_home(c, st, v, 4):
+		return
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 2.0)
 	if v == 0:
 		Kit.hall(c, st, 8, 7, 50, 23, {"roof": "tile", "walls": "plaster", "base": 3.0, "wall": 12.0, "rise": 13.0, "door_l": [[5, 10], [17, 25], [32, 37]], "win_r": [[4, 10]]})
@@ -598,6 +693,8 @@ static func _house4(c: IsoCanvas, st: Dictionary, v: int) -> void:
 
 ## Mansion: a raised main hall, wings, a garden corner and a roofed gate.
 static func _house5(c: IsoCanvas, st: Dictionary, v: int) -> void:
+	if _regional_home(c, st, v, 5):
+		return
 	Kit.yard(c, 2, 2, 62, 62, st["dirt"], 1.6)
 	c.box(3, 3, 0, 61, 5, 7.0, st["plaster"], st["tile"], false)
 	c.box(3, 3, 0, 5, 61, 7.0, st["plaster"], st["tile"], false)

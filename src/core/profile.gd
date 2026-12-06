@@ -8,12 +8,32 @@ static var PATH := "user://profile.cfg"
 static var missions: Dictionary = {}      # mission id -> months it took (best)
 static var achievements: Dictionary = {}  # achievement id -> unix time earned
 static var _loaded: bool = false
-const HONOURS := ["town", "festival", "merchant", "estate", "court", "challenge", "silla"]
+const HONOURS := ["town", "festival", "merchant", "estate", "court", "challenge", "silla",
+	"korea_silla","korea_goryeo","korea_joseon1","korea_joseon2",
+	"china_tang","china_song","china_ming","china_qing",
+	"japan_heian","japan_kamakura","japan_muromachi","japan_edo"]
 
 
 static func qualifies(w: World, id: String) -> bool:
 	if w.sandbox:
 		return false
+	if id == w.setting_id:
+		var supply := int(w.civic.get("a0",0))
+		var work := int(w.civic.get("a1",0))
+		var special := int(w.civic.get("a2",0))
+		match id:
+			"korea_silla": return supply >= 3 and work >= 1 and special >= 1
+			"korea_goryeo": return work >= 4 and TradeSys.afloat(w,"merchant") >= 2
+			"korea_joseon1": return work >= 3 and w.requests_met >= 1
+			"korea_joseon2": return work >= 5 and w.known_ports.size() >= 5
+			"china_tang": return work >= 3 and w.stock("rice") >= 400
+			"china_song": return special >= 3 and TradeSys.docks(w) >= 2
+			"china_ming": return work >= 5 and MissionSys.value(w,["build","canal",1]) >= 4
+			"china_qing": return special >= 5 and w.favor >= 70
+			"japan_heian": return supply >= 1 and work >= 2
+			"japan_kamakura": return int(w.civic.get("trust0",50)) >= 70 and int(w.civic.get("trust1",50)) >= 70
+			"japan_muromachi": return special >= 3 and MissionSys.value(w,["build","shop",1]) >= 3
+			"japan_edo": return special >= 4 and int(w.civic.get("trust2",50)) >= 75
 	match id:
 		"town": return w.pop >= 100
 		"festival": return w.festivals >= 1

@@ -81,6 +81,8 @@ var months: int = 0                  # months since the founding
 
 # ---- Campaign -----------------------------------------------------------------------
 var mission: String = ""             # CampaignDB mission id, "" outside the campaign
+var legacy: Dictionary = {}          # run history and frozen chapter results
+var civic: Dictionary = {}
 var mission_state: String = ""       # "" running | "won" | "lost"
 
 # ---- Defence and trade (filled in by MilitarySys and TradeSys) -------------------------
@@ -959,6 +961,8 @@ func _new_day() -> void:
 	DisasterSys.daily(self)
 	EventSys.daily(self)
 	TradeSys.daily(self)
+	CivicSys.daily(self)
+	LegacySys.ask_pending(self)
 	day_passed.emit()
 	if day > Balance.DAYS_PER_MONTH:
 		day = 1
@@ -1039,7 +1043,9 @@ func to_dict() -> Dictionary:
 		"labor_priority": labor_priority, "pop": pop,
 		"tools": tools, "materials": materials, "loan": loan, "festival_cd": festival_cd,
 		"festivals": festivals, "months": months, "mission": mission, "mission_state": mission_state,
+		"legacy": legacy.duplicate(true),
 		"raids_repelled": raids_repelled, "trade_total": trade_total, "favor": favor,
+		"civic": civic.duplicate(true),
 		"squads": sl, "next_sid": next_sid, "weapons": weapons, "threat": threat, "raid": raid,
 		"raid_cd": raid_cd, "raid_count": raid_count,
 		"flags": flags, "decision": decision, "event_cd": event_cd, "event_seen": event_seen,
@@ -1119,7 +1125,9 @@ static func from_dict(d: Dictionary) -> World:
 	wd.months = d.get("months", 0)
 	wd.mission = d.get("mission", "")
 	wd.mission_state = d.get("mission_state", "")
+	wd.legacy = d.get("legacy", {}).duplicate(true)
 	wd.raids_repelled = d.get("raids_repelled", 0)
+	wd.civic = d.get("civic", {}).duplicate(true)
 	wd.trade_total = d.get("trade_total", 0)
 	wd.favor = d.get("favor", 50.0)
 	for sd: Dictionary in d.get("squads", []):

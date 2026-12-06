@@ -147,6 +147,8 @@ static func ask(w: World, decision: Dictionary) -> void:
 ## {"label": [key, args], "cost": coins, "need": {good: n}, "ok": can be chosen}]}.
 static func describe(w: World) -> Dictionary:
 	match str(w.decision.get("kind", "")):
+		"legacy":
+			return LegacySys.describe(w)
 		"event":
 			return _describe_event(w)
 		"disaster":
@@ -180,7 +182,8 @@ static func _describe_event(w: World) -> Dictionary:
 		var c: Dictionary = list[i]
 		var cost := int(c.get("cost", 0))
 		var need: Dictionary = c.get("need", {})
-		choices.append({"label": [EventDB.choice_key(id, i), []], "cost": cost, "need": need, "ok": affordable(w, cost, need)})
+		choices.append({"label": [EventDB.choice_key(id, i), []], "cost": cost, "need": need,
+			"ok": affordable(w, cost, need), "outcomes": c.get("outcomes", [])})
 	return {"title": [EventDB.title_key(id), []], "text": [EventDB.text_key(id), []], "choices": choices}
 
 
@@ -202,6 +205,8 @@ static func choose(w: World, c: int) -> Dictionary:
 	var kind := str(w.decision.get("kind", ""))
 	var out := {}
 	match kind:
+		"legacy":
+			out = LegacySys.choose(w, c)
 		"event":
 			out = _choose_event(w, c)
 		"disaster":
@@ -352,10 +357,14 @@ static func _signed(n: int) -> String:
 
 
 ## Lines for the report: [[key, args, good], ...].
-static func fx_lines(fx: Dictionary) -> Array:
+static func fx_lines(fx: Dictionary, w: World = null) -> Array:
 	var out: Array = []
 	for k: String in fx:
 		var v: Variant = fx[k]
+		if w != null and k == "money" and w.sandbox and int(v) < 0:
+			continue
+		if w != null and k == "raid" and (w.threat <= 0 or MilitarySys.raid_active(w)):
+			continue
 		match k:
 			"money", "mood", "favor", "pop", "tools", "weapons", "materials", "soldiers":
 				if int(v) != 0:

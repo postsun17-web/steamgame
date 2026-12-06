@@ -1,0 +1,77 @@
+key	ko	en	ja	zh_CN	zh_TW
+goal.civic	국가 업무 {0}건 완료	Complete {0} civic orders	国務を{0}件完了	完成{0}项政务	完成{0}項政務
+goal.civic@korea	운항표에서 {0}회 하역	Unload {0} sailings via Schedule	運航表で荷揚げ{0}回	在航程表卸货{0}次	在航程表卸貨{0}次
+goal.civic@china	관청 장부 업무 {0}건 완료	Settle {0} granary orders	官の帳簿で{0}件処理	办结官仓事务{0}次	辦結官倉事務{0}次
+goal.civic@japan	계약서에서 {0}건 이행	Fulfil {0} contracts	契約を{0}件履行	履行{0}份契约	履行{0}份契約
+civic.korea0	보급선 먼저 입항	Prioritize grain	補給船を優先	补给船优先	補給船優先
+civic.korea1	수출품 선적	Load exports	輸出品を積む	装载出口货	裝載出口貨
+civic.korea2	급행 중계선	Express relay	急ぎの継送	加急转运	加急轉運
+civic.china0	관창 비축	Build reserves	官倉に備蓄	官仓储备	官倉儲備
+civic.china1	시장 배급	Release to market	市場に配給	市场赈济	市場賑濟
+civic.china2	조정 납부	Remit grain	朝廷へ納付	上缴朝廷	上繳朝廷
+civic.japan0	상인에게 선납	Advance payment	商人に前払い	预付商人	預付商人
+civic.japan1	장인 납품	Workshop delivery	職人の納品	工匠交货	工匠交貨
+civic.japan2	공동 주문	Joint commission	共同受注	联合订单	聯合訂單
+civic.street0	나무전 거리	Timber row	材木通り	木材街	木材街
+civic.street1	종이전 거리	Paper row	紙屋通り	纸行街	紙行街
+civic.street2	도기전 거리	Potters’ row	焼物通り	陶器街	陶器街
+civic.none	이용할 곳이 없습니다	No destination	対象なし	暂无地点	暫無地點
+civic.busy	진행 중	In progress	進行中	进行中	進行中
+civic.full	빈자리 필요	Space required	空きが必要	空间不足	空間不足
+civic.trust	신뢰 55 필요	Trust 55 needed	信用55が必要	需要信用55	需要信用55
+civic.short	재고 부족	Stock too low	在庫不足	库存不足	庫存不足
+civic.money	자금 부족	Funds too low	資金不足	资金不足	資金不足
+civic.failed	{0} 기한 초과 · 신뢰 −12	{0} overdue · Trust −12	{0} 遅延 · 信用 −12	{0}逾期 · 信用 −12	{0}逾期 · 信用 −12
+civic.arrived	{0} 완료	{0} complete	{0} 完了	{0}完成	{0}完成
+civic.food	저장 식량 {0}일분 · 동시 운항 {1}척	Food for {0} days · {1} ships	食料{0}日分 · 同時運航{1}隻	存粮{0}天 · 同航{1}艘	存糧{0}天 · 同航{1}艘
+civic.grain	쌀 {0} · 예약 {1} · 가용 {2}	Rice {0} · Held {1} · Free {2}	米{0} · 予約{1} · 余り{2}	稻米{0} · 预留{1} · 可用{2}	稻米{0} · 預留{1} · 可用{2}
+civic.reputation	거리 신뢰 {0} · 이행 {1}건	Trust {0} · Fulfilled {1}	信用{0} · 履行{1}件	街区信用{0} · 已履约{1}次	街區信用{0} · 已履約{1}次
+civic.idle	새 지시 가능 · 총 {0}건 완료	Ready · {0} completed	受付中 · 完了{0}件	可安排 · 已完成{0}项	可安排 · 已完成{0}項
+civic.wait	{0} · {1}일 남음	{0} · {1} days left	{0} · あと{1}日	{0} · 剩{1}天	{0} · 剩{1}天
+civic.days	{0}일	{0} d	{0}日	{0}天	{0}天
+civic.benefit1	민심 +2	Mood +2	民心 +2	民心 +2	民心 +2
+civic.benefit2	신임 +2	Favor +2	信任 +2	信任 +2	信任 +2
+civic.korea_silla	보급선을 앞세우면 수출이 늦어집니다.	Grain ships delay exports.	補給優先で輸出が遅れます。	补给优先会延迟出口。	補給優先會延遲出口。
+civic.korea_goryeo	강에서 환적하면 4일 추가 · 수입 +50	River transfer · +4 d, +50 income	積み替えで4日追加 · 収入+50	转运多4天 · 收入+50	轉運多4天 · 收入+50
+civic.korea_joseon1	열흘마다 무명 수출선을 받습니다.	Cloth sailings every ten days.	木綿船は十日ごとに入港。	棉布船每十天入港。	棉布船每十天入港。
+civic.korea_joseon2	장날에 따라 포구별 수출값이 달라집니다.	Port prices vary by market day.	市日ごとに港の相場が変動。	各港货价随集日变化。	各港貨價隨集日變化。
+civic.china_tang	예약한 쌀은 배급에 쓸 수 없습니다.	Reserved rice cannot be issued.	予約米は配給できません。	预留米不可发放。	預留米不可發放。
+civic.china_song	가동 부두마다 납부 수입 +15 · 최대 45	Each dock adds 15, up to 45.	稼働中の埠頭ごとに+15、最大45。	每个运作码头+15，最多45。	每個運作碼頭+15，最多45。
+civic.china_ming	수로를 놓으면 배급이 4일 빨라집니다.	Canals cut delivery by 4 days.	水路で配給を4日短縮。	水渠使配给提前4天。	水渠使配給提前4天。
+civic.china_qing	다른 관창이 바쁠 때 납부 수입이 오릅니다.	Busy depots raise remittance fees.	他の倉が忙しいと納付収入増。	其他仓忙时上缴收益增加。	其他倉忙時上繳收益增加。
+civic.japan_heian	기한에 재고가 없으면 거리 신뢰가 떨어집니다.	Missed deliveries cost trust.	納期に品切れなら信用低下。	到期缺货损失信用。	到期缺貨損失信用。
+civic.japan_kamakura	신뢰 60부터 납기가 4일 짧아집니다.	Trust 60 shortens terms by 4 days.	信用60で納期が4日短縮。	信用60使期限缩短4天。	信用60使期限縮短4天。
+civic.japan_muromachi	상점마다 공동 주문 수입 +40 · 최대 120	Shops add 40 per joint job, up to 120.	店ごとに共同収入+40、最大120。	每家店联合收益+40，最多120。	每家店聯合收益+40，最多120。
+civic.japan_edo	출항 전 납품하면 수입 +70 · 기한 엄수	Ship on time for 70 extra.	出航前の納品で収入+70。	启航前交货收入+70。	啟航前交貨收入+70。
+civic.safety	집이 늘기 전에 소방서를 세우세요. 시장이 불타면 창고에 쌀이 있어도 주민에게 닿지 않습니다.	Build a fire station early. Without a market, stored food cannot reach homes.	早めに火消し番所を。市場が焼けると倉の米が家に届きません。	尽早建消防站。市场失火后，仓库里的米无法送到居民家中。	儘早建消防站。市場失火後，倉庫裡的米無法送到居民家中。
+unit.coins@china	{0}문	{0} cash	{0}文	{0}文	{0}文
+unit.coins@japan	{0}몬	{0} mon	{0}文	{0}文	{0}文
+civic.cancel	예약 취소	Cancel order	予約取消	取消预约	取消預約
+civic.cancelled	예약을 취소했습니다.	Order cancelled.	予約を取り消しました。	已取消预约。	已取消預約。
+civic.moved	첫 기항지로 변경했습니다.	First call changed.	最初の寄港地を変更。	已改为首站。	已改為首站。
+civic.priority	{0}→{1}일 · {2} 뒤로	{0}→{1} d · delay {2}	{0}→{1}日 · {2}を後へ	{0}→{1}天 · 推迟{2}	{0}→{1}天 · 延後{2}
+house.t1@china	흙담집	Walled hut	土塀の民家	土墙民居	土牆民居
+house.t2@china	안뜰집	Court house	中庭の家	庭院民居	庭院民居
+house.t3@china	기와 안뜰집	Tiled courtyard	瓦葺きの院宅	瓦顶院落	瓦頂院落
+house.t4@china	상인 원택	Merchant court	商人の院宅	商宅	商宅
+house.t5@china	겹마당 저택	Double court	二進の邸宅	二进大宅	二進大宅
+house.t6@china	명가의 대저택	Grand compound	名家の大邸宅	望族大院	望族大院
+house.t1@japan	목조 오두막	Timber hut	木の小屋	木屋	木屋
+house.t2@japan	판벽집	Board house	板壁の家	板壁屋	板壁屋
+house.t3@japan	점포 주택	Shop house	店付き住宅	商住屋	商住屋
+house.t4@japan	장인 공방집	Artisan’s house	職人の家	工匠宅	工匠宅
+house.t5@japan	상인 저택	Merchant villa	商家の屋敷	商人宅邸	商人宅邸
+house.t6@japan	대상인의 본가	Trading house	豪商の本家	巨商本宅	巨商本宅
+need.comforts@china	조정 납부 3회와 신임 60 또는 수입품 50%	3 remittances and 60 favor, or 50% imports	納付3回と信任60、または舶来品50%	上缴3次且信任60，或进口品50%	上繳3次且信任60，或進口品50%
+need.comforts@japan	거리 두 곳 신뢰 70 또는 수입품 50%	Trust 70 in two streets, or 50% imports	二つの通りで信用70、または舶来品50%	两街信用70，或进口品50%	兩街信用70，或進口品50%
+say.need.comforts@china	조정의 신임을 얻으려면 곡물을 더 납부해야겠어요.	Let us send more grain to court.	朝廷へ米を納めましょう。	再交些粮食赢得朝廷信任吧。	再交些糧食贏得朝廷信任吧。
+say.need.comforts@japan	이웃 거리와도 거래를 오래 이어 가고 싶어요.	I want steady trade with our neighbours.	隣町とも長く商いを続けたい。	愿与邻街长久往来。	願與鄰街長久往來。
+civic.standard	기본 조건	Standard	通常	常规	常規
+civic.terms.korea	두 배 선적 · 3일 추가	Double load · +3 d	積荷2倍 · 3日追加	双倍装载 · 多3天	雙倍裝載 · 多3天
+civic.terms.china	쌀 40 배정 · 2일 추가	40 rice · +2 d	米40 · 2日追加	调拨40米 · 多2天	調撥40米 · 多2天
+civic.terms.japan	급행 계약 · 납기 절반	Express · half term	特急 · 納期半減	加急 · 期限减半	加急 · 期限減半
+civic.next	새로 맡길 일에 적용합니다.	Applies to new orders.	新規の依頼に適用。	适用于新订单。	適用於新訂單。
+civic.no_market	식량 공급이 끊겼습니다. 시장과 도로, 일손을 확인하세요.	Food deliveries halted. Check markets, roads and staff.	食料の配達が停止。市場・道路・人手を確認してください。	食物配送中断，请检查市场、道路和人手。	食物配送中斷，請檢查市場、道路和人手。
+civic.fire	화재 위험이 높습니다. 소방서와 순찰 경로를 확인하세요.	High fire risk. Check fire stations and patrol routes.	火災の危険が高まっています。火消しの巡回路を確認しましょう。	火灾风险高，请检查消防站和巡逻路线。	火災風險高，請檢查消防站和巡邏路線。
+civic.gap	입항 전 식량 공백 {0}일 예상 · 기항 순서를 확인하세요.	Expected shortage of {0} days. Check port order.	入港まで食料が{0}日不足。寄港順の確認を。	预计缺粮{0}天，请检查靠港顺序。	預計缺糧{0}天，請檢查靠港順序。
+civic.missing	{0} {1} 부족 · 납기를 넘기면 신뢰 −12	Short by {1} {0} · Late delivery costs 12 trust	{0}が{1}不足 · 遅延で信用−12	{0}缺{1} · 逾期信用−12	{0}缺{1} · 逾期信用−12

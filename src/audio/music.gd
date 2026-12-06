@@ -845,9 +845,10 @@ func _plan_sections(nation: String, mood: String) -> Array[Dictionary]:
 				_pick({"echo": 2.0, "long": 1.0, "tacet": 1.0}), 0.0)
 			jo["ma"] = 0.7
 			jo["gap"] = 3.0
-			out.append(jo)
+			if mood != "festive":
+				out.append(jo) # Festivals open on the quicker ensemble response.
 			var ha1 := _section("ha", 30.0, 40.0, -0.05, 1.12, 1.25, "pluck", "simplify", 0.45)
-			ha1["ma"] = 0.35
+			ha1["ma"] = 0.08 if mood == "festive" else 0.35
 			ha1["lute"] = "double" if _chance(lute * 0.7) else ""
 			out.append(ha1)
 			var ha2 := _section("ha", 30.0, 40.0, 0.08, 1.28, 1.45, "lute" if _chance(lute * 0.5) else "pluck",

@@ -50,7 +50,10 @@ func shot(file: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var path := out_dir.path_join("%s_%s.png" % [scenario, file])
-	img.save_png(path)
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir)) != OK or img.save_png(path) != OK:
+		_fails += 1
+		push_error("Could not save screenshot: " + path)
+		return
 	print("shot: ", path)
 
 
@@ -82,6 +85,12 @@ func _run() -> void:
 			await _city()
 		"stages":
 			await _stages()
+		"homes":
+			await _homes()
+		"nations":
+			await _nations()
+		"letters":
+			await _letters()
 		"affairs":
 			await _affairs()
 		"battle":
@@ -111,7 +120,10 @@ func _run() -> void:
 	if main.game != null:
 		main.game.modal = true
 	Music.stop()
-	for voice in Sfx.get_children():
+	# Music.stop fades the score but leaves ambience running. End all test voices
+	# before the audio driver is torn down, without letting the mixer restart them.
+	Music.set_process(false)
+	for voice in Sfx.get_children() + Music.get_children():
 		if voice is AudioStreamPlayer:
 			voice.stop()
 	await get_tree().create_timer(0.15).timeout
@@ -739,6 +751,127 @@ func _city() -> void:
 # The twelve stages: the same district drawn in every style, plus the new-game screen
 # =======================================================================================
 
+func _nations() -> void:
+	# Each book is reached via the overview using the actual on-screen controls.
+	for locale in Lang.ORDER:
+		Lang.locale = locale
+		UI.reset_theme()
+		for id: String in ["korea_silla", "china_song", "japan_edo"]:
+			var tag := locale + "_" + id
+			var w := Scenario.new_game({"setting": id, "city": Lang.t(SettingDB.city_key(id)), "seed": 828, "size": 100})
+			main.start_world(w)
+			var g: Game = main.game
+			g.set_speed_index(0)
+			await frames(5)
+			var hud := g.hud
+			var city := hud.root.find_child("CityOverview", true, false) as Button
+			await _click(_centre(city))
+			await frames(4)
+			var entry := hud.root.find_child("CivicFromReport", true, false) as Button
+			_check(entry != null, tag + " overview offers the local book")
+			if entry == null:
+				continue
+			if locale == "ko":
+				await shot(tag + "_overview")
+			await _click(_centre(entry))
+			await frames(6)
+			var book := hud.root.find_child("CivicWindow", true, false) as Dialog
+			if book == null:
+				_check(false, tag + " book opens")
+				continue
+			var pick := book.find_child("CivicTarget", true, false) as OptionButton
+			_check(pick.item_count == CivicSys.options(w).size() and pick.item_count > 0, tag + " target list")
+			if pick.item_count > 1:
+				var start := pick.get_selected_id()
+				await _click(_centre(book.find_child("NextTarget", true, false)))
+				_check(pick.get_selected_id() != start, tag + " change target")
+				await _click(_centre(book.find_child("PreviousTarget", true, false)))
+				_check(pick.get_selected_id() == start, tag + " restore target")
+			var available: Button
+			for i in 3:
+				var b := book.find_child("CivicAction%d" % i, true, false) as Button
+				if b != null and not b.disabled and available == null:
+					available = b
+			_check(get_viewport().get_visible_rect().encloses(book.frame.get_global_rect()), tag + " fits on screen")
+			await shot(tag)
+			if available != null:
+				var result := book.find_child("CivicResult", true, false) as Label
+				var before := result.text
+				await _click(_centre(available))
+				await frames(4)
+				_check(result.text != before and result.get_theme_color("font_color") == UI.GREEN, tag + " accepts order and shows receipt")
+				_check(available.disabled and available.has_theme_stylebox_override("disabled"), tag + " marks active order")
+				if locale == "ko":
+					await shot(tag + "_receipt")
+				var undo := book.find_child("CivicCancel", true, false) as Button
+				_check(undo != null and undo.visible, tag + " booking can be withdrawn")
+				if undo != null and undo.visible:
+					await _click(_centre(undo))
+					await frames(3)
+					_check(w.civic.jobs.is_empty() and not available.disabled, tag + " releases booking")
+					await _click(_centre(book.find_child("CivicTerms",true,false)))
+					await _click(_centre(available))
+					await frames(3)
+					_check(w.civic.jobs.size() == 1 and available.disabled, tag + " signs alternative terms")
+					_check(get_viewport().get_visible_rect().encloses(book.frame.get_global_rect()), tag + " booked window fits")
+					if id == "korea_silla":
+						await _click(_centre(book.find_child("NextTarget", true, false)))
+						await _click(_centre(available))
+						await frames(3)
+						var queued := book.find_child("Queue1", true, false) as Button
+						_check(queued.visible and w.civic.jobs.size() == 2, tag + " two ports due")
+						await _click(_centre(queued))
+						await frames(3)
+						_check(pick.get_selected_id() == w.civic.jobs[1].target, tag + " inspect queued port")
+						if locale == "ko":
+							await shot(tag + "_schedule")
+						await _click(_centre(book.get("priority")))
+						await frames(3)
+						_check(w.civic.jobs[0].target == pick.get_selected_id(), tag + " advances arrival")
+			await _key(KEY_ESCAPE)
+			await frames(3)
+			_check(hud._windows.is_empty(), tag + " Esc returns to city")
+			await _click(_centre(hud.root.find_child("CivicOpen", true, false)))
+			await frames(4)
+			var locate := hud.root.find_child("CivicLocate", true, false) as Button
+			_check(locate != null, tag + " HUD opens book directly")
+			if locate != null:
+				await _click(_centre(locate))
+				await frames(3)
+				if id == "japan_edo":
+					_check(g.tools.mode == BuildTools.Mode.BUILD and g.tools.def.id == "lumber", tag + " missing workshop opens placement")
+				else:
+					var building := g.selected_building
+					var expected := "dock" if id == "korea_silla" else "office"
+					_check(building != null and building.def_id == expected, tag + " locates " + expected)
+	print("nation checks failed: %d" % _fails)
+
+
+func _homes() -> void:
+	var hashes := {}
+	for sid in SettingDB.ids():
+		main.start_world(Scenario.new_game({"setting":sid, "mode":"free", "seed":828, "city":Lang.t(SettingDB.city_key(sid))}))
+		_calm()
+		await frames(6)
+		main.open_journal()
+		await frames(6)
+		var tab := main.ui.find_child("Tab_buildings",true,false) as Button
+		_check(tab != null, "buildings journal " + sid)
+		if tab:
+			await _click(_centre(tab))
+			await frames(4)
+			for tier in range(1,7):
+				var sprite := Assets.sprite("house%d_0" % tier)
+				var data := sprite.get_image().get_data()
+				var digest := hash(data)
+				_check(not hashes.has(digest), "%s house %d distinct" % [sid,tier])
+				hashes[digest] = sid
+			await shot(sid)
+		main.call("_close_dialogs")
+		await frames(2)
+	print("Distinct homes: ", hashes.size(), " / 72")
+
+
 func _stages() -> void:
 	main.show_title()
 	await frames(20)
@@ -857,6 +990,10 @@ func _campaign() -> void:
 				if left > 0 and w.place(id, s.x + i, s.y + j, true) != null:
 					left -= 1
 		_check(left == 0, "%s placed for the mission" % id)
+	for n in 2:
+		_check(CivicSys.order(w, 0), "reserve grain at the office")
+		for day in 14:
+			CivicSys.daily(w)
 	w.pop = 400
 	w.sentiment = 80.0
 	MissionSys.monthly(w)
@@ -1036,6 +1173,44 @@ func _press_in(d: Dialog, n: int) -> bool:
 			return true
 		k += 1
 	return false
+
+
+func _letters() -> void:
+	var cases := {"korea_silla": "silla_tang_quarter", "china_ming": "ming_rival_missions", "japan_edo": "edo_chinese_junks"}
+	for locale in Lang.ORDER:
+		Lang.locale = locale
+		UI.reset_theme()
+		for id: String in cases:
+			var tag := locale + "_" + id
+			var w := Scenario.new_game({"setting": id, "city": Lang.t(SettingDB.city_key(id)), "seed": 828, "size": 100})
+			main.start_world(w)
+			main.game.set_speed_index(0)
+			await frames(5)
+			EventSys.raise_event(w, cases[id])
+			var state := w.rng.state
+			await frames(12)
+			var d := _decision_dialog()
+			_check(d != null and w.rng.state == state, tag + " no random draw in preview")
+			if d == null:
+				continue
+			var count := 0
+			for c: Dictionary in EventDB.get_event(cases[id]).choices:
+				count += c.outcomes.size()
+			var lines := d.body.find_children("Forecast*", "HBoxContainer", true, false)
+			_check(lines.size() == count, tag + " all branches visible")
+			var fits := get_viewport().get_visible_rect().encloses(d.frame.get_global_rect())
+			for line: Control in lines:
+				fits = fits and line.get_parent().get_parent().get_global_rect().encloses(line.get_global_rect())
+			_check(fits, tag + " bounds")
+			await shot(tag)
+			await _press_in(d, 0)
+			await frames(10)
+			_check(w.decision.is_empty(), tag + " clicked decision")
+			if locale == "ko":
+				await shot(tag + "_result")
+			await _press_in(d, 0)
+			await frames(5)
+			_check(_decision_dialog() == null, tag + " closed report")
 
 
 func _affairs() -> void:

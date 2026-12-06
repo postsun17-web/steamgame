@@ -14,11 +14,11 @@ const TIERS: Array[Dictionary] = [
 		"needs": ["edu", "cloth", "religion", "des", "block"]},
 	{"key": "house.t5", "sprite": "house5", "variants": 2, "cap": 60, "tax": 3.8, "des": 16,
 		"needs": ["variety", "pottery", "culture", "book", "des"]},
-	{"key": "house.t6", "sprite": "house5", "variants": 2, "cap": 72, "tax": 5.0,
+	{"key": "house.t6", "sprite": "house6", "variants": 2, "cap": 72, "tax": 5.0,
 		"needs": ["comforts"]},
 ]
 
-## Both estates use the existing two-tile mansion artwork.
+## The final two estates have distinct drawings on the same footprint.
 const MAX_TIER := 6
 const BIG_TIER := 4
 

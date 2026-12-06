@@ -19,6 +19,7 @@ static func ensure_dir() -> void:
 
 
 static func exists(slot: String) -> bool:
+	_recover(slot)
 	return FileAccess.file_exists(_path(slot))
 
 
@@ -56,11 +57,23 @@ static func save_world(slot: String, w: World, title: String, thumb: Image = nul
 			"name": title, "city": w.city_name, "setting": w.setting_id, "mode": w.mode,
 			"year": w.year, "month": w.month, "pop": w.pop, "money": w.money,
 			"time": int(Time.get_unix_time_from_system()),
+			"written_us": int(Time.get_unix_time_from_system() * 1000000.0),
 		},
 		"thumb": thumb.save_png_to_buffer() if thumb != null else PackedByteArray(),
 		"world": w.to_dict(),
 	}
-	# Write beside the target first so a crash mid-save never destroys the old file.
+	return _commit(slot,data)
+
+
+static func _recover(slot: String) -> void:
+	var dst := ProjectSettings.globalize_path(_path(slot))
+	if not FileAccess.file_exists(dst) and FileAccess.file_exists(dst + ".previous"):
+		DirAccess.rename_absolute(dst + ".previous", dst)
+
+
+## Keep the previous save until the new compressed file can be read back.
+static func _commit(slot: String, data: Dictionary) -> bool:
+	_recover(slot)
 	var tmp := _path(slot) + ".tmp"
 	var f := FileAccess.open_compressed(tmp, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
@@ -69,9 +82,21 @@ static func save_world(slot: String, w: World, title: String, thumb: Image = nul
 	f.close()
 	var abs_tmp := ProjectSettings.globalize_path(tmp)
 	var abs_dst := ProjectSettings.globalize_path(_path(slot))
-	if FileAccess.file_exists(abs_dst):
-		DirAccess.remove_absolute(abs_dst)
-	return DirAccess.rename_absolute(abs_tmp, abs_dst) == OK
+	if _read(tmp).is_empty():
+		return false
+	var backup := abs_dst + ".previous"
+	var replacing := FileAccess.file_exists(abs_dst)
+	if replacing:
+		if FileAccess.file_exists(backup) and DirAccess.remove_absolute(backup) != OK:
+			return false
+		if DirAccess.rename_absolute(abs_dst,backup) != OK:
+			return false
+	if DirAccess.rename_absolute(abs_tmp, abs_dst) != OK:
+		_recover(slot)
+		return false
+	if replacing:
+		DirAccess.remove_absolute(backup)
+	return true
 
 
 ## Reads and checks a save file. Returns {} when the file is not a usable save.
@@ -104,6 +129,7 @@ static func _read(path: String) -> Dictionary:
 
 
 static func load_world(slot: String) -> World:
+	_recover(slot)
 	var d := _read(_path(slot))
 	if d.is_empty():
 		return null
@@ -118,6 +144,9 @@ static func list() -> Array[Dictionary]:
 	if dir == null:
 		return out
 	for file in dir.get_files():
+		if file.ends_with(EXT + ".previous"):
+			_recover(file.trim_suffix(EXT + ".previous"))
+	for file in dir.get_files():
 		if not file.ends_with(EXT):
 			continue
 		var slot := file.trim_suffix(EXT)
@@ -129,7 +158,9 @@ static func list() -> Array[Dictionary]:
 		m["auto"] = slot.begins_with("auto_")
 		m["thumb"] = d.get("thumb", PackedByteArray())
 		out.append(m)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.get("time", 0)) > int(b.get("time", 0)))
+	# The victory and successor checkpoints can be made within the same second.
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return int(a.get("written_us", int(a.get("time", 0)) * 1000000)) > int(b.get("written_us", int(b.get("time", 0)) * 1000000)))
 	return out
 
 
@@ -145,7 +176,10 @@ static func thumb_texture(entry: Dictionary) -> Texture2D:
 
 static func delete(slot: String) -> void:
 	if exists(slot):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(_path(slot)))
+		var dst := ProjectSettings.globalize_path(_path(slot))
+		if FileAccess.file_exists(dst + ".previous"):
+			DirAccess.remove_absolute(dst + ".previous")
+		DirAccess.remove_absolute(dst)
 
 
 static func rename(slot: String, title: String) -> bool:
@@ -153,12 +187,7 @@ static func rename(slot: String, title: String) -> bool:
 	if d.is_empty():
 		return false
 	(d["meta"] as Dictionary)["name"] = title
-	var f := FileAccess.open_compressed(_path(slot), FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
-	if f == null:
-		return false
-	f.store_var(d, false)
-	f.close()
-	return true
+	return _commit(slot,d)
 
 
 ## Copies a save to a file the player chose.

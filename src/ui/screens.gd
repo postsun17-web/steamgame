@@ -198,6 +198,7 @@ static func new_game(on_start: Callable) -> Dialog:
 	# ---- Choosing a setting -----------------------------------------------------------
 	var show_setting := func() -> void:
 		var st := SettingDB.find(state["nation"], int(state["era"]))
+		(d.frame.find_child("Crest", true, false) as TextureRect).texture = UI.crest(st["nation"])
 		var id: String = st["id"]
 		opts["setting"] = id
 		_light(nation_btns, SettingDB.NATIONS.find(state["nation"]))
@@ -271,7 +272,7 @@ static func _months_text(months: int) -> Array:
 ## and the chosen mission's briefing on the right. `on_start(mission_id)`.
 static func campaign(on_start: Callable) -> Dialog:
 	var d := Dialog.new(Lang.t("camp.title"), Vector2(1010, 0))
-	d.body.add_child(UI.text(Lang.t("camp.pick"), 980, 13, UI.DIM))
+	d.body.add_child(UI.text(Lang.t("legacy.direct"), 980, 13, UI.DIM))
 	var first := SettingDB.get_setting(Settings.last_setting)
 	var state := {"nation": first["nation"], "mission": ""}
 
@@ -351,6 +352,7 @@ static func campaign(on_start: Callable) -> Dialog:
 			(mission_btns[k] as Button).set_pressed_no_signal(k == id)
 		var m := CampaignDB.get_mission(id)
 		var st := SettingDB.get_setting(m["setting"])
+		(d.frame.find_child("Crest", true, false) as TextureRect).texture = UI.crest(st["nation"])
 		# Buildings and homes are named as they are in that stage.
 		Lang.set_scope(st["id"], st["nation"])
 		title.text = "%d. %s" % [CampaignDB.number(id), Lang.t(CampaignDB.title_key(id))]
@@ -444,6 +446,7 @@ static func briefing(w: World) -> Dialog:
 		d.body.add_child(UI.text("· " + goal_text(g), 500, 14))
 	var terms := mission_terms(m)
 	d.body.add_child(UI.text("  ·  ".join(PackedStringArray(terms)), 500, 13, UI.DIM))
+	LegacyWindow.active(w, d.body, 500)
 	var row := UI.hbox(10)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(row)
@@ -453,18 +456,27 @@ static func briefing(w: World) -> Dialog:
 
 ## Shown when a mission is won or lost. actions: Array of [caption, Callable].
 static func mission_result(w: World, won: bool, actions: Array) -> Dialog:
-	var d := Dialog.new(Lang.t("camp.result.won" if won else "camp.result.lost"), Vector2(480, 0))
+	var last := won and CampaignDB.following(w.mission) == ""
+	var d := Dialog.new(Lang.t("legacy.final" if last else ("camp.result.won" if won else "camp.result.lost")), Vector2(600, 0))
 	d.set_closable(false)
 	var name_key := CampaignDB.title_key(w.mission)
+	var result: Dictionary = w.legacy.get("result", {})
+	var months := int(result.get("months", w.months))
 	if won:
-		d.body.add_child(UI.text(Lang.t("camp.result.won_text", [name_key, w.months / Balance.MONTHS_PER_YEAR, w.months % Balance.MONTHS_PER_YEAR]), 460, 15))
-		if CampaignDB.next_of(w.mission) == "":
-			d.body.add_child(UI.text(Lang.t("camp.all_done"), 460, 14, UI.GOLD))
+		d.body.add_child(UI.text(Lang.t("camp.result.won_text", [name_key, months / Balance.MONTHS_PER_YEAR, months % Balance.MONTHS_PER_YEAR]), 560, 15))
+		if last:
+			LegacyWindow.timeline(w, d.body)
+		elif CampaignDB.next_of(w.mission) == "":
+			d.body.add_child(UI.text(Lang.t("legacy.ready", [w.legacy.get("options", []).size()]), 560, 14, UI.GOLD))
 	else:
 		d.body.add_child(UI.text(Lang.t("camp.result.lost_text", [name_key]), 460, 15))
-	for g: Array in MissionSys.goals(w):
-		var ok := MissionSys.met(w, g)
-		d.body.add_child(UI.label("%s %s  (%s)" % ["●" if ok else "○", goal_text(g), Lang.t("camp.count", [MissionSys.value(w, g), MissionSys.target(g)])], 14, UI.GREEN if ok else UI.RED))
+	var values: Array = result.get("values", [])
+	var goals := MissionSys.goals(w)
+	for i in goals.size():
+		var g: Array = goals[i]
+		var current := int(values[i]) if i < values.size() else MissionSys.value(w, g)
+		var ok := current >= MissionSys.target(g)
+		d.body.add_child(UI.text("%s %s  (%s)" % ["●" if ok else "○", goal_text(g), Lang.t("camp.count", [current, MissionSys.target(g)])], 560, 14, UI.GREEN if ok else UI.RED))
 	var row := UI.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_END
 	d.body.add_child(row)
@@ -777,6 +789,63 @@ static func menu(title: String, actions: Array) -> Dialog:
 # Decisions (events, omens, matters of the officials)
 # =======================================================================================
 
+static func _letter(w: World, message: String) -> Control:
+	var nation := SettingDB.nation_of(w.setting_id)
+	var paper := Color("#e4ddba")
+	var ink := Color("#31564c")
+	if nation == "china":
+		paper = Color("#eed3a1")
+		ink = Color("#87391f")
+	elif nation == "japan":
+		paper = Color("#e5e0d5")
+		ink = Color("#32496b")
+	var sheet := PanelContainer.new()
+	var style := UI.surface(paper, ink, 10, 16)
+	style.border_width_left = 5
+	sheet.add_theme_stylebox_override("panel", style)
+	var page := UI.vbox(5)
+	sheet.add_child(page)
+	var header := UI.hbox(10)
+	page.add_child(header)
+	var seal := UI.label(Lang.t("letter." + nation), 14, ink)
+	seal.add_theme_font_override("font", UI.font_bold)
+	header.add_child(seal)
+	var place := UI.label(w.city_name, 13, ink)
+	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	place.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	header.add_child(place)
+	header.add_child(UI.label(Lang.date(w.year, w.month), 13, ink))
+	page.add_child(UI.text(message, 640, 16, Color("#2c251b")))
+	return sheet
+
+
+## Read the same relative weights and effects as the resolver without drawing from its RNG.
+static func _forecast(stack: VBoxContainer, button: Button, outcomes: Array, w: World) -> void:
+	var total := 0
+	for outcome: Dictionary in outcomes:
+		total += int(outcome.get("p", 1))
+	for outcome: Dictionary in outcomes:
+		var fx: Dictionary = outcome.get("fx", {})
+		var line := UI.hbox(12)
+		line.name = "Forecast"
+		stack.add_child(line, true)
+		var chance := "%d%%" % roundi(100.0 * int(outcome.get("p", 1)) / maxi(1, total))
+		var odds := UI.label(chance, 13, UI.DIM)
+		odds.custom_minimum_size.x = 42
+		odds.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(odds)
+		button.accessibility_name += "\n" + chance
+		for part: Array in EventSys.fx_lines(fx, w):
+			var effect := Lang.t(part[0], part[1])
+			line.add_child(UI.label(effect, 14, UI.GREEN if bool(part[2]) else UI.RED))
+			button.accessibility_name += "  " + effect
+		if fx.has("flag") or line.get_child_count() == 1:
+			var note := Lang.t("letter.later" if fx.has("flag") else "letter.none")
+			line.add_child(UI.label(note, 14, UI.DIM))
+			button.accessibility_name += "  " + note
+
+
 ## The question waiting in `w.decision`, as a window that stays until it is answered.
 static func decision(w: World) -> Dialog:
 	var info := EventSys.describe(w)
@@ -784,19 +853,19 @@ static func decision(w: World) -> Dialog:
 		return null
 	var title: Array = info["title"]
 	var text: Array = info["text"]
-	var d := Dialog.new(Lang.t(title[0], title[1]), Vector2(600, 0))
+	var d := Dialog.new(Lang.t(title[0], title[1]), Vector2(740, 0))
 	d.set_closable(false)
-	d.body.add_child(UI.text(Lang.t(text[0], text[1]), 550, 16))
+	d.body.add_child(_letter(w, Lang.t(text[0], text[1])))
 	for line: Array in info.get("lines", []):
 		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
-	d.body.add_child(HSeparator.new())
+	var has_forecast := false
 	var choices: Array = info["choices"]
 	for i in choices.size():
 		var c: Dictionary = choices[i]
 		var label: Array = c["label"]
 		var caption := Lang.t(label[0], label[1])
 		var extras: Array[String] = []
-		if int(c["cost"]) > 0:
+		if int(c["cost"]) > 0 and not w.sandbox:
 			extras.append(Lang.t("decision.cost", [int(c["cost"])]))
 		var need: Dictionary = c["need"]
 		for g: String in need:
@@ -805,13 +874,16 @@ static func decision(w: World) -> Dialog:
 		b.custom_minimum_size = Vector2(550, 46)
 		b.disabled = not bool(c["ok"])
 		b.accessibility_name = "  ".join([caption, ", ".join(extras)])
-		# Keep the consequence at the right edge and let long translations wrap.
+		var stack := UI.vbox(2)
+		b.add_child(stack)
+		stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		stack.offset_left = 14
+		stack.offset_right = -14
+		stack.alignment = BoxContainer.ALIGNMENT_CENTER
 		var row := UI.hbox(14)
-		b.add_child(row)
-		row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		row.offset_left = 14
-		row.offset_right = -14
+		stack.add_child(row)
 		var action := UI.text(caption, 0, 15, UI.DIM if b.disabled else UI.PAPER)
+		action.add_theme_font_override("font", UI.font_bold)
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		action.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_child(action)
@@ -820,11 +892,17 @@ static func decision(w: World) -> Dialog:
 			cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			cost.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			row.add_child(cost)
-		row.minimum_size_changed.connect(func() -> void:
-			b.custom_minimum_size.y = maxf(46, row.get_combined_minimum_size().y + 18))
+		var outcomes: Array = c.get("outcomes", [])
+		if not outcomes.is_empty():
+			has_forecast = true
+			_forecast(stack, b, outcomes, w)
+		stack.minimum_size_changed.connect(func() -> void:
+			b.custom_minimum_size.y = maxf(46, stack.get_combined_minimum_size().y + 16))
 		if b.disabled:
 			b.tooltip_text = Lang.t("decision.cant")
 		d.body.add_child(b)
+	if has_forecast:
+		d.body.add_child(UI.text(Lang.t("letter.note"), 640, 13, UI.DIM))
 	return d
 
 
@@ -838,8 +916,8 @@ static func _decide(d: Dialog, w: World, choice: int) -> void:
 	Sfx.play("page")
 	if res.has("text"):
 		var text: Array = res["text"]
-		d.body.add_child(UI.text(Lang.t(text[0], text[1]), 550, 16))
-	for line: Array in EventSys.fx_lines(res.get("fx", {})):
+		d.body.add_child(_letter(w, Lang.t(text[0], text[1])))
+	for line: Array in EventSys.fx_lines(res.get("fx", {}), w):
 		d.body.add_child(UI.label(Lang.t(line[0], line[1]), 14, UI.GREEN if bool(line[2]) else UI.RED))
 	var row := UI.hbox(8)
 	row.alignment = BoxContainer.ALIGNMENT_END

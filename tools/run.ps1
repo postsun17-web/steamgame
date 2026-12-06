@@ -2,11 +2,11 @@
 #   tools\run.ps1 import            register new scripts / import new PNG, WAV files
 #   tools\run.ps1 gen [filter]      regenerate procedural sprites (then imports them)
 #   tools\run.ps1 test              headless unit tests
-#   tools\run.ps1 verify            all headless tests, including the five Silla chapters
+#   tools\run.ps1 verify            all headless tests, including all 38 missions
 #   tools\run.ps1 launch            open the game in its own window
 #   tools\run.ps1 probe [months]    print how the untouched starting village fares month by month
 #   tools\run.ps1 shots <scenario>  run an autoplay scenario and save screenshots to .shots\
-#                                   scenarios: title, village, build, ui, city, stages, campaign, battle, affairs, input, journal, locales, all
+#                                   scenarios: homes, nations, letters, title, village, build, ui, city, stages, campaign, battle, affairs, input, journal, locales, all
 #   tools\run.ps1 play              start the game
 #   tools\run.ps1 edit              open the project in the Godot editor
 param(
@@ -42,7 +42,7 @@ switch ($Mode) {
     }
     "test" { & $godot --headless --path $root -s res://tests/run_tests.gd -- $Arg }
     "verify" {
-        foreach ($suite in "run_tests", "voyage_test", "audio_test", "campaign_play") {
+        foreach ($suite in "run_tests", "voyage_test", "audio_test", "civic_test", "legacy_test", "campaign_play") {
             & $godot --headless --path $root -s "res://tests/$suite.gd"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }

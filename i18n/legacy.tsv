@@ -1,0 +1,38 @@
+key	ko	en	ja	zh_CN	zh_TW
+legacy.direct	각 시대의 첫 장은 열려 있습니다. 여기서 시작하면 새 회차가 됩니다. 유산을 이어가려면 저장한 도시를 불러오세요.	Every era’s first chapter is open. Starting here begins a new run. Load a saved city to continue a legacy.	各時代の第一章から始められます。ここから始めると新たな記録になります。遺産を継ぐには保存した都市を読み込んでください。	各时代的第一章均已开放。从这里开始将另开新局。要继承旧业，请载入已保存的城市。	各時代的第一章均已開放。從這裡開始將另開新局。要繼承舊業，請載入已儲存的城市。
+legacy.review	임무 결산 다시 보기	Review chapter	章の結果を見る	回顾章节	回顧章節
+legacy.history	도시의 계보	City lineage	都市の系譜	城市沿革	城市沿革
+legacy.choose	유산 고르기	Choose a legacy	遺産を選ぶ	选择传承	選擇傳承
+legacy.explain	다음 시대의 각 장은 새 도시와 금고로 시작합니다. 물려받을 유산 하나를 고르세요. 해마다 약속을 지키면 조정의 신임이 3 오르고, 어기면 3 내립니다.	Each chapter of the next era starts with a new city and treasury. Choose one legacy. Keeping its pledge each year earns 3 court favour. Breaking it costs 3.	次の時代は各章で新たな都市と金庫から始まります。遺産を一つ選びましょう。毎年の約束を守ると朝廷の信任が3上がり、破ると3下がります。	下一时代各章均以新城和新金库开局。请选择一项传承。每年守约可获朝廷信任3点，失约则扣3点。	下一時代各章均以新城和新金庫開局。請選擇一項傳承。每年守約可獲朝廷信任3點，失約則扣3點。
+legacy.take	계승하기	Inherit	受け継ぐ	继承	繼承
+legacy.final	한 시대의 끝, 도시의 기록	The cities we built	時代を結ぶ都市の記録	历代城市纪事	歷代城市紀事
+legacy.ready	이번 시대의 기록을 마쳤습니다. 다음 도시로 이어 갈 유산이 {0}개 있습니다.	This era is recorded. Choose from {0} legacies for the next city.	この時代の記録を納めました。次の都市に継げる遺産は{0}件です。	本时代已记入史册。下一座城市有{0}项传承可选。	本時代已記入史冊。下一座城市有{0}項傳承可選。
+legacy.totals	{0}개 장  ·  {1}개월  ·  국가 업무 {2}건  ·  교역액 {3}	{0} chapters  ·  {1} months  ·  {2} civic orders  ·  Trade {3}	{0}章  ·  {1}か月  ·  国務{2}件  ·  交易額{3}	{0}章  ·  {1}个月  ·  政务{2}项  ·  贸易额{3}	{0}章  ·  {1}個月  ·  政務{2}項  ·  貿易額{3}
+legacy.current	이번 시대 완료한 장 {0}개  ·  이 도시에서 마친 국가 업무 {1}건	{0} chapters completed this era  ·  {1} civic orders completed in this city	今の時代に達成した章は{0}章  ·  この都市で終えた国務は{1}件	本时代已完成{0}章  ·  本城已办结{1}项政务	本時代已完成{0}章  ·  本城已辦結{1}項政務
+legacy.hint	각 장을 마칠 때 국가 업무 실적을 기록합니다. 시대의 마지막 장을 마치면 그동안 해낸 일에 따라 유산을 고를 수 있습니다.	Civic orders are recorded at each chapter’s end. Your work across the era determines which legacies you can pass on.	章を終えるごとに国務の実績を記録します。時代を通じた実績に応じて、最後の章で遺産を選べます。	每章结束时记录政务实绩。时代终章结束时，可根据历章实绩选择传承。	每章結束時記錄政務實績。時代終章結束時，可根據歷章實績選擇傳承。
+legacy.before	{0} · 계승 전 · {1}	{0} · Before choice · {1}	{0} · 継承前 · {1}	{0} · 继承前 · {1}	{0} · 繼承前 · {1}
+legacy.after	{0} · 계승 후 · {1}	{0} · Inherited · {1}	{0} · 継承後 · {1}	{0} · 继承后 · {1}	{0} · 繼承後 · {1}
+legacy.final_save	{0} · 최종 결산 · {1}	{0} · Final record · {1}	{0} · 最終記録 · {1}	{0} · 最终结算 · {1}	{0} · 最終結算 · {1}
+legacy.try_save	현재 도시는 그대로입니다. 저장 공간을 확인하고 다시 시도하세요.	Your current city is unchanged. Check free storage and try again.	現在の都市はそのままです。空き容量を確認して再度お試しください。	当前城市未变。请检查存储空间后重试。	目前城市未變。請檢查儲存空間後重試。
+legacy.renown	고을의 명망	The town’s good name	町の名声	乡里声望	鄉里聲望
+legacy.korea.a0	공동 운송선단	Shared grain fleet	共同輸送船団	联运船队	聯運船隊
+legacy.korea.a1	도공의 기술	Potters’ craft	陶工の技	陶工技艺	陶工技藝
+legacy.korea.a2	중계항의 뱃길	Relay routes	中継港の航路	转运航路	轉運航路
+legacy.china.a0	관창의 양곡	Granary reserves	官倉の穀物	官仓积谷	官倉積穀
+legacy.china.a1	시장 구휼계	Market relief fund	市場の救済組合	市集赈济会	市集賑濟會
+legacy.china.a2	조운의 수로	Tribute canals	漕運の水路	漕运水道	漕運水道
+legacy.japan.a0	상단의 신용	Merchants’ credit	商人の信用	商帮信用	商幫信用
+legacy.japan.a1	장인의 연장	Artisans’ tools	職人の道具	工匠器具	工匠器具
+legacy.japan.a2	거리의 협약	Workshop pact	町の取り決め	街坊盟约	街坊盟約
+legacy.earned	이번 시대에 {0}개 장을 마쳤습니다.	Completed {0} chapters in this era.	この時代に{0}章を達成しました。	本时代完成{0}章。	本時代完成{0}章。
+legacy.deeds	이번 시대에 「{0}」 {1}회 완료	Completed “{0}” {1} times this era	この時代に「{0}」を{1}回達成	本时代完成「{0}」{1}次	本時代完成「{0}」{1}次
+legacy.any	국가 업무 한 가지	Any civic order	任意の国務	任一政务	任一政務
+legacy.terms	매 장 시작 시 {0}  ·  해마다 「{1}」 1회	Each chapter starts with {0}  ·  Once a year — {1}	各章の開始時に{0}  ·  毎年「{1}」を1回	每章开局{0}  ·  每年「{1}」1次	每章開局{0}  ·  每年「{1}」1次
+legacy.gift.renown	조정의 신임 +8	+8 court favour	朝廷の信任＋8	朝廷信任+8	朝廷信任+8
+legacy.gift.a0	쌀 +80	+80 rice	米＋80	稻米+80	稻米+80
+legacy.gift.a1	공구 +12	+12 tools	道具＋12	工具+12	工具+12
+legacy.gift.a2	목재 +25	+25 timber	木材＋25	木材+25	木材+25
+legacy.inherited	이어받은 유산 · {0}	Inherited · {0}	受け継いだ遺産 · {0}	继承旧业 · {0}	繼承舊業 · {0}
+legacy.progress	올해 {0}회 이행  ·  {1}개월 뒤 결산  ·  이행 시 신임 +3, 미이행 시 −3	Completed {0} this year  ·  Review in {1} months  ·  Favour +3 if kept, −3 if missed	今年は{0}回履行  ·  {1}か月後に査定  ·  履行で信任＋3、未履行で−3	今年履约{0}次  ·  {1}个月后考核  ·  守约信任+3，失约−3	今年履約{0}次  ·  {1}個月後考核  ·  守約信任+3，失約−3
+legacy.kept	「{0}」의 약속을 지켰습니다. 조정의 신임 +3	You honoured the pledge of “{0}”. Court favour +3.	「{0}」の約束を守りました。朝廷の信任＋3	已履行「{0}」的约定。朝廷信任+3	已履行「{0}」的約定。朝廷信任+3
+legacy.missed	「{0}」의 약속을 지키지 못했습니다. 조정의 신임 −3	You missed the pledge of “{0}”. Court favour −3.	「{0}」の約束を守れませんでした。朝廷の信任−3	未能履行「{0}」的约定。朝廷信任−3	未能履行「{0}」的約定。朝廷信任−3

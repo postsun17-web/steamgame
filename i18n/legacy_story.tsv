@@ -1,0 +1,31 @@
+key	ko	en	ja	zh_CN	zh_TW
+legacy.story.korea.kept	첫해에 「{0}」 약속을 지켰습니다. 포구에 돌아온 선주들이 남은 배 한 척을 내놓았습니다. 어디에 쓸까요?	You kept the first year’s pledge of “{0}”. Shipowners have offered a spare vessel. Where should it sail?	初年の「{0}」の約束を守りました。港に戻った船主たちが船を一隻貸してくれます。何に使いますか。	首年兑现了「{0}」的约定。返港的船主愿借出一艘船，派往何处？	首年兌現了「{0}」的約定。返港的船主願借出一艘船，派往何處？
+legacy.story.korea.kept0	상인의 짐을 실어 삯을 받는다	Carry merchants’ goods for a fee	商人の荷を運び、運賃を得る	替商人运货收取船费	替商人運貨收取船費
+legacy.story.korea.kept0.result	비단과 소금 꾸러미를 건넨 상인들이 배삯을 치렀습니다.	The merchants paid for passage of their silk and salt.	絹と塩を預けた商人が運賃を払いました。	商人为运送丝绸与食盐付了船费。	商人為運送絲綢與食鹽付了船費。
+legacy.story.korea.kept1	섬 주민을 장터까지 무료로 태운다	Ferry islanders to market for free	島の人々を無償で市へ運ぶ	免费送岛民赶集	免費送島民趕集
+legacy.story.korea.kept1.result	장날 아침, 빈 나룻배에 섬마을 사람들의 웃음이 가득 찼습니다.	On market morning the empty ferry filled with laughter.	市の朝、空の渡し船に島の人々の笑い声が響きました。	集市清晨，空船上满是岛民的笑声。	市集清晨，空船上滿是島民的笑聲。
+legacy.story.korea.missed	첫해의 「{0}」 약속을 놓쳤습니다. 뱃길을 믿고 부두에서 기다리던 이들이 해명을 청합니다.	The first year’s pledge of “{0}” went unmet. People waiting on the quay want an explanation.	初年の「{0}」の約束を果たせませんでした。波止場で船を待つ人々が説明を求めています。	首年未兑现「{0}」的约定。在码头苦等的百姓要求给个说法。	首年未兌現「{0}」的約定。在碼頭苦等的百姓要求給個說法。
+legacy.story.korea.missed0	급히 사공을 고용한다	Hire a relief crew	急ぎ船頭を雇う	急雇船工	急僱船工
+legacy.story.korea.missed0.result	새 사공이 밤새 노를 저어 늦은 배를 대고 조정에 알렸습니다.	The crew rowed all night. The court heard that the missing boat had arrived.	船頭が一晩中こぎ、遅れた船の到着を朝廷に報告しました。	船工连夜划船，赶到后向朝廷报了平安。	船工連夜划船，趕到後向朝廷報了平安。
+legacy.story.korea.missed1	다음 물때까지 기다려 달라고 한다	Ask them to wait for the next tide	次の潮まで待ってもらう	请众人等下一次涨潮	請眾人等下一次漲潮
+legacy.story.korea.missed1.result	바구니를 다시 짊어진 주민들이 투덜거리며 돌아갔습니다.	The crowd shouldered their baskets and left, grumbling.	人々は不満を漏らしながら籠を背負い直し、帰りました。	百姓重新背起竹筐，抱怨着离开了。	百姓重新背起竹筐，抱怨著離開了。
+legacy.story.china.kept	첫해의 「{0}」 실적을 확인한 창고지기가 묵은 곡식을 내왔습니다. 새 곡식이 들기 전에 어디로 보낼까요?	The keeper checked this year’s “{0}” pledge and released last season’s grain. Where should it go before the next harvest?	初年の「{0}」を確認した倉役人が古米を出しました。新米が届く前にどこへ送りましょう。	仓吏核实首年「{0}」的实绩后腾出一批陈粮。新粮入库前送到哪里？	倉吏核實首年「{0}」的實績後騰出一批陳糧。新糧入庫前送到哪裡？
+legacy.story.china.kept0	상단에 팔아 관청 수입으로 삼는다	Sell the surplus to grain merchants	商人に売って官の収入とする	售给粮商充实官库	售給糧商充實官庫
+legacy.story.china.kept0.result	곡물상이 수레를 끌고 왔고 장부에 판매 대금이 올랐습니다.	The grain merchants arrived with carts. Their payment entered the ledger.	穀物商が荷車を引いて来て、代金が帳簿に記されました。	粮商驾车来运粮，卖粮所得已入账。	糧商駕車來運糧，賣糧所得已入帳。
+legacy.story.china.kept1	성문 밖에 죽을 끓여 나눈다	Serve porridge outside the gates	城門の外で粥を振る舞う	在城门外施粥	在城門外施粥
+legacy.story.china.kept1.result	길손과 일꾼들이 따뜻한 죽 한 그릇에 허기를 달랬습니다.	Travellers and workers ate their fill of warm porridge.	旅人と働き手が温かい粥で空腹を満たしました。	行人和脚夫喝上了暖粥。	行人和腳夫喝上了暖粥。
+legacy.story.china.missed	첫해의 「{0}」 장부에 빈칸이 남았습니다. 순찰관이 내일 아침 창고를 살피러 옵니다.	The first year’s “{0}” entry is blank. An inspector will visit the granary at dawn.	初年の「{0}」の帳簿に空欄があります。明朝、巡察官が倉を調べに来ます。	首年的「{0}」账簿仍有空白。巡察官明早就来查仓。	首年的「{0}」帳簿仍有空白。巡察官明早就來查倉。
+legacy.story.china.missed0	인부를 더 써서 밤사이 다시 계량한다	Hire workers to reweigh the grain tonight	人手を雇い、夜通し量り直す	雇工连夜复秤	僱工連夜複秤
+legacy.story.china.missed0.result	날이 밝자 봉인된 자루마다 무게가 적혔습니다. 순찰관도 고개를 끄덕였습니다.	Every sack bore its weight by dawn. The inspector nodded approval.	夜明けには袋の重さがすべて記され、巡察官も納得しました。	天亮时每袋粮食都标了重量，巡察官点头认可。	天亮時每袋糧食都標了重量，巡察官點頭認可。
+legacy.story.china.missed1	정리가 끝날 때까지 창고 문을 닫는다	Close the granary until the count is done	数え終わるまで倉を閉める	清点完毕前暂停开仓	清點完畢前暫停開倉
+legacy.story.china.missed1.result	창고 문에 붙은 공고를 보고 장터의 줄이 흩어졌습니다.	The queue dispersed after reading the notice on the granary door.	倉の扉の張り紙を見て、市に並んだ人々は散っていきました。	百姓看了仓门上的告示，只好散去。	百姓看了倉門上的告示，只好散去。
+legacy.story.japan.kept	첫해에 「{0}」 약속을 지키자 장인들이 새 간판을 만들어 왔습니다. 어느 거리에 걸까요?	You honoured “{0}” in the first year. The artisans have made a new signboard. Where should it hang?	初年の「{0}」の約束を守ると、職人たちが新しい看板を作ってくれました。どこに掲げますか。	首年兑现「{0}」的约定后，工匠们送来一块新招牌。挂在哪里？	首年兌現「{0}」的約定後，工匠們送來一塊新招牌。掛在哪裡？
+legacy.story.japan.kept0	상인에게 자릿세를 받고 큰길에 건다	Lease a place on the high street to traders	商人から場所代を取り、大通りに掲げる	挂在大街上，向商人收取摊租	掛在大街上，向商人收取攤租
+legacy.story.japan.kept0.result	새 간판 아래 장사 자리를 얻으려는 상인들이 자릿세를 냈습니다.	Merchants paid for stalls beneath the new sign.	新しい看板の下に店を出す商人たちが場所代を払いました。	商人们交了摊租，在新招牌下摆起摊来。	商人們交了攤租，在新招牌下擺起攤來。
+legacy.story.japan.kept1	견습공들이 연 작은 장에 걸어 준다	Give it to the apprentices’ fair	見習いたちの小さな市に掲げる	挂在学徒开办的小集市上	掛在學徒開辦的小市集上
+legacy.story.japan.kept1.result	저마다 만든 물건을 내보인 견습공들에게 이웃들이 박수를 보냈습니다.	Neighbours applauded as the apprentices displayed their work.	見習いたちが作品を並べると、町の人々が拍手を送りました。	学徒们摆出自己的作品，街坊纷纷叫好。	學徒們擺出自己的作品，街坊紛紛叫好。
+legacy.story.japan.missed	첫해의 「{0}」 기한을 넘겼습니다. 장인 대표가 손님들에게 무슨 말을 해야 할지 묻습니다.	The first year’s “{0}” deadline passed. The craft master asks what to tell the customers.	初年の「{0}」の期限を過ぎました。職人の親方が客にどう伝えるか尋ねています。	首年的「{0}」已经逾期。师傅来问，该怎样向客人交代？	首年的「{0}」已經逾期。師傅來問，該怎樣向客人交代？
+legacy.story.japan.missed0	공방이 돌려줄 계약금을 대신 낸다	Cover the workshops’ refunds	工房の手付金の返還を肩代わりする	替工坊退还定金	替工坊退還訂金
+legacy.story.japan.missed0.result	계약금이 주인에게 돌아가자 중재인이 해결됐다는 서신을 보냈습니다.	The deposits were returned. The mediator sent word that the dispute was settled.	手付金が返され、仲介人が解決を知らせる書状を送りました。	定金已退，中间人来信说纠纷已平。	訂金已退，中間人來信說糾紛已平。
+legacy.story.japan.missed1	다음 장날까지 납기를 미룬다	Delay delivery until the next market day	次の市まで納期を延ばす	延至下个集日交货	延至下個集日交貨
+legacy.story.japan.missed1.result	멀리서 찾아온 손님들이 빈손으로 돌아갔습니다.	Customers who had travelled far left empty-handed.	遠くから来た客は手ぶらで帰りました。	远道而来的客人空手而归。	遠道而來的客人空手而歸。

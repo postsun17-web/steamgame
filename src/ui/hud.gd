@@ -4,6 +4,9 @@ extends CanvasLayer
 ## minimap and city buttons on the right, build menu along the bottom, and the info
 ## panel for whatever is selected.
 
+signal civic_ordered
+
+const CivicWindow = preload("res://src/ui/civic_window.gd")
 const MENU_CATS := MenuData.CATS
 const CAT_SPRITE := {
 	"housing": "house2_0", "food": "farmhut_0", "industry": "lumber_0", "commerce": "market_0",
@@ -182,6 +185,7 @@ func _build_right() -> void:
 	var row2 := UI.hbox(4)
 	v.add_child(row2)
 	var st := UI.button(Lang.t("hud.stats"), open_stats)
+	st.name = "CityOverview"
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row2.add_child(st)
 	var fin := UI.button(Lang.t("hud.finance"), open_finance)
@@ -198,6 +202,7 @@ func _build_right() -> void:
 	var off_btn := UI.button(Lang.t("hud.officers"), open_officers)
 	off_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_row3.add_child(off_btn)
+	_row3.add_child(_civic_button("CivicOpen"))
 	var row4 := UI.hbox(4)
 	v.add_child(row4)
 	var trade_btn := UI.button(Lang.t("hud.trade"), open_world)
@@ -576,13 +581,28 @@ func _on_notice(kind: String, key: String, args: Array, tile: Vector2i) -> void:
 	b.set_meta("text", text)
 	if tile.x >= 0:
 		b.tooltip_text = Lang.t("hud.notice_go")
-		b.pressed.connect(func() -> void: game.cam.focus_tile(tile))
+		if key == "notice.fire_risk":
+			b.tooltip_text = Lang.t("folio.place", ["b.firehouse"])
+			b.pressed.connect(func() -> void:
+				game.cam.focus_tile(tile)
+				game.tools.set_build("firehouse"))
+		elif key in ["notice.fire","notice.torched"] and args.has("b.market"):
+			b.tooltip_text = Lang.t("folio.place", ["b.market"])
+			b.pressed.connect(func() -> void:
+				game.cam.focus_tile(tile)
+				game.tools.set_build("market"))
+		else:
+			b.pressed.connect(func() -> void: game.cam.focus_tile(tile))
 	_notices.add_child(b)
 	while _notices.get_child_count() > MAX_NOTICES:
 		var first := _notices.get_child(0)
 		_notices.remove_child(first)
 		first.queue_free()
-	Sfx.play("harvest" if key == "notice.harvest" else "notice_" + kind, 0.0, 0.5)
+	if key == "civic.arrived":
+		var cue := {"korea":"coin", "china":"page", "japan":"build"}
+		Sfx.play(cue[SettingDB.nation_of(world().setting_id)], -3.0, 0.5)
+	else:
+		Sfx.play("harvest" if key == "notice.harvest" else "notice_" + kind, 0.0, 0.5)
 
 
 # =======================================================================================
@@ -912,23 +932,59 @@ func _kv(grid: GridContainer, key: String, value: String, color: Color = UI.PAPE
 
 func open_stats() -> void:
 	close_top_window()
-	var d := Dialog.new(Lang.t("stats.title"), Vector2(840, 0), false)
+	var d := Dialog.new(Lang.t("stats.title") + "    ·    " + world().city_name, Vector2(840, 0), false)
+	var local := UI.hbox(14)
+	d.body.add_child(local)
+	var vignette := Control.new()
+	vignette.custom_minimum_size = Vector2(187,65)
+	local.add_child(vignette)
+	var picture := CivicWindow.Scene.new(SettingDB.nation_of(world().setting_id))
+	picture.scale = Vector2(0.5,0.5)
+	vignette.add_child(picture)
+	var summary := UI.vbox(4)
+	summary.alignment = BoxContainer.ALIGNMENT_CENTER
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	local.add_child(summary)
+	var line := UI.text("", 394, 16, UI.PAPER)
+	var advice := UI.text("", 394, 14, UI.GOLD)
+	summary.add_child(line)
+	summary.add_child(advice)
+	var book := _civic_button("CivicFromReport")
+	book.custom_minimum_size.x = 162
+	book.size_flags_horizontal = Control.SIZE_SHRINK_END
+	book.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	local.add_child(book)
+	d.body.add_child(HSeparator.new())
 	var cols := UI.hbox(18)
 	d.body.add_child(cols)
 	var grid := _report_column(cols, Lang.t("cat.housing"), 275)
-	var services := _report_column(cols, Lang.t("cat.public"), 210)
-	services.columns = 3
+	var services := _report_column(cols, Lang.t("folio.coverage"), 215)
+	services.columns = 1
 	var goods := _report_column(cols, Lang.t("stats.stock"), 190)
 	_open_window(d, func() -> void:
 		var w := world()
+		var jobs: Array = w.civic.get("jobs", [])
+		var info := CivicSys.lines(w, 0 if jobs.is_empty() else int(jobs[0].target))
+		line.text = info[0]
+		advice.text = info[1] if jobs.is_empty() else info[2]
 		UI.clear(grid)
 		UI.clear(services)
 		UI.clear(goods)
 		_kv(grid, Lang.t("stats.pop"), "%s / %s" % [Lang.num(w.pop), Lang.num(maxi(w.pop, w.housing_cap))], UI.PAPER, true)
 		var tiers := {}
+		var market := false
+		var danger := false
 		for b: Building in w.buildings.values():
+			if b.def_id == "market" and b.staff > 0 and b.has_road and not b.paused:
+				market = true
+			if b.fire_risk >= Balance.FIRE_WARN_RISK:
+				danger = true
 			if b.def.is_house():
 				tiers[b.tier] = int(tiers.get(b.tier, 0)) + 1
+		if not market:
+			advice.text = Lang.t("civic.no_market")
+		elif danger:
+			advice.text = Lang.t("civic.fire")
 		for t in range(HousingDB.MAX_TIER, -1, -1):
 			if tiers.has(t):
 				_kv(grid, "  " + Lang.t(HousingDB.tier(t)["key"]), Lang.num(tiers[t]))
@@ -941,17 +997,23 @@ func open_stats() -> void:
 		_kv(grid, Lang.t("stats.unemployed"), Lang.num(idle), UI.YELLOW if w.workforce > 0 and idle * 100 / maxi(1, w.workforce) > 15 else UI.PAPER)
 		_kv(grid, Lang.t("stats.mood"), str(int(w.sentiment)), UI.RED if w.sentiment < 35 else UI.PAPER, true)
 		var cov := FinanceSys.coverage(w)
+		var absent: Array[String] = []
 		for s: String in MenuData.STAT_SERVICES:
 			var fraction := float(cov.get(s, 0.0))
-			services.add_child(UI.label(Lang.t("svc." + s), 14, UI.DIM))
-			var bar := UI.meter(fraction, UI.GREEN)
-			bar.custom_minimum_size.x = 50
-			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			services.add_child(bar)
-			var pct := UI.label("%d%%" % roundi(fraction * 100.0), 14, UI.PAPER if fraction > 0 else UI.DIM)
-			pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			services.add_child(pct)
+			var caption := Lang.t("svc." + s)
+			if fraction <= 0:
+				absent.append(caption)
+				continue
+			var row := UI.hbox(6)
+			row.add_child(UI.label(caption, 14, UI.DIM))
+			row.add_child(UI.spacer())
+			var tint := UI.GREEN if fraction >= 1.0 else UI.YELLOW
+			row.add_child(UI.label("%d%%" % roundi(fraction * 100.0), 15, tint))
+			services.add_child(row)
+		if not absent.is_empty():
+			services.add_child(UI.gap(0, 4))
+			services.add_child(UI.label(Lang.t("folio.unserved"), 14, UI.GOLD))
+			services.add_child(UI.text(" · ".join(absent), 210, 14, UI.DIM))
 		if w.tools > 0:
 			_kv(goods, "  " + Lang.t("good.tools"), Lang.num(w.tools))
 		if w.materials > 0:
@@ -967,6 +1029,34 @@ func open_stats() -> void:
 				_kv(goods, Lang.t(Goods.name_key(g)), Lang.num(n))
 		if goods.get_child_count() == 0:
 			goods.add_child(UI.label(Lang.t("info.nothing"), 14, UI.DIM)))
+
+
+func _civic_button(node_name: String) -> Button:
+	var nation := SettingDB.nation_of(world().setting_id)
+	var b := UI.button(Lang.t("folio." + nation), open_civic)
+	b.name = node_name
+	b.tooltip_text = Lang.t("folio." + nation + ".hint")
+	b.add_theme_color_override("font_color", UI.GOLD)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if node_name == "CivicFromReport":
+		b.icon = UI.crest(nation)
+	return b
+
+
+func open_civic() -> void:
+	close_top_window()
+	var book := CivicWindow.new(world())
+	book.ordered.connect(func() -> void:
+		_refresh_top()
+		civic_ordered.emit())
+	book.locate.connect(func(site: Building, kind: String) -> void:
+		if site == null:
+			game.tools.set_build(kind)
+		else:
+			game.tools.set_select()
+			game.select_building(site)
+			game.cam.focus_tile(Vector2i(site.x, site.y) + Vector2i.ONE * (site.def.size / 2)))
+	_open_window(book, book.refresh)
 
 
 func _report_column(parent: HBoxContainer, title: String, width: float) -> GridContainer:

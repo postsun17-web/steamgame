@@ -123,6 +123,7 @@ static func _gable_homes(s: Dictionary, roof: Mat, edge: String, gable_wall: Str
 
 static func get_style(id: String) -> Dictionary:
 	var s := korea_silla()
+	s["era"] = SettingDB.era_of(id)
 	match id:
 		"korea_silla":
 			pass
